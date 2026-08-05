@@ -1,0 +1,518 @@
+{% extends "base.html" %}
+{% load static %}
+{% load meeting_formats %}
+
+{% block title %}Edit Mentions — {{ meeting.title }}{% endblock %}
+
+{% block main_class %}main-fixed{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">Meetings</a>
+  <span class="bc-sep">›</span>
+  <a href="{% url 'meetings:detail' meeting.id %}" style="color:var(--muted)" title="{{ meeting.title }}">{{ meeting.title }}</a>
+  <span class="bc-sep">›</span>
+  <span class="bc-cur" title="Edit: {{ active_mention.mention_text }}">Edit: "{{ active_mention.mention_text }}"</span>
+{% endblock %}
+
+{% block content %}
+<div class="meet-hdr" style="padding-bottom:var(--s4)">
+  <div class="meet-back" onclick="window.location='{% url 'meetings:detail' meeting.id %}'">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    Back to Meeting Detail
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div class="meet-title" style="font-size:var(--tx-base)">Inline mention editor</div>
+      <div style="font-size:var(--tx-xs);color:var(--muted)">
+        Reviewing low-confidence mentions · {{ total_to_review }} remaining
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--s2)">
+      <span style="font-size:10px;color:var(--warn);font-weight:600">{{ total_to_review }} pending</span>
+      <form action="{% url 'analysis:mark_all_reviewed' meeting.id %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost" style="font-size:10px">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Mark all reviewed
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="meet-body">
+  <!-- TRANSCRIPT -->
+  <div class="transcript-col">
+    <div class="transcript-body" style="padding-top:var(--s5)">
+    {% for turn in turns %}
+      <div class="turn-group {% if turn.is_active %}editing-turn{% endif %}" {% if turn.is_active %}id="editing-turn"{% endif %}>
+        <div class="spk-ava-row">
+          <div class="spk-ava {% cycle 'spk-a' 'spk-b' 'spk-c' 'spk-d' %}">
+            {% if turn.meeting_speaker %}{{ turn.meeting_speaker.local_label|slice:":2"|upper|default:"U" }}{% else %}U{% endif %}
+          </div>
+          <span class="spk-name">
+            {% if turn.meeting_speaker %}
+              {{ turn.meeting_speaker.speaker.display_name|default:turn.meeting_speaker.local_label }}
+            {% else %}
+              Unknown speaker
+            {% endif %}
+          </span>
+          <span class="spk-ts">{{ turn.start_s|clock_ts }}</span>
+          {% if turn.is_active %}
+            <span class="flag" style="margin-left:var(--s2)">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              needs review
+            </span>
+          {% endif %}
+        </div>
+        <div class="turn-text" style="position:relative">
+          {{ turn.rendered_text }}
+
+          {% if turn.is_active %}
+            <!-- EDIT POPOVER -->
+            <div class="men-edit-panel" id="edit-panel" hidden>
+              <div class="mep-top" data-edit-panel-drag title="Drag to move">
+                <span class="mep-title">Edit mention</span>
+                <div class="mep-top-actions">
+                  <button type="button" class="mep-collapse" data-edit-panel-collapse aria-label="Collapse" title="Collapse">
+                    <svg class="mep-collapse-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <button type="button" class="mep-close" onclick="window.location='{% url 'meetings:detail' meeting.id %}'" aria-label="Close">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mep-compact" aria-hidden="true">
+                <span class="mep-compact-text" title="{{ active_mention.mention_text }}">{{ active_mention.mention_text }}</span>
+                <span class="mep-compact-meta">{{ active_mention.confidence_percent }}%</span>
+              </div>
+
+              <div class="mep-body">
+                <form id="mep-change-form" action="{% url 'analysis:mention_action' active_mention.id 'change' %}" method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ editor_next_url }}">
+                  
+                  <div class="mep-field">
+                    <div class="mep-lbl">Surface text</div>
+                    <input
+                      class="mep-input"
+                      value="{{ active_mention.mention_text }}"
+                      readonly
+                      title="Verbatim from transcript — not editable"
+                    >
+                    <div class="mep-hint" style="text-align:left;margin-top:4px;">
+                      Locked to transcript text. Edit Normalized text if the canonical spelling differs.
+                    </div>
+                  </div>
+
+                  <div class="mep-field">
+                    <div class="mep-lbl">Normalized text</div>
+                    <input name="normalized_text" class="mep-input" value="{{ active_mention.normalized_text }}">
+                  </div>
+
+                  <div class="mep-field">
+                    <div class="mep-lbl">Linked entity</div>
+                    <select name="entity_id" class="mep-input">
+                      <option value="">Unlinked</option>
+                      {% for entity in entities %}
+                        <option value="{{ entity.id }}" {% if active_mention.entity_id == entity.id %}selected{% endif %}>
+                          {{ entity.get_category_display }} · {{ entity.canonical_name }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </form>
+
+                <form
+                  class="mep-create-entity"
+                  action="{% url 'analysis:create_and_link_entity' active_mention.id %}"
+                  method="post"
+                >
+                  {% csrf_token %}
+                  <div class="mep-lbl">Create new dictionary link</div>
+                  <div class="mep-create-row">
+                    <select name="category" class="mep-input" aria-label="New entity category">
+                      {% for cat in categories %}
+                        <option value="{{ cat.value }}" {% if active_mention.category == cat.value %}selected{% endif %}>
+                          {{ cat.label }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                    <input
+                      name="canonical_name"
+                      class="mep-input"
+                      value="{{ active_mention.normalized_text }}"
+                      placeholder="Name"
+                      required
+                      aria-label="New entity name"
+                    >
+                  </div>
+                  <button type="submit" class="mep-btn-create">Create &amp; link</button>
+                </form>
+
+                <div class="mep-field">
+                  <div
+                    class="mep-lbl mep-lbl-with-tip"
+                    tabindex="0"
+                    aria-describedby="adjudication-status-tip"
+                  >
+                    <span>Adjudication status</span>
+                    <span class="filter-info-icon" aria-hidden="true" title="Status meanings">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <line x1="12" y1="11" x2="12" y2="16"/>
+                        <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/>
+                      </svg>
+                    </span>
+                    <span id="adjudication-status-tip" class="filter-tip mep-status-tip" role="tooltip">
+                      <strong>Draft</strong> — model output, not reviewed yet.<br>
+                      <strong>Approved</strong> — confirmed without edits.<br>
+                      <strong>Changed</strong> — reviewed and corrected (normalized text, category, or linked entity).<br>
+                      <strong>Rejected</strong> — discarded; excluded from analytics and approved export.
+                    </span>
+                  </div>
+                  <select name="adjudication_status" class="mep-input" form="mep-change-form">
+                    {% for value, label in statuses %}
+                      <option value="{{ value }}" {% if active_mention.adjudication_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="mep-field">
+                  <div class="mep-lbl">Model confidence</div>
+                  <div class="mep-conf">
+                    <div class="conf-bar">
+                      <div class="conf-fill" style="width:{{ active_mention.confidence_percent }}%; background: {% if active_mention.confidence_percent < 70 %}var(--warn){% else %}var(--success){% endif %};"></div>
+                    </div>
+                    <span class="conf-val" style="color: {% if active_mention.confidence_percent < 70 %}var(--warn){% else %}var(--success){% endif %};">
+                      {{ active_mention.confidence_percent }}%
+                    </span>
+                  </div>
+                  {% if active_mention.confidence_percent < 70 %}
+                    <div style="font-size:10px;color:var(--faint)">Below threshold (70%) — flagged for review</div>
+                  {% endif %}
+                </div>
+
+                <div class="mep-actions">
+                  <button type="submit" form="mep-change-form" class="mep-btn-save">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>
+                    Save &amp; Next
+                  </button>
+                  <button type="submit" form="mep-change-form" name="action_override" value="reject" class="mep-btn-del" onclick="document.getElementById('mep-change-form').action='{% url 'analysis:mention_action' active_mention.id 'reject' %}'">Delete</button>
+                </div>
+                <div class="mep-hint">Drag header to move · Collapse to peek · Esc to close</div>
+
+                <!-- History -->
+                {% if active_mention.events.all %}
+                  <div class="mep-history">
+                    <div class="ent-section-lbl" style="margin-top:0">Edit history</div>
+                    {% for event in active_mention.events.all %}
+                      <div class="mep-hist-item">
+                        <div class="hist-icon">
+                          <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div class="hist-text">
+                          {{ event.get_event_type_display }} by 
+                          <span style="color:var(--text)">{{ event.actor_user.email|default:"System" }}</span> 
+                          <span class="hist-time">{{ event.created_at|timesince }} ago</span>
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="entity-panel">
+    <div class="ep-hdr">
+      <span class="ep-title">Review Progress</span>
+      <span style="font-size:10px;color:var(--warn);font-weight:600">{{ total_reviewed }} of {{ total_mentions }}</span>
+    </div>
+    <div class="ep-body" style="padding-top:var(--s4)">
+      <div class="review-progress-card">
+        <div class="review-progress-summary">
+          <div class="review-progress-main">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="22" fill="none" stroke="var(--surface-dyn)" stroke-width="4"/>
+              <circle cx="26" cy="26" r="22" fill="none" stroke="var(--warn)" stroke-width="4"
+                stroke-dasharray="138.2" stroke-dashoffset="{{ progress_dashoffset }}" stroke-linecap="round"
+                transform="rotate(-90 26 26)"/>
+              <text x="26" y="31" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">{{ total_reviewed }}/{{ total_mentions }}</text>
+            </svg>
+            <div>
+              <div style="font-size:var(--tx-sm);font-weight:600">{{ total_reviewed }} reviewed</div>
+              <div style="font-size:10px;color:var(--muted)">{{ total_to_review }} remaining</div>
+            </div>
+          </div>
+          {% if review_status_breakdown %}
+            <div class="review-status-breakdown" aria-label="Review outcomes by status">
+              {% for row in review_status_breakdown %}
+                <div class="review-status-row">
+                  <span class="review-status-label">
+                    <span class="ner {{ row.chip_class }}" style="font-size:9px;padding:1px 6px;">{{ row.from_label }} → {{ row.label }}</span>
+                  </span>
+                  <span class="review-status-count">{{ row.count }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="ent-section-lbl">{% if sidebar_shows_all %}All mentions{% else %}Pending review{% endif %}</div>
+      {% for m in pending_mentions %}
+        <a
+          href="{% url 'analysis:inline_editor' meeting.id %}?mention={{ m.id }}"
+          class="entity-item {% if m.id == active_mention.id %}active-ent{% endif %}"
+          style="{% if m.id == active_mention.id %}border-color:var(--warn);background:var(--warn-hl){% endif %}"
+          {% if m.id == active_mention.id %}aria-current="true"{% endif %}
+        >
+          <div class="ent-cat-dot" style="background:var(--purple)"></div>
+          <div class="ent-info">
+            <div class="ent-name">{{ m.mention_text }}</div>
+            <div class="ent-meta">{{ m.category }} · {{ m.confidence_percent }}%</div>
+          </div>
+          {% if m.id == active_mention.id %}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          {% endif %}
+        </a>
+      {% empty %}
+        <div class="muted" style="font-size:10px;padding:var(--s2) var(--s3)">No pending mentions</div>
+      {% endfor %}
+
+      {% if not sidebar_shows_all %}
+      <div class="ent-section-lbl" style="margin-top:var(--s5)">Recently reviewed</div>
+      {% for m in reviewed_mentions %}
+        <a
+          href="{% url 'analysis:inline_editor' meeting.id %}?mention={{ m.id }}"
+          class="entity-item {% if m.id == active_mention.id %}active-ent{% endif %}"
+          style="opacity:{% if m.id == active_mention.id %}1{% else %}.6{% endif %}{% if m.id == active_mention.id %};border-color:var(--warn);background:var(--warn-hl){% endif %}"
+          {% if m.id == active_mention.id %}aria-current="true"{% endif %}
+        >
+          <div class="ent-cat-dot" style="background:var(--primary)"></div>
+          <div class="ent-info">
+            <div class="ent-name">{{ m.mention_text }}</div>
+            <div class="ent-meta">{{ m.category }} · ✓</div>
+          </div>
+          {% if m.id == active_mention.id %}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          {% endif %}
+        </a>
+      {% empty %}
+        <div class="muted" style="font-size:10px;padding:var(--s2) var(--s3)">No reviewed mentions yet</div>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  function getEditPanelBounds() {
+    const col = document.querySelector('.transcript-col');
+    const viewport = {
+      left: 0,
+      top: 0,
+      right: window.innerWidth,
+      bottom: window.innerHeight,
+    };
+    if (!col) {
+      return {
+        ...viewport,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+    }
+    const rect = col.getBoundingClientRect();
+    const left = Math.max(rect.left, viewport.left);
+    const top = Math.max(rect.top, viewport.top);
+    const right = Math.min(rect.right, viewport.right);
+    const bottom = Math.min(rect.bottom, viewport.bottom);
+    return {
+      left,
+      top,
+      right,
+      bottom,
+      width: Math.max(0, right - left),
+      height: Math.max(0, bottom - top),
+    };
+  }
+
+  function clampEditPanelPosition(panel, left, top) {
+    const bounds = getEditPanelBounds();
+    const margin = 8;
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
+    const maxLeft = Math.max(bounds.left + margin, bounds.right - width - margin);
+    const maxTop = Math.max(bounds.top + margin, bounds.bottom - height - margin);
+    return {
+      left: Math.min(Math.max(left, bounds.left + margin), maxLeft),
+      top: Math.min(Math.max(top, bounds.top + margin), maxTop),
+    };
+  }
+
+  function placeEditPanelCentered(panel) {
+    const bounds = getEditPanelBounds();
+    const margin = 8;
+    if (!panel.classList.contains('is-collapsed')) {
+      const maxHeight = Math.max(160, bounds.height - margin * 2);
+      panel.style.maxHeight = `${Math.round(maxHeight)}px`;
+    } else {
+      panel.style.maxHeight = '';
+    }
+    // Measure after max-height so centering uses the visible height.
+    const width = panel.offsetWidth;
+    const height = panel.offsetHeight;
+    const left = bounds.left + (bounds.width - width) / 2;
+    const top = bounds.top + (bounds.height - height) / 2;
+    const clamped = clampEditPanelPosition(panel, left, top);
+    panel.style.left = `${Math.round(clamped.left)}px`;
+    panel.style.top = `${Math.round(clamped.top)}px`;
+  }
+
+  function keepEditPanelInBounds(panel) {
+    const bounds = getEditPanelBounds();
+    const margin = 8;
+    if (!panel.classList.contains('is-collapsed')) {
+      const maxHeight = Math.max(160, bounds.height - margin * 2);
+      panel.style.maxHeight = `${Math.round(maxHeight)}px`;
+    } else {
+      panel.style.maxHeight = '';
+    }
+    const rect = panel.getBoundingClientRect();
+    const clamped = clampEditPanelPosition(panel, rect.left, rect.top);
+    panel.style.left = `${Math.round(clamped.left)}px`;
+    panel.style.top = `${Math.round(clamped.top)}px`;
+  }
+
+  function setEditPanelCollapsed(panel, collapsed) {
+    const collapseBtn = panel.querySelector('[data-edit-panel-collapse]');
+    panel.classList.toggle('is-collapsed', collapsed);
+    if (collapseBtn) {
+      collapseBtn.setAttribute('aria-label', collapsed ? 'Expand' : 'Collapse');
+      collapseBtn.setAttribute('title', collapsed ? 'Expand' : 'Collapse');
+      collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    }
+    keepEditPanelInBounds(panel);
+  }
+
+  function initEditPanelCollapse(panel) {
+    const collapseBtn = panel.querySelector('[data-edit-panel-collapse]');
+    if (!collapseBtn) {
+      return;
+    }
+    collapseBtn.setAttribute('aria-expanded', 'true');
+    collapseBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setEditPanelCollapsed(panel, !panel.classList.contains('is-collapsed'));
+    });
+  }
+
+  function initEditPanelDrag(panel) {
+    const handle = panel.querySelector('[data-edit-panel-drag]');
+    if (!handle) {
+      return;
+    }
+
+    let dragging = false;
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+
+    handle.addEventListener('pointerdown', (event) => {
+      if (
+        event.button !== 0 ||
+        event.target.closest('.mep-close, .mep-collapse, .mep-top-actions')
+      ) {
+        return;
+      }
+      dragging = true;
+      pointerId = event.pointerId;
+      handle.setPointerCapture(pointerId);
+      panel.classList.add('is-dragging');
+      const rect = panel.getBoundingClientRect();
+      startX = event.clientX;
+      startY = event.clientY;
+      originLeft = rect.left;
+      originTop = rect.top;
+      event.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', (event) => {
+      if (!dragging || event.pointerId !== pointerId) {
+        return;
+      }
+      const next = clampEditPanelPosition(
+        panel,
+        originLeft + (event.clientX - startX),
+        originTop + (event.clientY - startY),
+      );
+      panel.style.left = `${Math.round(next.left)}px`;
+      panel.style.top = `${Math.round(next.top)}px`;
+    });
+
+    function endDrag(event) {
+      if (!dragging || (event && event.pointerId !== pointerId)) {
+        return;
+      }
+      dragging = false;
+      pointerId = null;
+      panel.classList.remove('is-dragging');
+      try {
+        handle.releasePointerCapture(event.pointerId);
+      } catch (_) {
+        // Pointer may already be released.
+      }
+    }
+
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+
+    handle.addEventListener('dblclick', (event) => {
+      if (event.target.closest('.mep-close, .mep-collapse, .mep-top-actions')) {
+        return;
+      }
+      setEditPanelCollapsed(panel, !panel.classList.contains('is-collapsed'));
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const editingTurn = document.getElementById('editing-turn');
+    if (editingTurn) {
+      editingTurn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    const panel = document.getElementById('edit-panel');
+    if (panel) {
+      panel.hidden = false;
+      panel.classList.add('is-floating');
+      placeEditPanelCentered(panel);
+      initEditPanelDrag(panel);
+      initEditPanelCollapse(panel);
+      // Re-center after smooth scroll settles into the visible transcript area.
+      window.setTimeout(() => placeEditPanelCentered(panel), 350);
+      window.addEventListener('resize', () => {
+        if (!panel.classList.contains('is-dragging')) {
+          keepEditPanelInBounds(panel);
+        }
+      });
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      window.location = "{% url 'meetings:detail' meeting.id %}";
+    }
+  });
+</script>
+{% endblock %}

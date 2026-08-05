@@ -1,0 +1,818 @@
+{% extends "base.html" %}
+{% load static %}
+{% load meeting_formats %}
+
+{% block title %}{{ meeting.title }} — AudioToText{% endblock %}
+
+{% block main_class %}main-fixed{% endblock %}
+
+{% block flash_messages %}
+  {% if ner_ctrl_messages and not can_run_ner %}
+    <div style="padding: var(--s4) var(--s8) 0;">
+      {% for message in ner_ctrl_messages %}
+        <div class="flag {% if 'success' in message.tags %}ner-done{% elif 'error' in message.tags %}ner-err{% endif %}" style="width: 100%; padding: var(--s3); margin-bottom: var(--s2); border-radius: var(--r-md);">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if asr_ctrl_messages and not show_asr_panel %}
+    <div style="padding: var(--s4) var(--s8) 0;">
+      {% for message in asr_ctrl_messages %}
+        <div class="flag {% if 'success' in message.tags %}ner-done{% elif 'error' in message.tags %}ner-err{% endif %}" style="width: 100%; padding: var(--s3); margin-bottom: var(--s2); border-radius: var(--r-md);">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">Meetings</a>
+  <span class="bc-sep">›</span>
+  <span class="bc-cur" title="{{ meeting.title }}">{{ meeting.title }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="meet-hdr">
+  <div class="meet-hdr-top">
+    <div class="meet-title-wrap">
+      <a href="{% url 'meetings:list' %}" class="meet-back">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Meetings
+      </a>
+      <div class="meet-title-row" data-meet-title-edit>
+        <div class="meet-title-display" data-meet-title-display>
+          <div class="meet-title">{{ meeting.title }}</div>
+          {% if can_edit %}
+            <button
+              type="button"
+              class="a-btn"
+              title="Rename meeting"
+              data-meet-title-edit-open
+              aria-label="Rename meeting"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+          {% endif %}
+        </div>
+        {% if can_edit %}
+          <form
+            method="post"
+            action="{% url 'meetings:rename' meeting.id %}"
+            class="meet-title-form"
+            data-meet-title-form
+            hidden
+          >
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'meetings:detail' meeting.id %}">
+            <input
+              type="text"
+              name="title"
+              value="{{ meeting.title }}"
+              class="search-in meet-title-input"
+              required
+              maxlength="500"
+              aria-label="Meeting title"
+              data-meet-title-input
+            >
+            <button type="submit" class="btn btn-primary" style="font-size:10px">Save</button>
+            <button type="button" class="btn btn-ghost" style="font-size:10px" data-meet-title-edit-cancel>Cancel</button>
+          </form>
+        {% endif %}
+      </div>
+      <div class="meet-chips">
+        {% with status=meeting.analysis_state.ner_status %}
+          <span class="ner {% if status == 'done' %}ner-done{% elif status == 'review' %}ner-rev{% elif status == 'running' %}ner-run{% elif status == 'error' %}ner-err{% else %}ner-pend{% endif %}">
+            <span class="d"></span>
+            NER {{ meeting.analysis_state.get_ner_status_display|default:"Pending" }}
+          </span>
+        {% endwith %}
+        {% if asr_chip_label %}
+          <span class="ep" style="padding:3px 8px" data-asr-chip="{{ asr_chip_status }}">
+            {{ asr_chip_label }}
+          </span>
+        {% endif %}
+        {% if live_ner_job_status_label %}
+          <span class="ep" style="padding:3px 8px" data-live-job-status="{{ live_ner_job_status }}">
+            Live job: {{ live_ner_job_status_label }}
+          </span>
+        {% endif %}
+        <span class="ep" style="padding:3px 8px; background:var(--primary-hl); color:var(--primary)">{{ meeting.created_at|date:"M j, Y" }}</span>
+        <span style="font-size:10px;color:var(--muted);font-family:var(--mono)">{{ meeting.duration_s|default:0|clock_ts }}</span>
+        {% if asr_timing_label %}
+          <span
+            style="font-size:10px;color:var(--muted);font-family:var(--mono)"
+            title="ASR transcription time{% if asr_rtf_label %} · {{ asr_rtf_label }}{% endif %}"
+            data-asr-duration="{{ asr_duration_sec }}"
+            {% if asr_rtf is not None %}data-asr-rtf="{{ asr_rtf }}"{% endif %}
+          >ASR {{ asr_timing_label }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="meet-hdr-stats" data-testid="meet-hdr-stats">
+      <div class="stat-box">
+        <div class="stat-lbl">Entities</div>
+        <div class="stat-val">{{ stats.total_mentions }}</div>
+        <div class="stat-sub">{{ category_counts|length }} cats</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Turns</div>
+        <div class="stat-val">{{ turn_count }}</div>
+        <div class="stat-sub">avg {{ avg_turn_duration|floatformat:1 }}s</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Speakers</div>
+        <div class="stat-val" style="color:{% if speaker_count == speaker_identified_count %}var(--success){% else %}var(--warn){% endif %}">{{ speaker_identified_count }}/{{ speaker_count }}</div>
+        <div class="stat-sub">
+          {% if speaker_count == speaker_identified_count %}
+            all ID'd
+          {% else %}
+            {{ speaker_unidentified_count }} open
+          {% endif %}
+        </div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Review</div>
+        <div class="stat-val" style="color:var(--warn)">{{ stats.review_mentions }}</div>
+        <div class="stat-sub">low conf.</div>
+      </div>
+    </div>
+    <div class="meet-hdr-acts">
+      <a href="{% url 'projects:team' meeting.project.id %}?from_meeting={{ meeting.id }}" class="btn btn-ghost" style="font-size:10px">
+        Project team
+      </a>
+      <a href="{% url 'meetings:speakers' meeting.id %}" class="btn btn-ghost" style="font-size:10px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+        {% if can_edit %}Identify speakers{% else %}View speakers{% endif %}
+      </a>
+      <a href="{% url 'meetings:export' meeting.id %}?format=jsonl&amp;scope=approved" class="btn btn-ghost" style="font-size:10px">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </a>
+      {% if can_edit %}
+        <a href="{% url 'analysis:inline_editor' meeting.id %}" class="btn btn-ghost" style="font-size:10px">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit mentions
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  {% if show_asr_panel %}
+    <div class="ner-ctrl" id="asr-ctrl">
+      {% if has_active_asr_job %}
+        {% if show_process_asr_job_button %}
+          <form method="post" action="{% url 'meetings:process_meeting_asr' meeting.id %}" style="display:inline-flex;align-items:center;gap:var(--s2)">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'meetings:detail' meeting.id %}#asr-ctrl">
+            <button type="submit" class="btn btn-primary" data-process-asr-job="1">
+              {{ process_asr_job_label|default:"Process ASR job" }}
+            </button>
+          </form>
+          <span class="ner-ctrl-note">
+            Runs the queued ASR job now. May take several minutes; or use <code>run_asr_jobs --once</code>.
+          </span>
+        {% else %}
+          <button type="button" class="btn btn-ghost" disabled data-asr-job-active="1">
+            {{ asr_job_status_label|default:"Running" }}
+          </button>
+          <span class="ner-ctrl-note">
+            ASR is running. Refresh when it finishes.
+          </span>
+        {% endif %}
+      {% else %}
+        {% if show_run_asr_button %}
+          <form method="post" action="{% url 'meetings:start_meeting_asr' meeting.id %}" style="display:inline-flex;align-items:center;gap:var(--s2)" {% if live_asr_confirm_message %}onsubmit="return confirm('{{ live_asr_confirm_message|escapejs }}');"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'meetings:detail' meeting.id %}#asr-ctrl">
+            <button type="submit" class="btn btn-primary" data-asr-action="1">
+              {{ asr_action_label }}
+            </button>
+          </form>
+        {% endif %}
+      {% endif %}
+      {% if asr_ctrl_messages %}
+        <div class="ner-ctrl-end">
+          <div class="ner-ctrl-msgs">
+            {% for message in asr_ctrl_messages %}
+              <div
+                class="flag ner-ctrl-msg {% if 'success' in message.tags %}ner-done{% elif 'error' in message.tags %}ner-err{% endif %}"
+                data-asr-ctrl-msg="1"
+              >
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  {% elif asr_chip_label and not has_transcript %}
+    <div class="ner-ctrl" id="asr-ctrl">
+      <span class="ner-ctrl-note" data-asr-status-only="1">
+        {{ asr_chip_label }}{% if asr_job_status_label %} · {{ asr_job_status_label }}{% endif %}
+      </span>
+    </div>
+  {% endif %}
+  {% if asr_job_error and not has_transcript %}
+    <div class="flag" style="margin-top:var(--s3)" data-asr-job-error="1">
+      Last ASR error — {{ asr_job_error }}
+    </div>
+  {% endif %}
+  {% if can_run_ner and has_transcript %}
+    <div class="ner-ctrl" id="ner-ctrl">
+      {% if has_active_ner_job %}
+        {% if show_process_ner_job_button %}
+          <form method="post" action="{% url 'analysis:process_meeting_ner_job' meeting.id %}" class="ner-ctrl-process">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'meetings:detail' meeting.id %}">
+            <button type="submit" class="btn btn-primary" data-process-ner-job="1">
+              {{ process_ner_job_label|default:"Process NER job" }}
+            </button>
+            {% if ner_model_choices %}
+              <label class="ner-ctrl-model-label" for="ner-model-id">Model</label>
+              <select
+                name="model_id"
+                id="ner-model-id"
+                class="search-in ner-ctrl-model-select"
+                data-ner-model-select
+                required
+              >
+                {% for model_id in ner_model_choices %}
+                  <option value="{{ model_id }}" {% if model_id == ner_model_default %}selected{% endif %}>{{ model_id }}</option>
+                {% endfor %}
+              </select>
+            {% elif ner_models_error %}
+              <span class="ner-ctrl-note ner-ctrl-note-inline" data-ner-models-error="1" title="{{ ner_models_error }}">
+                Model list unavailable — using experiment default.
+              </span>
+            {% else %}
+              <span class="ner-ctrl-note ner-ctrl-note-inline" data-ner-models-empty="1">
+                No loaded models — using experiment default.
+              </span>
+            {% endif %}
+          </form>
+          <span class="ner-ctrl-note ner-ctrl-note-inline">
+            Runs the queued live NER job now. May take a few minutes.
+          </span>
+        {% else %}
+          <button type="button" class="btn btn-ghost" disabled data-live-job-active="1">
+            {{ live_ner_job_status_label|default:"Running" }}
+          </button>
+          <span class="ner-ctrl-note">
+            Live NER is running. Refresh when it finishes.
+          </span>
+        {% endif %}
+      {% elif meeting.ner_status_value == 'running' %}
+        <button type="button" class="btn btn-ghost" disabled>Running</button>
+      {% else %}
+        {% if show_live_ner_button %}
+          <form method="post" action="{% url 'analysis:start_live_meeting_ner' meeting.id %}" style="display:inline-flex;align-items:center;gap:var(--s2)" {% if live_ner_confirm_message %}onsubmit="return confirm('{{ live_ner_confirm_message|escapejs }}');"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'meetings:detail' meeting.id %}">
+            <button type="submit" class="btn btn-primary" data-live-ner-action="1">
+              {{ live_ner_action_label }}
+            </button>
+          </form>
+          {% if live_ner_rerun_warning %}
+            <div class="ner-ctrl-note" data-live-ner-rerun-warning="1">
+              {{ live_ner_rerun_warning }}
+            </div>
+          {% endif %}
+        {% endif %}
+      {% endif %}
+      {% if ner_ctrl_messages or ner_run_count %}
+        <div class="ner-ctrl-end">
+          {% if ner_run_count %}
+            <button
+              type="button"
+              class="ner-ctrl-stat"
+              data-ner-runs="{{ ner_run_count }}"
+              data-superseded-ner-runs="{{ superseded_ner_run_count }}"
+              data-ner-runs-trigger
+              hx-get="{% url 'analysis:meeting_ner_runs' meeting.id %}"
+              hx-target="#ner-runs-panel"
+              hx-swap="innerHTML"
+              title="Active and superseded NER run history for this meeting"
+            >
+              NER runs: {{ ner_run_count }}
+            </button>
+          {% endif %}
+          {% if ner_ctrl_messages %}
+            <div class="ner-ctrl-msgs">
+              {% for message in ner_ctrl_messages %}
+                <div
+                  class="flag ner-ctrl-msg {% if 'success' in message.tags %}ner-done{% elif 'error' in message.tags %}ner-err{% endif %}"
+                  data-ner-ctrl-msg="1"
+                >
+                  <span class="ner-ctrl-msg-text">{{ message }}</span>
+                  <button
+                    type="button"
+                    class="ner-ctrl-msg-dismiss"
+                    data-dismiss-ctrl-msg
+                    aria-label="Dismiss message"
+                    title="Dismiss"
+                  >×</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+      <div id="ner-runs-panel"></div>
+    </div>
+  {% endif %}
+  {% if has_transcript and meeting.analysis_state.ner_status == 'error' and meeting.analysis_state.error_message %}
+    <div class="flag" style="margin-top:var(--s3)" data-pipeline-error="1">
+      Last NER error{% if meeting.analysis_state.error_code %}: {{ meeting.analysis_state.error_code }}{% endif %}
+      — {{ meeting.analysis_state.error_message }}
+    </div>
+  {% elif has_transcript and live_ner_job_error %}
+    <div class="flag" style="margin-top:var(--s3)" data-live-job-error="1">
+      Last live job error — {{ live_ner_job_error }}
+    </div>
+  {% endif %}
+</div>
+
+<div class="meet-body">
+  <!-- TRANSCRIPT -->
+  <div class="transcript-col" id="transcript-col">
+    <div class="transcript-toolbar">
+      <div class="search-wrap transcript-search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input
+          type="text"
+          class="search-in"
+          name="transcript_q"
+          placeholder="Search transcript…"
+          value=""
+          autocomplete="off"
+          spellcheck="false"
+          data-transcript-search
+          aria-label="Search transcript"
+        >
+        <button
+          type="button"
+          class="search-clear"
+          data-transcript-search-clear
+          aria-label="Clear search"
+          title="Clear search"
+          hidden
+        >×</button>
+      </div>
+      <span class="transcript-search-meta" data-transcript-search-meta hidden></span>
+    </div>
+    {% if speaker_filters %}
+      <div class="spk-tabs" role="tablist" aria-label="Filter transcript by speaker">
+        <div class="spk-tab active" role="tab" aria-selected="true" data-speaker-filter="" data-tab-label="All" data-full-count="{{ turn_count }}">All ({{ turn_count }})</div>
+        {% for spk in speaker_filters %}
+          <div
+            class="spk-tab"
+            role="tab"
+            aria-selected="false"
+            data-speaker-filter="{{ spk.id }}"
+            data-tab-label="{{ spk.name }}"
+            data-full-count="{{ spk.turn_count }}"
+            title="{{ spk.name }}"
+          >{{ spk.name }} ({{ spk.turn_count }})</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <div class="transcript-body">
+      {% for turn in turns %}
+        <div
+          class="turn-group"
+          id="turn-{{ turn.id }}"
+          data-source-turn-id="{{ turn.source_turn_id }}"
+          {% if turn.meeting_speaker %}data-meeting-speaker-id="{{ turn.meeting_speaker.id }}"{% endif %}
+        >
+          <div
+            class="spk-ava-row{% if turn.meeting_speaker %} speaker-quotes-trigger{% endif %}"
+            {% if turn.meeting_speaker %}
+              role="button"
+              tabindex="0"
+              title="Show named-entity quotes"
+              data-meeting-speaker-id="{{ turn.meeting_speaker.id }}"
+              hx-get="{% url 'meetings:speaker_quotes' meeting.id turn.meeting_speaker.id %}"
+              hx-target="#entity-quotes-panel"
+              hx-swap="innerHTML"
+            {% endif %}
+          >
+            <div class="spk-ava {% cycle 'spk-a' 'spk-b' 'spk-c' 'spk-d' %}">
+              {% if turn.meeting_speaker %}{{ turn.meeting_speaker.local_label|slice:":2"|upper|default:"U" }}{% else %}U{% endif %}
+            </div>
+            <span class="spk-name">
+              {% if turn.meeting_speaker %}
+                {{ turn.meeting_speaker.speaker.display_name|default:turn.meeting_speaker.local_label }}
+              {% else %}
+                Unknown speaker
+              {% endif %}
+            </span>
+            <span class="spk-ts">{{ turn.start_s|clock_ts }}</span>
+            {% if turn.ambiguous_count %}
+              <span class="flag" title="Alternative speaker candidate">
+                ambiguous: {{ turn.ambiguous_segments.0.speaker_second }}
+                {% if turn.ambiguous_segments.0.prob_second %}({{ turn.ambiguous_segments.0.prob_second|floatformat:2 }}){% endif %}
+              </span>
+            {% endif %}
+          </div>
+          <div class="turn-text">
+            {{ turn.rendered_text }}
+          </div>
+        </div>
+      {% empty %}
+        <div class="muted" style="padding: var(--s8); text-align: center;">
+          {% if meeting.has_audio or asr_chip_label %}
+            No transcript yet — run ASR.
+          {% else %}
+            No transcript available for this meeting.
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ENTITY PANEL -->
+  <div class="entity-panel">
+    {% if show_entity_summary_ctrl %}
+      <div class="stat-box stat-box-action" id="entity-summary-ctrl">
+        <div class="stat-lbl">Entity summaries</div>
+        {% if can_edit and has_active_entity_summary_job %}
+          {% if entity_summary_job_categories %}
+            <div class="ent-summary-cat-chips" data-testid="entity-summary-job-categories">
+              {% for cat in entity_summary_job_categories %}
+                <span class="ent-summary-cat-chip" aria-label="{{ cat.display }}">
+                  <span class="chip-tip" role="tooltip">{{ cat.display }}</span>{{ cat.label }}
+                </span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% if show_process_entity_summary_button %}
+            <form
+              method="post"
+              action="{% url 'analysis:process_entity_summary_job' meeting.id %}"
+              class="ent-summary-form ent-summary-process"
+              onsubmit="this.querySelector('button[type=submit]').disabled=true; this.querySelector('button[type=submit]').classList.add('is-busy');"
+            >
+              {% csrf_token %}
+              {% if entity_summary_model_choices %}
+                <select name="model_id" class="search-in ent-summary-model" aria-label="Entity summary model">
+                  {% for model_id in entity_summary_model_choices %}
+                    <option value="{{ model_id }}" {% if model_id == entity_summary_model_default %}selected{% endif %}>{{ model_id }}</option>
+                  {% endfor %}
+                </select>
+              {% elif entity_summary_models_error %}
+                <span class="ent-summary-note" title="{{ entity_summary_models_error }}">Model list unavailable</span>
+              {% endif %}
+              <button
+                type="submit"
+                class="btn btn-primary"
+                data-testid="entity-summary-process-btn"
+                title="Run queued entity summary job (may take several minutes)"
+              >Process summaries</button>
+            </form>
+            <div class="stat-sub">May take several minutes</div>
+          {% elif active_entity_summary_job.status == 'running' %}
+            <button
+              type="button"
+              class="btn btn-ghost"
+              disabled
+              data-testid="entity-summary-running"
+            >Running… {{ active_entity_summary_job.chunks_processed }}/{{ active_entity_summary_job.chunks_total }}</button>
+            <div class="stat-sub">Refresh when it finishes</div>
+          {% endif %}
+        {% elif can_edit and entity_summary_available %}
+          <form
+            method="post"
+            action="{% url 'analysis:start_entity_summary_job' meeting.id %}"
+            class="ent-summary-form"
+            onsubmit="const b=document.activeElement; if(b && b.type==='submit'){b.disabled=true;b.classList.add('is-busy');}"
+          >
+            {% csrf_token %}
+            {% if category_counts %}
+              <div class="ent-summary-cats" data-testid="entity-summary-categories">
+                {% for cat in category_counts %}
+                  <label class="ent-summary-cat" aria-label="{{ cat.display }}">
+                    <span class="chip-tip" role="tooltip">{{ cat.display }}</span>
+                    <input
+                      type="checkbox"
+                      name="category"
+                      value="{{ cat.category }}"
+                      {% if cat.category in entity_summary_default_categories %}checked{% endif %}
+                    >
+                    <span>{{ cat.label }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="entity-summary-btn"
+              title="Queue entity summaries (Meeting–Speaker–Entity) via LM Studio"
+            >Summarize</button>
+            {% if entity_summary_report %}
+              <button
+                type="submit"
+                class="btn btn-ghost btn-danger"
+                formaction="{% url 'analysis:delete_entity_summaries_by_category' meeting.id %}"
+                data-testid="entity-summary-delete-categories-btn"
+                title="Delete existing summaries for the checked categories"
+                onclick="return confirm('Delete all entity summaries for the selected categories?');"
+              >Delete selected categories</button>
+            {% endif %}
+          </form>
+          <div class="stat-sub ent-summary-sub">
+            <span>Meeting–Speaker–Entity</span>
+            <span
+              class="filter-field-lbl ent-summary-help"
+              tabindex="0"
+              aria-label="About entity summaries"
+              aria-describedby="ent-summary-help-tip"
+              data-testid="ent-summary-help"
+            >
+              <span class="filter-info-icon" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <circle cx="12" cy="17" r="0.75" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span id="ent-summary-help-tip" class="filter-tip" role="tooltip">
+                Builds one summary per speaker for each entity in this meeting, limited to the categories you select above. Unchecked categories are skipped and existing summaries for them are kept.
+              </span>
+            </span>
+          </div>
+        {% endif %}
+        {% if entity_summary_report %}
+          <div class="ent-summary-report-acts">
+            <button
+              type="button"
+              class="ent-summary-report-btn"
+              data-testid="entity-summary-report-btn"
+              data-open-entity-summary-report
+            >Summaries report</button>
+            <a
+              href="{% url 'analysis:export_entity_summaries' meeting.id %}"
+              class="ent-summary-report-btn"
+              data-testid="entity-summary-export-btn"
+            >Download JSON</a>
+          </div>
+          {{ entity_summary_report|json_script:"entity-summary-report" }}
+        {% endif %}
+      </div>
+    {% endif %}
+    <div class="ep-hdr">
+      <span class="ep-title" data-entities-title>Entities</span>
+      <div class="search-wrap ep-search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input
+          type="text"
+          class="search-in"
+          name="entity_q"
+          placeholder="Search entities…"
+          value=""
+          autocomplete="off"
+          spellcheck="false"
+          data-entity-search
+          aria-label="Search entities"
+        >
+        <button
+          type="button"
+          class="search-clear"
+          data-entity-search-clear
+          aria-label="Clear search"
+          title="Clear search"
+          hidden
+        >×</button>
+      </div>
+      <span class="ner ner-done" style="font-size:10px" data-entities-total><span class="d"></span>{{ stats.total_mentions }} total</span>
+    </div>
+    <div class="ep-tabs">
+      <a class="ep-tab chip-with-count {% if mention_filter == 'all' %}active{% endif %}" href="?mentions=all" data-filter="all" data-tab-label="All" data-full-count="{{ stats.total_mentions }}"><span class="chip">All</span><span class="chip-count" data-ep-tab-count>{{ stats.total_mentions }}</span></a>
+      {% for cat in category_counts %}
+        <div
+          class="ep-tab chip-with-count"
+          data-filter="{{ cat.category }}"
+          data-tab-label="{{ cat.label }}"
+          data-full-count="{{ cat.count }}"
+          aria-label="{{ cat.display }}"
+        ><span class="chip-tip" role="tooltip">{{ cat.display }}</span><span class="chip">{{ cat.label }}</span><span class="chip-count" data-ep-tab-count>{{ cat.count }}</span></div>
+      {% endfor %}
+      <a class="ep-tab chip-with-count {% if mention_filter == 'review' %}active{% endif %}" href="?mentions=review" data-filter="review" data-tab-label="Review" data-full-count="{{ stats.review_mentions }}" aria-label="Needs human review"><span class="chip-tip" role="tooltip">Needs human review</span><span class="chip">Review</span><span class="chip-count" data-ep-tab-count>{{ stats.review_mentions }}</span></a>
+    </div>
+    <div class="ep-body">
+      <div class="ent-section-hdr">
+        <div class="ent-section-lbl">Found Entities</div>
+        <div class="ent-normalize-actions">
+          {% if entity_normalize_report %}
+            <button
+              type="button"
+              class="ent-normalize-report-btn"
+              data-testid="normalize-report-btn"
+              data-open-normalize-report
+            >Last report</button>
+            {{ entity_normalize_report|json_script:"entity-normalize-report" }}
+          {% endif %}
+          {% if can_edit and entity_normalize_available %}
+            <form
+              method="post"
+              action="{% url 'meetings:normalize_entities_perplexity' meeting.id %}"
+              class="ent-normalize-form"
+              onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').classList.add('is-busy');"
+            >
+              {% csrf_token %}
+              <button
+                type="submit"
+                class="ent-normalize-btn"
+                data-testid="perplexity-normalize-btn"
+                title="Normalize entity names with Cursor"
+              >Fix names</button>
+            </form>
+            <span
+              class="filter-field-lbl ent-normalize-help"
+              tabindex="0"
+              aria-label="About Fix names"
+              aria-describedby="ent-normalize-help-tip"
+              data-testid="ent-normalize-help"
+            >
+              <span class="filter-info-icon" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <circle cx="12" cy="17" r="0.75" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span id="ent-normalize-help-tip" class="filter-tip" role="tooltip">
+                Uses Cursor Agent to fix entity name spelling and merge duplicates in the dictionary for this meeting. Transcript text is not changed.
+              </span>
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      {% for ent in entities_list %}
+        <div
+          class="entity-item"
+          data-category="{{ ent.category }}"
+          data-entity-key="{{ ent.entity_key }}"
+          data-review-count="{{ ent.review_count }}"
+          data-full-count="{{ ent.count }}"
+          data-meeting-speaker-ids="{{ ent.speaker_ids|join:' ' }}"
+          data-speaker-counts="{{ ent.speaker_counts_json }}"
+          data-speaker-review-counts="{{ ent.speaker_review_counts_json }}"
+          hx-get="{% url 'meetings:entity_quotes' meeting.id %}?entity_key={{ ent.entity_key|urlencode }}"
+          hx-target="#entity-quotes-panel"
+          hx-swap="innerHTML"
+        >
+          <div class="ent-cat-dot" style="background: var(--{{ ent.color }})"></div>
+          <div class="ent-info">
+            <div class="ent-name">{{ ent.display_name }}</div>
+            <div class="ent-meta">{{ ent.category }}</div>
+          </div>
+          <span class="ent-count">{{ ent.count }}×</span>
+          {% if can_edit and ent.edit_mention_id %}
+            <a
+              href="{% url 'analysis:inline_editor' meeting.id %}?mention={{ ent.edit_mention_id }}"
+              class="a-btn ent-edit"
+              title="Edit Inline"
+              aria-label="Edit Inline"
+              data-entity-edit
+              onclick="event.stopPropagation()"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </a>
+          {% endif %}
+        </div>
+        {% if ent.summaries %}
+          <div
+            class="ent-summaries"
+            data-testid="entity-panel-summaries"
+            {% if entity_summary_report %}
+              data-open-entity-summary-for
+              data-entity-id="{{ ent.entity_id }}"
+              data-entity-name="{{ ent.display_name }}"
+              data-category="{{ ent.category }}"
+            {% endif %}
+          >
+            {% for s in ent.summaries %}
+              <div
+                class="ent-summary"
+                data-testid="entity-panel-summary"
+                {% if entity_summary_report %}
+                  role="button"
+                  tabindex="0"
+                  data-relation-type="{{ s.relation_type }}"
+                  aria-label="Open summaries for {{ ent.display_name }}"
+                {% endif %}
+              >
+                <div class="ent-summary-meta">
+                  {{ s.speaker_label }}{% if s.relation_type %} · {{ s.relation_type }}{% endif %}
+                </div>
+                <div class="ent-summary-text">{{ s.summary_text }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% empty %}
+        <div class="muted" style="text-align: center; padding: var(--s4);">No entities extracted.</div>
+      {% endfor %}
+    </div>
+    <div class="legend">
+      {% for cat in category_counts %}
+        <div class="leg-item"><div class="leg-dot" style="background:var(--{{ cat.color }})"></div>{{ cat.label }}</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div id="entity-quotes-panel"></div>
+</div>
+{% if recent_events %}
+  <div class="history-drawer is-collapsed" data-history-drawer>
+    <button
+      type="button"
+      class="history-drawer-toggle"
+      data-toggle-history-drawer
+      aria-expanded="false"
+      aria-controls="mention-history-panel"
+    >
+      <span class="history-drawer-label">
+        <span class="history-drawer-title">Recent mention history</span>
+        <span class="history-drawer-count">{{ recent_events|length }}</span>
+      </span>
+      <span class="history-drawer-chevron" aria-hidden="true">
+        <svg class="history-icon-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+        <svg class="history-icon-collapse" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </span>
+    </button>
+    <div class="history-drawer-body" id="mention-history-panel" hidden>
+      <div class="history-drawer-table">
+        <table class="mtable">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Mention</th>
+              <th>Actor</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in recent_events %}
+              <tr>
+                <td>{{ event.get_event_type_display }}</td>
+                <td>{{ event.mention.mention_text }}</td>
+                <td>{{ event.actor_user.email|default:event.source }}</td>
+                <td>{{ event.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var root = document.querySelector("[data-meet-title-edit]");
+  if (!root) return;
+  var display = root.querySelector("[data-meet-title-display]");
+  var form = root.querySelector("[data-meet-title-form]");
+  var input = root.querySelector("[data-meet-title-input]");
+  var openBtn = root.querySelector("[data-meet-title-edit-open]");
+  var cancelBtn = root.querySelector("[data-meet-title-edit-cancel]");
+  if (!display || !form || !input || !openBtn) return;
+
+  function showForm() {
+    display.hidden = true;
+    form.hidden = false;
+    input.focus();
+    input.select();
+  }
+
+  function showDisplay() {
+    form.hidden = true;
+    display.hidden = false;
+  }
+
+  openBtn.addEventListener("click", function (event) {
+    event.preventDefault();
+    showForm();
+  });
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", function (event) {
+      event.preventDefault();
+      input.value = input.defaultValue;
+      showDisplay();
+    });
+  }
+  form.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      input.value = input.defaultValue;
+      showDisplay();
+    }
+  });
+})();
+</script>
+{% endblock %}

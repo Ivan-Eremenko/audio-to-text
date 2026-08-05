@@ -1,0 +1,15 @@
+# Django web MVP runtime (no Apple Silicon / torch stack).
+# Enough for: manage.py, web UI, import/export, NER job orchestration
+# (LLM calls go to LM Studio / Perplexity over HTTP).
+# CI / fast tests: pip install -r requirements-web.txt -r requirements-dev.txt
+
+Django==5.2.15
+django-htmx
+django-environ
+psycopg2-binary
+
+# Used by web through contracts, NER config, providers, audio samples
+pydantic>=2.12,<3
+httpx
+PyYAML
+pydub

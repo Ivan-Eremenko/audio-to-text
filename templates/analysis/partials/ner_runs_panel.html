@@ -1,0 +1,41 @@
+<div class="entity-quotes-overlay" data-ner-runs-panel data-run-count="{{ runs|length }}">
+  <div class="eqp-top">
+    <div class="eqp-heading">
+      <div class="eqp-label">NER runs</div>
+      <div class="eqp-title">{{ meeting.title }}</div>
+      <div class="eqp-sub">{{ runs|length }} run{{ runs|length|pluralize }}</div>
+    </div>
+    <div class="eqp-actions">
+      <button class="eqp-close" type="button" data-close-ner-runs aria-label="Close NER runs">×</button>
+    </div>
+  </div>
+
+  <div class="eqp-list" data-ner-runs-list>
+    {% for run in runs %}
+      <div
+        class="eqp-quote eqp-ner-run"
+        data-ner-run-key="{{ run.run_key }}"
+        data-ner-run-status="{{ run.status }}"
+        {% if run.duration_sec is not None %}data-ner-run-duration="{{ run.duration_sec }}"{% endif %}
+      >
+        <div class="eqp-meeting-row">
+          <div class="eqp-meeting-title">{{ run.run_at_label }}</div>
+          <div class="eqp-meeting-meta">
+            <span class="eqp-ner-run-status eqp-ner-run-status--{{ run.status }}">{{ run.status_label }}</span>
+            {% if run.pipeline_version %}
+              <span class="eqp-ner-run-pipe">{{ run.pipeline_version }}</span>
+            {% endif %}
+            {% if run.duration_label %}
+              <span class="eqp-ner-run-duration" title="NER pipeline duration">{{ run.duration_label }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="eqp-meeting-count" title="Named entities in this run">
+          {{ run.mention_count }} Entities
+        </div>
+      </div>
+    {% empty %}
+      <div class="eqp-empty">{{ empty_message|default:"No NER run history for this meeting." }}</div>
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,9 @@
+[
+  {
+    "sample_id": "demo_meeting",
+    "file": "Demo_meeting.json",
+    "language": "ru",
+    "domain": "requirements_discussion",
+    "description": "Synthetic fixture for unit tests (no real meeting data)"
+  }
+]

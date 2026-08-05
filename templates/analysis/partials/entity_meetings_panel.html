@@ -1,0 +1,34 @@
+<div class="entity-quotes-overlay" data-entity-meetings-panel data-meeting-count="{{ meetings|length }}">
+  <div class="eqp-top">
+    <div class="eqp-heading">
+      <div class="eqp-label">Meetings</div>
+      <div class="eqp-title">{{ entity_name }}</div>
+      {% if category_label %}
+        <div class="eqp-sub">{{ category_label }} · {{ meetings|length }} meeting{{ meetings|length|pluralize }}</div>
+      {% endif %}
+    </div>
+    <div class="eqp-actions">
+      <button class="eqp-close" type="button" data-close-entity-meetings aria-label="Close meetings">×</button>
+    </div>
+  </div>
+
+  <div class="eqp-list" data-entity-meetings-list>
+    {% for item in meetings %}
+      <a
+        class="eqp-quote eqp-meeting"
+        href="{{ item.href }}"
+        {% if item.mention_id %}data-mention-id="{{ item.mention_id }}"{% endif %}
+      >
+        <div class="eqp-meeting-row">
+          <div class="eqp-meeting-title">{{ item.title }}</div>
+          {% if item.date_label %}
+            <div class="eqp-meeting-meta">{{ item.date_label }}</div>
+          {% endif %}
+        </div>
+        <div class="eqp-meeting-count">{% if item.mention_count %}{{ item.mention_count }}×{% else %}—{% endif %}</div>
+      </a>
+    {% empty %}
+      <div class="eqp-empty">{{ empty_message|default:"No meetings found for this entity." }}</div>
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,264 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AudioToText{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx-2.0.4.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% block body_content %}
+    <div class="app-chrome">
+      <header class="topbar">
+        <div class="topbar-logo">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="1" y="1" width="20" height="20" rx="5" fill="var(--primary)" opacity=".15"/><rect x="1" y="1" width="20" height="20" rx="5" stroke="var(--primary)" stroke-width="1.5"/><path d="M7 7v8M10 5v12M13 8v6M16 6v10" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span class="logo-text">AudioToText</span>
+        </div>
+        <nav class="topbar-bc">
+          {% block breadcrumbs %}
+            <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Meetings</span>
+          {% endblock %}
+        </nav>
+        {% include "includes/topbar_actions.html" %}
+      </header>
+      {% include "includes/sidebar.html" %}
+      <main class="main {% block main_class %}{% endblock %}">
+        {% block flash_messages %}{% endblock %}
+        {{ inbox_flash_seed|json_script:"django-flash-messages" }}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  {% endblock %}
+  <div class="normalize-report-modal" data-normalize-report-modal hidden>
+    <div class="normalize-report-backdrop" data-normalize-report-close tabindex="-1"></div>
+    <div
+      class="normalize-report-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="normalize-report-title"
+    >
+      <div class="normalize-report-hdr">
+        <div>
+          <h2 class="normalize-report-title" id="normalize-report-title">Fix names report</h2>
+          <div class="normalize-report-summary" data-normalize-report-summary></div>
+        </div>
+        <button type="button" class="normalize-report-close" data-normalize-report-close aria-label="Close">×</button>
+      </div>
+      <div class="normalize-report-body" data-normalize-report-body></div>
+    </div>
+  </div>
+  <div class="normalize-report-modal" data-entity-summary-report-modal hidden>
+    <div class="normalize-report-backdrop" data-entity-summary-report-close tabindex="-1"></div>
+    <div
+      class="normalize-report-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="entity-summary-report-title"
+    >
+      <div class="normalize-report-hdr">
+        <div>
+          <h2 class="normalize-report-title" id="entity-summary-report-title">Entity summaries report</h2>
+          <div class="normalize-report-summary-row">
+            <div class="normalize-report-summary" data-entity-summary-report-summary></div>
+            <span
+              class="filter-field-lbl entity-summary-report-summary-help"
+              tabindex="0"
+              aria-label="About summaries and triples"
+              aria-describedby="entity-summary-report-summary-help-tip"
+              data-testid="entity-summary-report-summary-help"
+            >
+              <span class="filter-info-icon" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <circle cx="12" cy="17" r="0.75" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span id="entity-summary-report-summary-help-tip" class="filter-tip" role="tooltip">
+                Triple = one Meeting–Speaker–Entity group prepared for the LLM. Summaries created = EntitySummary rows written. Matching counts mean every group got a summary; the name after · is the model used.
+              </span>
+            </span>
+          </div>
+        </div>
+        <div class="normalize-report-hdr-acts">
+          <button
+            type="button"
+            class="btn btn-ghost btn-danger entity-summary-report-delete-btn"
+            data-entity-summary-report-delete
+            data-testid="entity-summary-report-delete"
+            hidden
+            disabled
+          >Delete</button>
+          <button type="button" class="normalize-report-close" data-entity-summary-report-close aria-label="Close">×</button>
+        </div>
+      </div>
+      <div class="entity-summary-report-filters-stack">
+        <div class="entity-summary-report-filters" data-entity-summary-report-category-filters>
+          <div class="entity-summary-report-filter-hdr">
+            <span class="entity-summary-report-filter-title">Entity category</span>
+            <span
+              class="filter-field-lbl entity-summary-report-help"
+              tabindex="0"
+              aria-label="About entity categories"
+              aria-describedby="entity-summary-report-category-help-tip"
+              data-testid="entity-summary-report-category-help"
+            >
+              <span class="filter-info-icon" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <circle cx="12" cy="17" r="0.75" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span id="entity-summary-report-category-help-tip" class="filter-tip" role="tooltip">
+                Entity category from the NER taxonomy (same labels and colors as the entity panel legend). Chips show only categories present in this report; All shows every summary.
+              </span>
+            </span>
+          </div>
+          <div
+            class="entity-summary-report-tabs"
+            role="tablist"
+            aria-label="Filter by entity category"
+            data-entity-summary-report-category-tabs
+          >
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count active"
+              role="tab"
+              aria-selected="true"
+              data-category-filter="all"
+              aria-label="All"
+            >
+              <span class="chip-tip" role="tooltip">All entity categories</span>
+              <span class="chip">All</span>
+            </button>
+          </div>
+        </div>
+        <div class="entity-summary-report-filters" data-entity-summary-report-filters>
+          <div class="entity-summary-report-filter-hdr">
+            <span class="entity-summary-report-filter-title">Relation type</span>
+            <span
+              class="filter-field-lbl entity-summary-report-help"
+              tabindex="0"
+              aria-label="About relation types"
+              aria-describedby="entity-summary-report-help-tip"
+              data-testid="entity-summary-report-help"
+            >
+              <span class="filter-info-icon" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                  <circle cx="12" cy="17" r="0.75" fill="currentColor" stroke="none"/>
+                </svg>
+              </span>
+              <span id="entity-summary-report-help-tip" class="filter-tip" role="tooltip">
+                Relation type classifies how the speaker talks about the entity in this summary. Use the chips to show only one type; All shows every summary in the report.
+              </span>
+            </span>
+          </div>
+          <div
+            class="entity-summary-report-tabs"
+            role="tablist"
+            aria-label="Filter by relation type"
+            data-entity-summary-report-tabs
+          >
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count active"
+              role="tab"
+              aria-selected="true"
+              data-relation-filter="all"
+              aria-label="All"
+            >
+              <span class="chip-tip" role="tooltip">All relation types</span>
+              <span class="chip">All</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count"
+              role="tab"
+              aria-selected="false"
+              data-relation-filter="current_state"
+              aria-label="Current state"
+            >
+              <span class="chip-tip" role="tooltip">Current state — describes the current state of affairs</span>
+              <span class="chip">STATE</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count"
+              role="tab"
+              aria-selected="false"
+              data-relation-filter="proposal"
+              aria-label="Proposal"
+            >
+              <span class="chip-tip" role="tooltip">Proposal — suggests a change or option</span>
+              <span class="chip">PROP</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count"
+              role="tab"
+              aria-selected="false"
+              data-relation-filter="requirement"
+              aria-label="Requirement"
+            >
+              <span class="chip-tip" role="tooltip">Requirement — states a requirement</span>
+              <span class="chip">REQ</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count"
+              role="tab"
+              aria-selected="false"
+              data-relation-filter="problem"
+              aria-label="Problem"
+            >
+              <span class="chip-tip" role="tooltip">Problem — points out a problem</span>
+              <span class="chip">PROB</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count"
+              role="tab"
+              aria-selected="false"
+              data-relation-filter="decision"
+              aria-label="Decision"
+            >
+              <span class="chip-tip" role="tooltip">Decision — records a decision made</span>
+              <span class="chip">DEC</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+            <button
+              type="button"
+              class="entity-summary-report-tab chip-with-count"
+              role="tab"
+              aria-selected="false"
+              data-relation-filter="evidence"
+              aria-label="Evidence"
+            >
+              <span class="chip-tip" role="tooltip">Evidence — provides a fact or evidence</span>
+              <span class="chip">EVID</span>
+              <span class="chip-count" data-relation-count>0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="normalize-report-body" data-entity-summary-report-body></div>
+    </div>
+  </div>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

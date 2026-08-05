@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Login — AudioToText{% endblock %}
+
+{% block body_content %}
+<main style="height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); overflow-y: auto;">
+  <div style="width: 100%; max-width: 360px; padding: var(--s8);">
+    <div style="text-align: center; margin-bottom: var(--s8);">
+      <svg width="48" height="48" viewBox="0 0 22 22" fill="none" style="margin: 0 auto 1rem;"><rect x="1" y="1" width="20" height="20" rx="5" fill="var(--primary)" opacity=".15"/><rect x="1" y="1" width="20" height="20" rx="5" stroke="var(--primary)" stroke-width="1.5"/><path d="M7 7v8M10 5v12M13 8v6M16 6v10" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <h1 class="page-title" style="font-size: var(--tx-lg);">AudioToText</h1>
+      <p class="page-sub">Sign in to your account</p>
+    </div>
+
+    <div style="background: var(--surface); border: 1px solid var(--divider); border-radius: var(--r-xl); padding: var(--s6); box-shadow: var(--sh-md);">
+      <form method="post">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+          <div class="flag ner-err" style="margin-bottom: var(--s4); font-size: 11px;">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="mep-field">
+          <label class="mep-lbl" for="{{ form.username.id_for_label }}">Email</label>
+          <input type="email" name="username" id="{{ form.username.id_for_label }}" class="mep-input" required autofocus>
+          {% if form.username.errors %}
+            <div style="color: var(--err); font-size: 10px; margin-top: 4px;">{{ form.username.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mep-field">
+          <label class="mep-lbl" for="{{ form.password.id_for_label }}">Password</label>
+          <input type="password" name="password" id="{{ form.password.id_for_label }}" class="mep-input" required>
+          {% if form.password.errors %}
+            <div style="color: var(--err); font-size: 10px; margin-top: 4px;">{{ form.password.errors }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; height: 40px; margin-top: var(--s2);">
+          Sign In
+        </button>
+      </form>
+    </div>
+    
+    <p style="text-align: center; margin-top: var(--s6); font-size: 11px; color: var(--muted);">
+      &copy; 2026 AudioToText NLP Pipeline
+    </p>
+  </div>
+</main>
+{% endblock %}

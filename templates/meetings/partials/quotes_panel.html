@@ -1,0 +1,70 @@
+{% load meeting_formats %}
+<div class="entity-quotes-overlay" data-quotes-panel data-quote-count="{{ quotes|length }}">
+  <div class="eqp-top">
+    <div class="eqp-heading">
+      <div class="eqp-label">Quotes</div>
+      <div class="eqp-title">{{ entity_name }}</div>
+      {% if category_label %}
+        <div class="eqp-sub">{{ category_label }} · {{ quotes|length }} occurrence{{ quotes|length|pluralize }}</div>
+      {% endif %}
+    </div>
+    <div class="eqp-actions">
+      <div class="eqp-nav" data-quotes-nav hidden>
+        <button class="eqp-nav-btn" type="button" data-quote-prev aria-label="Previous quote" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span class="eqp-nav-pos" data-quote-pos>1 / {{ quotes|length }}</span>
+        <button class="eqp-nav-btn" type="button" data-quote-next aria-label="Next quote" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+      <button
+        class="eqp-icon-btn"
+        type="button"
+        data-toggle-quotes-collapse
+        aria-label="Collapse quotes"
+        title="Collapse"
+      >
+        <svg class="eqp-icon-collapse" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+        <svg class="eqp-icon-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <button class="eqp-close" type="button" data-close-quotes aria-label="Close quotes">×</button>
+    </div>
+  </div>
+
+  <div class="eqp-current" data-quotes-current hidden title="Go to quote in transcript" role="button" tabindex="0">
+    <div class="eqp-current-entity" data-quotes-current-entity></div>
+    <div class="eqp-current-meta" data-quotes-current-meta></div>
+  </div>
+
+  <div class="eqp-list" data-quotes-list>
+    {% for quote in quotes %}
+      <button
+        class="eqp-quote{% if forloop.first %} is-active{% endif %}"
+        type="button"
+        data-quote-index="{{ forloop.counter0 }}"
+        {% if quote.turn %}data-turn-id="turn-{{ quote.turn.id }}"{% endif %}
+        data-mention-id="{{ quote.mention.id }}"
+      >
+        <div class="spk-ava-row eqp-spk-row">
+          <div class="spk-ava {{ quote.speaker_ava_class }}">{{ quote.speaker_initials }}</div>
+          <span class="spk-name">{{ quote.speaker }}</span>
+          {% if quote.timestamp is not None %}
+            <span class="spk-ts">{{ quote.timestamp|clock_ts }}</span>
+          {% endif %}
+        </div>
+        <div class="eqp-text">
+          {% if quote.excerpt_match %}
+            {% if quote.excerpt_before %}<span class="eqp-ctx">{{ quote.excerpt_before }}</span> {% endif %}
+            <mark class="eqp-hit">{{ quote.excerpt_match }}</mark>
+            {% if quote.excerpt_after %} <span class="eqp-ctx">{{ quote.excerpt_after }}</span>{% endif %}
+          {% else %}
+            {{ quote.excerpt }}
+          {% endif %}
+        </div>
+      </button>
+    {% empty %}
+      <div class="eqp-empty">{{ empty_message|default:"No transcript quotes found for this entity." }}</div>
+    {% endfor %}
+  </div>
+</div>

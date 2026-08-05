@@ -1,0 +1,16 @@
+[project]
+name = "audiototext"
+version = "0.1.0"
+description = "Russian meeting transcription, diarization, and requirements NER (research PoC)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+authors = [{ name = "Ivan Eremenko", email = "eremenkois84@gmail.com" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+DJANGO_SETTINGS_MODULE = "audiototext.settings.base"
+markers = [
+    "ml: tests requiring ML dependencies (requirements-ml.txt)"
+]

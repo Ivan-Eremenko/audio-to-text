@@ -1,0 +1,8 @@
+# Full local environment: Django web MVP + ML pipeline.
+# Lighter installs:
+#   pip install -r requirements-web.txt              # web only
+#   pip install -r requirements-web.txt -r requirements-dev.txt  # CI / fast tests
+#   pip install -r requirements-ml.txt               # ASR / diarization / NER client
+
+-r requirements-web.txt
+-r requirements-ml.txt

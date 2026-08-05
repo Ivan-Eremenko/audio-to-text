@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Entities — AudioToText{% endblock %}
+
+{% block main_class %}main-fixed{% endblock %}
+
+{% block breadcrumbs %}
+  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Entities</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div>
+    <h1 class="page-title">Entity Dictionary</h1>
+    <p class="page-sub">Canonical list of all entities identified across meetings</p>
+  </div>
+  {% if can_cleanup_orphans %}
+    <div class="hdr-acts">
+      <form
+        method="post"
+        action="{% url 'analysis:cleanup_orphan_entities' %}"
+        onsubmit="return confirm('Delete {{ orphan_count }} orphaned {% if orphan_count == 1 %}entity{% else %}entities{% endif %} with no active mentions? This cannot be undone.');"
+      >
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="btn btn-ghost btn-danger"
+          {% if orphan_count == 0 %}disabled{% endif %}
+          title="{% if orphan_count %}Remove entities with 0 active mentions{% else %}No orphaned entities{% endif %}"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+          Delete orphans{% if orphan_count %} · {{ orphan_count }}{% endif %}
+        </button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+
+<div class="filter-bar">
+  <form method="get" style="display:flex;align-items:flex-start;gap:var(--s2);max-width:none;flex:1;">
+    {% for value in selected_categories %}
+      <input type="hidden" name="category" value="{{ value }}">
+    {% endfor %}
+    {% if sort and sort != "category" %}
+      <input type="hidden" name="sort" value="{{ sort }}">
+    {% endif %}
+    {% for value in selected_projects %}
+      <input type="hidden" name="project" value="{{ value }}">
+    {% endfor %}
+    {% for value in selected_aliases %}
+      <input type="hidden" name="alias" value="{{ value }}">
+    {% endfor %}
+    {% for value in selected_mentions %}
+      <input type="hidden" name="mentions" value="{{ value }}">
+    {% endfor %}
+    <div class="search-wrap" style="flex:1;min-width:180px;max-width:300px;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input name="q" class="search-in{% if query %} has-clear{% endif %}" placeholder="Search entities…" value="{{ query }}">
+      {% if query %}
+        <a
+          href="{% if clear_search_href %}?{{ clear_search_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}"
+          class="search-clear"
+          aria-label="Clear search"
+          title="Clear search"
+        >×</a>
+      {% endif %}
+    </div>
+    <div class="fsep"></div>
+    <a href="{% url 'analysis:entity_dictionary' %}{% if all_chip_href %}?{{ all_chip_href }}{% endif %}" class="chip-with-count {% if not selected_categories %}on{% endif %}">
+      <span class="chip">All</span><span class="chip-count">{{ all_count }}</span>
+    </a>
+    {% for chip in category_chips %}
+      <a
+        href="{% if chip.href %}?{{ chip.href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}"
+        class="chip-with-count {% if chip.active %}on{% endif %}"
+        aria-label="{{ chip.display }}"
+      ><span class="chip-tip" role="tooltip">{{ chip.display }}</span><span class="chip">{{ chip.label }}</span><span class="chip-count">{{ chip.count }}</span></a>
+    {% endfor %}
+    <button type="submit" style="display:none;"></button>
+  </form>
+  <span class="res">{{ entities|length }} entities</span>
+</div>
+
+<div class="mtable-wrap entity-dict-layout">
+  <div id="entity-meetings-panel"></div>
+  <table class="mtable">
+    <colgroup>
+      <col class="ed-col-name">
+      <col class="ed-col-category">
+      <col class="ed-col-project">
+      <col class="ed-col-aliases">
+      <col class="ed-col-mentions">
+    </colgroup>
+    <thead>
+      <tr>
+        {% for header in sort_headers %}
+          <th class="{% if header.active %}sorted{% endif %}{% if header.filterable and header.filter.active %} filtered{% endif %}">
+            <div class="th-inner">
+              {% if header.filterable %}
+                <div class="col-filter">
+                  <button
+                    type="button"
+                    class="col-filter-btn{% if header.filter.active %} on{% endif %}"
+                    aria-label="Filter {{ header.label }}"
+                    aria-expanded="false"
+                    data-col-filter-toggle
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                    </svg>
+                  </button>
+                  {% if header.filter.active %}
+                    <a
+                      href="{% if header.filter.clear_href %}?{{ header.filter.clear_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}"
+                      class="col-filter-clear"
+                      aria-label="Clear {{ header.label }} filter"
+                      title="Clear filter"
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                    </a>
+                  {% endif %}
+                  <div class="col-filter-menu" hidden data-col-filter-menu>
+                    <form method="get">
+                      {% if header.field != "category" %}
+                        {% for value in selected_categories %}
+                          <input type="hidden" name="category" value="{{ value }}">
+                        {% endfor %}
+                      {% endif %}
+                      {% if query %}
+                        <input type="hidden" name="q" value="{{ query }}">
+                      {% endif %}
+                      {% if sort and sort != "category" %}
+                        <input type="hidden" name="sort" value="{{ sort }}">
+                      {% endif %}
+                      {% if header.field != "project" %}
+                        {% for value in selected_projects %}
+                          <input type="hidden" name="project" value="{{ value }}">
+                        {% endfor %}
+                      {% endif %}
+                      {% if header.field != "aliases" %}
+                        {% for value in selected_aliases %}
+                          <input type="hidden" name="alias" value="{{ value }}">
+                        {% endfor %}
+                      {% endif %}
+                      {% if header.field != "mentions" %}
+                        {% for value in selected_mentions %}
+                          <input type="hidden" name="mentions" value="{{ value }}">
+                        {% endfor %}
+                      {% endif %}
+                      {% if header.filter.options %}
+                        <div class="col-filter-list">
+                          <label class="col-filter-opt col-filter-all">
+                            <input type="checkbox" data-col-filter-all>
+                            <span>Select all</span>
+                          </label>
+                          {% for option in header.filter.options %}
+                            <label class="col-filter-opt">
+                              <input type="checkbox" name="{{ header.filter.param }}" value="{{ option.value }}" {% if option.selected %}checked{% endif %} data-col-filter-option>
+                              <span>{{ option.label }}</span>
+                            </label>
+                          {% endfor %}
+                        </div>
+                      {% else %}
+                        <div class="col-filter-empty">No values</div>
+                      {% endif %}
+                      <div class="col-filter-acts">
+                        <button type="submit" class="btn btn-ghost" style="font-size:10px;height:26px;">Apply</button>
+                        {% if header.filter.active %}
+                          <a href="{% if header.filter.clear_href %}?{{ header.filter.clear_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}" class="btn btn-ghost" style="font-size:10px;height:26px;">Clear</a>
+                        {% endif %}
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              {% endif %}
+              <a href="{% if header.href %}?{{ header.href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}" class="th-sort">
+                {{ header.label }}{% if header.active %}{% if header.direction == "desc" %} ↓{% else %} ↑{% endif %}{% endif %}
+              </a>
+              {% if header.help_text %}
+                <span class="th-help filter-field-lbl" tabindex="0">
+                  <span class="filter-info-icon" aria-hidden="true" title="More info">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"/>
+                      <line x1="12" y1="11" x2="12" y2="16"/>
+                      <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </span>
+                  <span class="filter-tip th-tip" role="tooltip">
+                    {{ header.help_text }}
+                  </span>
+                </span>
+              {% endif %}
+            </div>
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for entity in entities %}
+        <tr
+          class="entity-dict-row"
+          data-entity-id="{{ entity.id }}"
+          hx-get="{% url 'analysis:entity_meetings' entity.id %}"
+          hx-target="#entity-meetings-panel"
+          hx-swap="innerHTML"
+          hx-indicator="this"
+        >
+          <td>
+            <div class="ed-name" title="{{ entity.canonical_name }}">{{ entity.canonical_name }}</div>
+            {% if entity.description %}
+              <div class="muted ed-desc" title="{{ entity.description }}">{{ entity.description|truncatechars:50 }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <span class="ep" style="font-size: 10px; background: var(--{{ entity.cat_info.color }}-hl); color: var(--{{ entity.cat_info.color }});">
+              {{ entity.get_category_display }}
+            </span>
+          </td>
+          <td>
+            <div class="ed-project" title="{{ entity.project.name|default:'Global' }}">{{ entity.project.name|default:"Global" }}</div>
+          </td>
+          <td>
+            <div class="ed-aliases">
+              {% for alias in entity.aliases %}
+                <span class="badge" style="font-size: 9px; background: var(--surface-dyn); color: var(--muted);" title="{{ alias }}">{{ alias }}</span>
+              {% empty %}
+                <span class="muted" style="font-size: 10px;">No aliases</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <div class="ed-mentions">{{ entity.mention_count }}×</div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" style="text-align: center; padding: var(--s8); color: var(--muted);">
+            No entities found in the dictionary.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  function closeMenus(exceptMenu) {
+    document.querySelectorAll("[data-col-filter-menu]").forEach(function (menu) {
+      if (menu === exceptMenu) return;
+      menu.hidden = true;
+      var btn = menu.closest(".col-filter") && menu.closest(".col-filter").querySelector("[data-col-filter-toggle]");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function getOptionInputs(menu) {
+    return Array.prototype.slice.call(menu.querySelectorAll("[data-col-filter-option]"));
+  }
+
+  function syncSelectAll(menu) {
+    var selectAll = menu.querySelector("[data-col-filter-all]");
+    if (!selectAll) return;
+    var options = getOptionInputs(menu);
+    var checkedCount = options.filter(function (input) { return input.checked; }).length;
+    selectAll.checked = options.length > 0 && checkedCount === options.length;
+    selectAll.indeterminate = checkedCount > 0 && checkedCount < options.length;
+  }
+
+  document.querySelectorAll("[data-col-filter-menu]").forEach(syncSelectAll);
+
+  document.addEventListener("change", function (event) {
+    var selectAll = event.target.closest("[data-col-filter-all]");
+    if (selectAll) {
+      var menu = selectAll.closest("[data-col-filter-menu]");
+      if (!menu) return;
+      getOptionInputs(menu).forEach(function (input) {
+        input.checked = selectAll.checked;
+      });
+      selectAll.indeterminate = false;
+      return;
+    }
+    if (event.target.matches("[data-col-filter-option]")) {
+      var optionMenu = event.target.closest("[data-col-filter-menu]");
+      if (optionMenu) syncSelectAll(optionMenu);
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    var toggle = event.target.closest("[data-col-filter-toggle]");
+    if (toggle) {
+      event.preventDefault();
+      event.stopPropagation();
+      var root = toggle.closest(".col-filter");
+      var menu = root && root.querySelector("[data-col-filter-menu]");
+      if (!menu) return;
+      var willOpen = menu.hidden;
+      closeMenus();
+      if (willOpen) {
+        menu.hidden = false;
+        toggle.setAttribute("aria-expanded", "true");
+        syncSelectAll(menu);
+      }
+      return;
+    }
+    if (!event.target.closest(".col-filter-menu")) {
+      closeMenus();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeMenus();
+  });
+
+  var meetingsPanel = document.getElementById("entity-meetings-panel");
+  var layout = document.querySelector(".entity-dict-layout");
+  if (!meetingsPanel || !layout) return;
+
+  // Make the whole <th> clickable (automation-friendly).
+  // We keep existing <a.th-sort> behavior, but also navigate when the click
+  // lands on <th> whitespace (e.g. testing tools clicking by element box center).
+  layout.querySelectorAll("table.mtable thead th").forEach(function (th) {
+    var link = th.querySelector("a.th-sort");
+    if (!link) return;
+    th.addEventListener("click", function (event) {
+      if (event.target.closest("a.th-sort")) return;
+      if (event.target.closest(".col-filter")) return;
+      if (event.target.closest(".th-help")) return;
+      window.location.href = link.href;
+    });
+  });
+
+  function clearActiveRows() {
+    layout.querySelectorAll(".entity-dict-row.is-active").forEach(function (row) {
+      row.classList.remove("is-active");
+    });
+  }
+
+  function closeMeetingsPanel() {
+    meetingsPanel.innerHTML = "";
+    clearActiveRows();
+  }
+
+  layout.addEventListener("htmx:beforeRequest", function (event) {
+    var row = event.target.closest(".entity-dict-row");
+    if (!row || !layout.contains(row)) return;
+    clearActiveRows();
+    row.classList.add("is-active");
+  });
+
+  meetingsPanel.addEventListener("click", function (event) {
+    if (event.target.closest("[data-close-entity-meetings]")) {
+      event.preventDefault();
+      closeMeetingsPanel();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && meetingsPanel.querySelector("[data-entity-meetings-panel]")) {
+      closeMeetingsPanel();
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!meetingsPanel.querySelector("[data-entity-meetings-panel]")) return;
+    if (event.target.closest("#entity-meetings-panel")) return;
+    if (event.target.closest(".entity-dict-row")) return;
+    closeMeetingsPanel();
+  });
+})();
+</script>
+{% endblock %}

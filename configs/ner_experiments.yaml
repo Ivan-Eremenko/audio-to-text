@@ -1,0 +1,48 @@
+# API model id (LM Studio) — подтверждены из UI:
+#   google/gemma-4-e4b                    → E1
+#   qwen/qwen3.5-9b                       → E2
+#   qwen/qwen3.5-9b                       → E3
+#   qwen/qwen3.5-9b                       → E4
+# Перед первым прогоном: curl /v1/models → убедиться, что id совпадают с yaml.
+
+defaults:
+  runtime: lm_studio
+  so_mode: prompt_pydantic_repair
+  prompt_version: writer-v2-windowed-context
+  temperature: 0.1
+  max_tokens: 2500
+  use_json_object_format: false
+  # Pipeline history-context defaults (used by live NER / CLI, not ExperimentSpec fields):
+  # history_full_threshold: 10
+  # history_recent_full: 5
+
+experiments:
+  E1:
+    model_id: google/gemma-4-e4b
+    description: fast baseline
+  E2:
+    model_id: qwen/qwen3.5-9b
+    temperature: 0
+    max_tokens: 2000
+    disable_thinking: true
+    description: quality baseline
+  E3:
+    model_id: qwen/qwen3.5-9b
+    temperature: 0
+    max_tokens: 2000
+    disable_thinking: true
+    description: quality baseline on Gold v2
+  E4:
+    model_id: qwen/qwen3.5-9b
+    temperature: 0
+    max_tokens: 2000
+    disable_thinking: true
+    prompt_version: writer-v3.2-windowed-context
+    description: writer-v3.2 quality tuning on Gold v2
+  E5:
+    model_id: qwen/qwen3.5-9b
+    temperature: 0
+    max_tokens: 2000
+    disable_thinking: true
+    prompt_version: writer-v3.3-history-context
+    description: writer-v3.3 preceding-history context with LLM summary

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Review Queue — AudioToText{% endblock %}
+
+{% block main_class %}main-fixed{% endblock %}
+
+{% block breadcrumbs %}
+  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Review Queue</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div>
+    <h1 class="page-title">Review Queue</h1>
+    <p class="page-sub">
+      {% if meeting_id %}
+        Filtering mentions for meeting: {{ mentions.0.meeting.title|default:"Selected Meeting" }}
+      {% elif project_id %}
+        Mentions filtered by selected project
+      {% else %}
+        All pending mentions across all projects
+      {% endif %}
+    </p>
+  </div>
+  <div class="hdr-acts">
+    {% if can_prune_ner_history %}
+      <form
+        method="post"
+        action="{% url 'analysis:prune_superseded_ner_history' %}"
+        onsubmit="return confirm('Prune soft-superseded NER history? This materializes compact run summaries, deletes {{ hygiene_stats.mentions_soft_superseded }} superseded mention{% if hygiene_stats.mentions_soft_superseded != 1 %}s{% endif %}, and removes orphan dictionary rows. This cannot be undone.');"
+      >
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="btn btn-ghost btn-danger"
+          {% if not hygiene_stats.prune_pending %}disabled{% endif %}
+          title="{% if hygiene_stats.prune_pending %}Materialize NerRunHistory, delete soft-superseded mentions, clean orphans{% else %}No soft-superseded NER history to prune{% endif %}"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+          Prune NER history{% if hygiene_stats.mentions_soft_superseded %} · {{ hygiene_stats.mentions_soft_superseded }}{% endif %}
+        </button>
+      </form>
+    {% endif %}
+    {% if meeting_id %}
+      <a href="{% url 'meetings:detail' meeting_id %}" class="btn btn-ghost">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Meeting
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="meet-stat-bar meet-stat-bar-6">
+  <div class="stat-box">
+    <div class="stat-lbl">Dictionary</div>
+    <div class="stat-val">{{ hygiene_stats.dictionary_total }}</div>
+    <div class="stat-sub">{{ hygiene_stats.dictionary_project }} project · {{ hygiene_stats.dictionary_global }} global</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">Orphans</div>
+    <div class="stat-val"{% if hygiene_stats.dictionary_orphans %} style="color:var(--warn)"{% endif %}>{{ hygiene_stats.dictionary_orphans }}</div>
+    <div class="stat-sub">0 active mentions</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">Active mentions</div>
+    <div class="stat-val">{{ hygiene_stats.mentions_active }}</div>
+    <div class="stat-sub">Not rejected</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">Rejected</div>
+    <div class="stat-val">{{ hygiene_stats.mentions_rejected }}</div>
+    <div class="stat-sub">Human / manual</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">Soft-superseded</div>
+    <div class="stat-val"{% if hygiene_stats.mentions_soft_superseded %} style="color:var(--err)"{% endif %}>{{ hygiene_stats.mentions_soft_superseded }}</div>
+    <div class="stat-sub">Prune backlog</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">Run history</div>
+    <div class="stat-val">{{ hygiene_stats.ner_run_history_rows }}</div>
+    <div class="stat-sub">Compact summaries</div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <form method="get" autocomplete="off" style="display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; width: 100%;">
+    <input type="hidden" name="scope" value="{{ scope }}">
+
+    <div class="search-wrap filter-select" style="width: 180px;">
+      <select name="project" class="search-in{% if project_id %} has-clear{% endif %}" onchange="this.form.submit()" data-filter-select>
+        <option value="">All Projects</option>
+        {% for project in projects %}
+          <option value="{{ project.id }}" {% if project_id == project.id|stringformat:"s" %}selected{% endif %}>{{ project.name|truncatechars:28 }}</option>
+        {% endfor %}
+      </select>
+      <button
+        type="button"
+        class="search-clear"
+        data-filter-select-clear
+        aria-label="Clear project filter"
+        title="Clear"
+        {% if not project_id %}hidden{% endif %}
+      >×</button>
+    </div>
+
+    <div class="search-wrap filter-select" style="width: 180px;">
+      <select name="meeting" class="search-in{% if meeting_id %} has-clear{% endif %}" onchange="this.form.submit()" data-filter-select>
+        <option value="">All Meetings</option>
+        {% for m in meetings %}
+          <option value="{{ m.id }}" {% if meeting_id == m.id|stringformat:"s" %}selected{% endif %}>{{ m.title|truncatechars:30 }}</option>
+        {% endfor %}
+      </select>
+      <button
+        type="button"
+        class="search-clear"
+        data-filter-select-clear
+        aria-label="Clear meeting filter"
+        title="Clear"
+        {% if not meeting_id %}hidden{% endif %}
+      >×</button>
+    </div>
+    
+    <div class="fsep"></div>
+    
+    <a href="?{{ scope_review_qs }}" class="chip {% if scope == 'review' %}on{% endif %}">Needs Review</a>
+    <a href="?{{ scope_all_qs }}" class="chip {% if scope == 'all' %}on{% endif %}">All Mentions</a>
+    
+    <div class="fsep"></div>
+    
+    <div class="search-wrap filter-select" style="width: 130px;">
+      <select name="status" class="search-in{% if status %} has-clear{% endif %}" onchange="this.form.submit()" data-filter-select>
+        <option value="">Any Status</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button
+        type="button"
+        class="search-clear"
+        data-filter-select-clear
+        aria-label="Clear status filter"
+        title="Clear"
+        {% if not status %}hidden{% endif %}
+      >×</button>
+    </div>
+
+    <div class="filter-inline">
+      <div class="search-wrap filter-select" style="width: 150px;">
+        <select name="category" class="search-in{% if category %} has-clear{% endif %}" onchange="this.form.submit()" data-filter-select>
+          <option value="">Any Category</option>
+          {% for value, label in categories %}
+            <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button
+          type="button"
+          class="search-clear"
+          data-filter-select-clear
+          aria-label="Clear category filter"
+          title="Clear"
+          {% if not category %}hidden{% endif %}
+        >×</button>
+      </div>
+
+      <div class="filter-field number-stepper-wrap">
+        <div class="number-stepper-field">
+          <input
+            id="max-confidence"
+            type="number"
+            name="max_confidence"
+            value="{{ max_confidence }}"
+            class="search-in search-in-number"
+            placeholder="1"
+            inputmode="decimal"
+            min="0"
+            max="1"
+            step="0.05"
+            autocomplete="off"
+            data-max-confidence-step
+            data-initial-value="{{ max_confidence }}"
+          >
+          <button
+            type="button"
+            class="number-stepper-clear"
+            data-max-confidence-clear
+            title="Reset to 1"
+            aria-label="Reset max confidence to 1"
+            {% if max_confidence == "1" %}hidden{% endif %}
+          >×</button>
+          <div class="number-stepper" aria-hidden="true">
+            <button type="button" class="number-stepper-btn" data-max-confidence-up tabindex="-1" title="Increase" aria-label="Increase">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+            <button type="button" class="number-stepper-btn" data-max-confidence-down tabindex="-1" title="Decrease" aria-label="Decrease">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          </div>
+        </div>
+        <span class="filter-field-lbl" tabindex="0" aria-describedby="max-confidence-tip">
+          <label for="max-confidence">Max confidence</label>
+          <span class="filter-info-icon" aria-hidden="true" title="More info">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <line x1="12" y1="11" x2="12" y2="16"/>
+              <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span id="max-confidence-tip" class="filter-tip" role="tooltip">
+            Model confidence for the extracted mention (0–1), including its category.
+            Shows mentions at or below this value — lower means more uncertain extractions.
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="search-wrap filter-select" style="width: 160px;">
+      <select name="pipeline_version" class="search-in{% if pipeline_version %} has-clear{% endif %}" onchange="this.form.submit()" data-filter-select>
+        <option value="">Any Pipeline</option>
+        {% for version in pipeline_versions %}
+          <option value="{{ version }}" {% if pipeline_version == version %}selected{% endif %}>{{ version }}</option>
+        {% endfor %}
+      </select>
+      <button
+        type="button"
+        class="search-clear"
+        data-filter-select-clear
+        aria-label="Clear pipeline filter"
+        title="Clear"
+        {% if not pipeline_version %}hidden{% endif %}
+      >×</button>
+    </div>
+
+    <button type="submit" class="btn btn-ghost" style="font-size:10px">Apply</button>
+    {% if filters_active %}
+      <a href="{% url 'analysis:review_queue' %}" class="btn btn-ghost" style="font-size:10px">Clear</a>
+    {% endif %}
+
+    <span class="res" style="margin-left: auto;">{{ mentions|length }} mentions</span>
+  </form>
+</div>
+
+{% if can_bulk_review %}
+<div class="review-queue-toolbar">
+  <form id="bulk-review-form" method="post" action="{% url 'analysis:bulk_review' %}">
+    {% csrf_token %}
+    <input type="hidden" name="scope" value="{{ scope }}">
+    <input type="hidden" name="project" value="{{ project_id }}">
+    <input type="hidden" name="meeting" value="{{ meeting_id }}">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="hidden" name="category" value="{{ category }}">
+    <input type="hidden" name="pipeline_version" value="{{ pipeline_version }}">
+    <input type="hidden" name="max_confidence" value="{{ max_confidence }}">
+    <button type="submit" name="action" value="approve" class="btn btn-ghost" style="color: var(--success); border-color: var(--success-hl);">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      Bulk Approve
+    </button>
+    <button type="submit" name="action" value="reject" class="btn btn-ghost" style="color: var(--err); border-color: var(--err-hl);">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      Bulk Reject
+    </button>
+  </form>
+</div>
+{% endif %}
+
+<div class="mtable-wrap review-queue-table">
+  <table class="mtable">
+    <thead>
+      <tr>
+        <th style="width:32px">{% if can_bulk_review %}<input type="checkbox" style="accent-color:var(--primary)" onchange="document.querySelectorAll('input[name=mention_ids]').forEach(i => i.checked = this.checked)">{% endif %}</th>
+        <th>Mention</th>
+        <th>Meeting</th>
+        <th>Category</th>
+        <th>Status</th>
+        <th>Evidence</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mention in mentions %}
+        {% include "analysis/partials/mention_row.html" %}
+      {% empty %}
+        <tr>
+          <td colspan="7" style="text-align: center; padding: var(--s8); color: var(--muted);">
+            No mentions match the selected filters.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

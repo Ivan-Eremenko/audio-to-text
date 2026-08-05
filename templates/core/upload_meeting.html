@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Upload Meeting — AudioToText{% endblock %}
+
+{% block breadcrumbs %}
+  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Upload Meeting</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div>
+    <h1 class="page-title">Upload Meeting</h1>
+    <p class="page-sub">Upload audio into a project, or import a ready Telemost transcript with diarization.</p>
+  </div>
+  <div class="hdr-acts">
+    <a href="{% url 'meetings:list' %}" class="btn btn-ghost">Meetings</a>
+    <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">NER Pipeline</a>
+  </div>
+</div>
+
+<div class="mtable-wrap" style="padding:var(--s5);margin-bottom:var(--s4)">
+  {% if can_import %}
+  <h2 style="font-size:var(--tx-md);margin:0 0 var(--s3)">Upload audio</h2>
+  <form method="post" enctype="multipart/form-data" style="max-width:560px;margin-bottom:var(--s5)">
+    {% csrf_token %}
+
+    {% if audio_form.non_field_errors %}
+      <div class="flag ner-err" style="margin-bottom:var(--s4);font-size:11px">
+        {{ audio_form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="mep-field">
+      <label class="mep-lbl" for="{{ audio_form.project.id_for_label }}">Project</label>
+      {{ audio_form.project }}
+      {% if audio_form.project.errors %}
+        <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.project.errors }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mep-field">
+      <label class="mep-lbl" for="{{ audio_form.audio.id_for_label }}">{{ audio_form.audio.label }}</label>
+      {{ audio_form.audio }}
+      {% if audio_form.audio.errors %}
+        <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.audio.errors }}</div>
+      {% endif %}
+      <div style="color:var(--muted);font-size:10px;margin-top:4px">
+        Stored under <code>MEDIA_ROOT/meetings/&lt;id&gt;/</code>. ASR Process requires the ML Python env.
+      </div>
+    </div>
+
+    <div class="mep-field">
+      <label class="mep-lbl" for="{{ audio_form.title.id_for_label }}">{{ audio_form.title.label }}</label>
+      {{ audio_form.title }}
+      {% if audio_form.title.errors %}
+        <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.title.errors }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mep-field">
+      <div
+        class="mep-lbl mep-lbl-with-tip"
+        tabindex="0"
+        aria-describedby="upload-sample-id-tip"
+      >
+        <label for="{{ audio_form.sample_id.id_for_label }}">{{ audio_form.sample_id.label }}</label>
+        <span class="filter-info-icon" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <line x1="12" y1="11" x2="12" y2="16"/>
+            <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span id="upload-sample-id-tip" class="filter-tip mep-field-tip" role="tooltip">
+          Stable slug for this meeting used in turn IDs, datasets, and NER artifacts.
+          Optional — if empty, derived from the meeting title (normalized to lowercase snake_case).
+        </span>
+      </div>
+      {{ audio_form.sample_id }}
+      {% if audio_form.sample_id.errors %}
+        <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.sample_id.errors }}</div>
+      {% endif %}
+    </div>
+
+    <div class="mep-field">
+      <div class="ent-summary-cats" style="align-items:center">
+        <label class="ent-summary-cat" for="{{ audio_form.enable_diarization.id_for_label }}">
+          {{ audio_form.enable_diarization }}
+          <span>{{ audio_form.enable_diarization.label }}</span>
+        </label>
+        <span
+          class="mep-lbl-with-tip"
+          tabindex="0"
+          aria-label="About speaker diarization"
+          aria-describedby="upload-diarization-tip"
+        >
+          <span class="filter-info-icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <line x1="12" y1="11" x2="12" y2="16"/>
+              <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span id="upload-diarization-tip" class="filter-tip mep-field-tip" role="tooltip">
+            When on, ASR splits the audio by speaker so each turn is attributed to a different person.
+            Leave on for multi-speaker meetings; turn off for monologues to skip that step.
+          </span>
+        </span>
+      </div>
+      {% if audio_form.enable_diarization.errors %}
+        <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.enable_diarization.errors }}</div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;margin-top:var(--s4)">
+      <button type="submit" class="btn btn-primary" name="upload_audio" value="1">Upload audio</button>
+      <span style="color:var(--muted);font-size:10px;line-height:1.3">
+        <code>.wav</code> · <code>.mp3</code> · <code>.m4a</code> · <code>.webm</code>
+      </span>
+    </div>
+  </form>
+
+  <details style="max-width:560px;margin-bottom:var(--s5)">
+    <summary style="cursor:pointer;font-size:var(--tx-md);margin-bottom:var(--s3)">
+      Import Telemost transcript
+    </summary>
+    <p style="color:var(--muted);font-size:var(--tx-xs);margin:0 0 var(--s3);line-height:1.5">
+      Import a ready Yandex Telemost <code>.txt</code> with speaker labels
+      (<code>Name:</code> + <code>[HH:MM:SS] text</code>).
+      Speakers become local meeting speakers. Meetings enter <code>pending</code>;
+      next step is Pipeline / Run NER.
+    </p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="flag ner-err" style="margin-bottom:var(--s4);font-size:11px">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="mep-field">
+        <label class="mep-lbl" for="{{ form.project.id_for_label }}">Project</label>
+        {{ form.project }}
+        {% if form.project.errors %}
+          <div style="color:var(--err);font-size:10px;margin-top:4px">{{ form.project.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mep-field">
+        <label class="mep-lbl" for="{{ form.transcript_file.id_for_label }}">{{ form.transcript_file.label }}</label>
+        {{ form.transcript_file }}
+        {% if form.transcript_file.errors %}
+          <div style="color:var(--err);font-size:10px;margin-top:4px">{{ form.transcript_file.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mep-field">
+        <label class="mep-lbl" for="{{ form.meeting_title.id_for_label }}">{{ form.meeting_title.label }}</label>
+        {{ form.meeting_title }}
+        {% if form.meeting_title.errors %}
+          <div style="color:var(--err);font-size:10px;margin-top:4px">{{ form.meeting_title.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mep-field">
+        <label class="mep-lbl" for="{{ form.sample_id.id_for_label }}">{{ form.sample_id.label }}</label>
+        {{ form.sample_id }}
+        {% if form.sample_id.errors %}
+          <div style="color:var(--err);font-size:10px;margin-top:4px">{{ form.sample_id.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="mep-field" style="display:flex;gap:var(--s2);align-items:flex-start">
+        {{ form.force }}
+        <label class="mep-lbl" for="{{ form.force.id_for_label }}" style="margin:0;font-weight:400;line-height:1.4">
+          {{ form.force.label }}
+        </label>
+      </div>
+      {% if form.force.errors %}
+        <div style="color:var(--err);font-size:10px;margin:-8px 0 var(--s3)">{{ form.force.errors }}</div>
+      {% endif %}
+
+      <div style="display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;margin-top:var(--s4)">
+        <button type="submit" class="btn btn-primary" name="import_transcript" value="1">Import Telemost transcript</button>
+        <span style="color:var(--muted);font-size:10px;line-height:1.3"><code>.txt</code></span>
+        <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">Check NER status</a>
+      </div>
+    </form>
+  </details>
+  {% else %}
+  <div class="flag" style="margin-bottom:var(--s4);padding:var(--s3);border-radius:var(--r-md);width:100%;max-width:560px;line-height:1.45">
+    You have no importable projects yet.
+    Create one to become its <code>project_manager</code> and upload audio or import transcripts.
+  </div>
+  <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
+    <button type="button" class="btn btn-primary" data-create-project-open>Create project</button>
+    <a href="{% url 'meetings:list' %}" class="btn btn-ghost">Go to Meetings</a>
+    <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">Check NER status</a>
+  </div>
+  {% endif %}
+</div>
+
+<div
+  class="normalize-report-modal"
+  data-create-project-modal
+  {% if not create_form.errors %}hidden{% endif %}
+>
+  <div class="normalize-report-backdrop" data-create-project-close tabindex="-1"></div>
+  <div
+    class="normalize-report-dialog create-project-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-project-title"
+  >
+    <div class="normalize-report-hdr">
+      <div>
+        <h2 class="normalize-report-title" id="create-project-title">Create project</h2>
+        <div class="normalize-report-summary">
+          You become its <code>project_manager</code> and can upload audio or import transcripts.
+        </div>
+      </div>
+      <button type="button" class="normalize-report-close" data-create-project-close aria-label="Close">×</button>
+    </div>
+    <form method="post" class="create-project-form">
+      {% csrf_token %}
+      {% if create_form.non_field_errors %}
+        <div class="flag ner-err" style="font-size:11px;margin-bottom:var(--s3)">{{ create_form.non_field_errors }}</div>
+      {% endif %}
+      <div class="mep-field">
+        <label class="mep-lbl" for="{{ create_form.name.id_for_label }}">{{ create_form.name.label }}</label>
+        {{ create_form.name }}
+        {% if create_form.name.errors %}
+          <div style="color:var(--err);font-size:10px;margin-top:4px">{{ create_form.name.errors }}</div>
+        {% endif %}
+      </div>
+      <div class="mep-field" style="margin-bottom:0">
+        <label class="mep-lbl" for="{{ create_form.description.id_for_label }}">{{ create_form.description.label }}</label>
+        {{ create_form.description }}
+        {% if create_form.description.errors %}
+          <div style="color:var(--err);font-size:10px;margin-top:4px">{{ create_form.description.errors }}</div>
+        {% endif %}
+      </div>
+      <div class="create-project-actions">
+        <button type="button" class="btn btn-ghost" data-create-project-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" name="create_project" value="1">Create project</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

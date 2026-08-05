@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Team — {{ project.name }}{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">Meetings</a>
+  <span class="bc-sep">›</span>
+  {% if from_meeting %}
+    <a href="{% url 'meetings:detail' from_meeting.id %}" style="color:var(--muted)" title="{{ from_meeting.title }}">{{ from_meeting.title }}</a>
+    <span class="bc-sep">›</span>
+    <span class="bc-cur" title="{{ project.name }} team">Team</span>
+  {% else %}
+    <span class="bc-cur" title="{{ project.name }} team">{{ project.name }} team</span>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-hdr">
+  <div>
+    <h1 class="page-title">Project Team</h1>
+    <p class="page-sub">{{ project.name }} · {{ meetings_count }} accessible meetings</p>
+  </div>
+  {% if from_meeting %}
+    <div class="hdr-acts">
+      <a href="{% url 'meetings:detail' from_meeting.id %}" class="btn btn-ghost">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to Meeting
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="mtable-wrap team-layout">
+  <div id="member-meetings-panel"></div>
+  <table class="mtable">
+    <thead>
+      <tr>
+        <th>Member</th>
+        <th>Role</th>
+        <th>Type</th>
+        <th>Linked speaker</th>
+        <th>Meeting participation</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for membership in memberships %}
+        <tr class="team-member-row" data-membership-id="{{ membership.id }}">
+          <td>
+            <div style="font-weight:600">{{ membership.display_name|default:membership.user.email }}</div>
+            <div class="muted" style="font-size:10px">{{ membership.user.email }}</div>
+          </td>
+          <td>
+            {% if membership.is_project_manager %}
+              <span class="ner ner-done"><span class="d"></span>Project manager</span>
+            {% elif membership.role %}
+              <span class="ner ner-pend"><span class="d"></span>{{ membership.role.name|default:membership.role.code }}</span>
+            {% else %}
+              <span class="muted">No role</span>
+            {% endif %}
+          </td>
+          <td>{% if membership.is_internal %}Internal{% else %}External{% endif %}</td>
+          <td>{{ membership.speaker.display_name|default:"Not linked" }}</td>
+          <td
+            class="team-meetings-cell{% if membership.meeting_count %} is-clickable{% endif %}"
+            {% if membership.meeting_count %}
+              hx-get="{% url 'projects:member_meetings' project.id membership.id %}"
+              hx-target="#member-meetings-panel"
+              hx-swap="innerHTML"
+              hx-indicator="closest tr"
+              role="button"
+              tabindex="0"
+              aria-label="Show {{ membership.meeting_count }} meetings for {{ membership.display_name|default:membership.user.email }}"
+            {% endif %}
+          >
+            <span class="team-meetings-count">{{ membership.meeting_count }} meetings</span>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" style="text-align:center;padding:var(--s8);color:var(--muted)">
+            No project members found.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var meetingsPanel = document.getElementById("member-meetings-panel");
+  var layout = document.querySelector(".team-layout");
+  if (!meetingsPanel || !layout) return;
+
+  function clearActiveRows() {
+    layout.querySelectorAll(".team-member-row.is-active").forEach(function (row) {
+      row.classList.remove("is-active");
+    });
+  }
+
+  function closeMeetingsPanel() {
+    meetingsPanel.innerHTML = "";
+    clearActiveRows();
+  }
+
+  layout.addEventListener("htmx:beforeRequest", function (event) {
+    var cell = event.target.closest(".team-meetings-cell");
+    if (!cell || !layout.contains(cell)) return;
+    var row = cell.closest(".team-member-row");
+    clearActiveRows();
+    if (row) row.classList.add("is-active");
+  });
+
+  meetingsPanel.addEventListener("click", function (event) {
+    if (event.target.closest("[data-close-member-meetings]")) {
+      event.preventDefault();
+      closeMeetingsPanel();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && meetingsPanel.querySelector("[data-member-meetings-panel]")) {
+      closeMeetingsPanel();
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!meetingsPanel.querySelector("[data-member-meetings-panel]")) return;
+    if (event.target.closest("#member-meetings-panel")) return;
+    if (event.target.closest(".team-meetings-cell.is-clickable")) return;
+    closeMeetingsPanel();
+  });
+})();
+</script>
+{% endblock %}

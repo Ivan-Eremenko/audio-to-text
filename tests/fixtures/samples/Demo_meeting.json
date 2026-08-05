@@ -1,0 +1,59 @@
+{
+  "audio_file": "Demo_meeting.mp4",
+  "duration_s": 45.0,
+  "model": "whisper-demo",
+  "transcription_time_s": 1.0,
+  "rtf": 0.02,
+  "text": "Мы обсуждаем метод учёта себестоимости. Предлагаю FIFO. Я за LIFO для склада.",
+  "diarization": {
+    "run_id": "demo-diarization-001",
+    "speaker_count": 2,
+    "method": "synthetic"
+  },
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 8.0,
+      "text": "Мы обсуждаем метод учёта себестоимости.",
+      "speaker": "Speaker_1",
+      "prob": 1.0,
+      "speaker_second": null,
+      "prob_second": null,
+      "was_hdbscan_noise": false
+    },
+    {
+      "id": 1,
+      "start": 8.0,
+      "end": 16.0,
+      "text": "Предлагаю FIFO для партий на складе.",
+      "speaker": "Speaker_1",
+      "prob": 1.0,
+      "speaker_second": null,
+      "prob_second": null,
+      "was_hdbscan_noise": false
+    },
+    {
+      "id": 2,
+      "start": 16.0,
+      "end": 28.0,
+      "text": "Я за LIFO, иначе валовая прибыль будет искажена.",
+      "speaker": "Speaker_2",
+      "prob": 1.0,
+      "speaker_second": null,
+      "prob_second": null,
+      "was_hdbscan_noise": false
+    },
+    {
+      "id": 3,
+      "start": 28.0,
+      "end": 40.0,
+      "text": "Нужно зафиксировать акт сверки и показатель валовая прибыль.",
+      "speaker": "Speaker_2",
+      "prob": 1.0,
+      "speaker_second": null,
+      "prob_second": null,
+      "was_hdbscan_noise": false
+    }
+  ]
+}

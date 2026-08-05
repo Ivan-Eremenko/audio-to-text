@@ -1,0 +1,47 @@
+# Python / local environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+db.sqlite3
+
+# OS / editor noise
+.DS_Store
+.ipynb_checkpoints/
+*.bkp
+.$*.bkp
+
+# IDE / agent local state (not part of public tree)
+.cursor/
+.vscode/
+
+# Large local assets
+models/
+data/audio/
+data/output/
+media/
+
+# Local / private ML data — keep out of public tree
+datasets/
+
+# Generated experiment data
+data/processed/embeddings_*.csv
+data/processed/*.csv
+artifacts/
+staticfiles/
+
+# MLflow: local metadata DB and file artifacts
+db/mlflow.db
+mlruns/
+docs/mlruns/
+
+# Local planning scratch files
+docs/planning/
+docs/roadmap/
+audiototext-study-navigator-after-roadmap-implementation.md
+
+# Local notebooks / legacy scripts — not part of public tree
+experiments/
