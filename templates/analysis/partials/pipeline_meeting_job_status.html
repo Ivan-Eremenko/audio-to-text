@@ -1,0 +1,147 @@
+{% load i18n %}
+<tr
+  id="pipeline-meeting-{{ meeting.id }}"
+  data-pipeline-row="1"
+  onclick="window.location='{% url 'meetings:detail' meeting.id %}'"
+  {% if meeting.asr_job_pollable or meeting.ner_job_pollable %}
+    data-job-poll="1"
+    hx-get="{% url 'analysis:pipeline_meeting_status' meeting.id %}"
+    hx-trigger="every 3s"
+    hx-swap="outerHTML"
+  {% endif %}
+>
+  <td style="min-width:240px">
+    <div class="mt-title">{{ meeting.title }}</div>
+    <div class="mt-meta">{{ meeting.project.name }} · {% if meeting.sample_id %}{{ meeting.sample_id }}{% else %}{% trans "no sample_id" %}{% endif %}</div>
+    {% if meeting.asr_job_status_label and not meeting.has_transcript %}
+      <div style="margin-top:var(--s1);font-size:var(--tx-xs);color:var(--muted)" data-asr-job-status="{{ meeting.asr_job_status }}">
+        {% trans "ASR job:" %} {{ meeting.asr_job_status_label }}
+      </div>
+    {% endif %}
+    {% if meeting.live_ner_job_status_label %}
+      <div style="margin-top:var(--s1);font-size:var(--tx-xs);color:var(--muted)" data-live-job-status="{{ meeting.live_ner_job_status }}">
+        {% trans "Live job:" %} {{ meeting.live_ner_job_status_label }}
+      </div>
+    {% endif %}
+    {% if meeting.asr_job_error and not meeting.has_transcript %}
+      <div class="flag" style="margin-top:var(--s1);padding:var(--s2)" data-asr-job-error="1">
+        {% trans "Last ASR error" %} — {{ meeting.asr_job_error }}
+      </div>
+    {% elif meeting.ner_status_value == 'error' and meeting.pipeline_error_message %}
+      <div class="flag" style="margin-top:var(--s1);padding:var(--s2)" data-pipeline-error="1">
+        {% trans "Last NER error" %}{% if meeting.pipeline_error_code %}: {{ meeting.pipeline_error_code }}{% endif %}
+        — {{ meeting.pipeline_error_message }}
+      </div>
+    {% elif meeting.live_ner_job_error %}
+      <div class="flag" style="margin-top:var(--s1);padding:var(--s2)" data-live-job-error="1">
+        {% trans "Last live job error" %} — {{ meeting.live_ner_job_error }}
+      </div>
+    {% endif %}
+  </td>
+  <td>
+    {% with status=meeting.ner_status_value|default:meeting.analysis_state.ner_status %}
+      <span class="ner {% if status == 'done' %}ner-done{% elif status == 'review' %}ner-rev{% elif status == 'running' %}ner-run{% elif status == 'error' %}ner-err{% else %}ner-pend{% endif %}">
+        <span class="d"></span>
+        {% if meeting.analysis_state.get_ner_status_display %}{{ meeting.analysis_state.get_ner_status_display }}{% else %}{% trans "Pending" %}{% endif %}
+      </span>
+    {% endwith %}
+  </td>
+  <td style="font-size:var(--tx-xs);color:var(--muted)">
+    <div>{{ meeting.analysis_state.pipeline_version|default:"—" }}</div>
+    <div>{{ meeting.analysis_state.model_id|default:"" }}</div>
+  </td>
+  <td class="date-c">
+    {% if meeting.analysis_state.started_at %}
+      <div>{% trans "start" %} {{ meeting.analysis_state.started_at|date:"M j, H:i" }}</div>
+    {% endif %}
+    {% if meeting.analysis_state.completed_at %}
+      <div>{% trans "done" %} {{ meeting.analysis_state.completed_at|date:"M j, H:i" }}</div>
+    {% elif meeting.analysis_state.last_processed_at %}
+      <div>{% trans "last" %} {{ meeting.analysis_state.last_processed_at|date:"M j, H:i" }}</div>
+    {% else %}
+      <div class="dur">—</div>
+    {% endif %}
+  </td>
+  <td>
+    {% if meeting.review_count %}
+      <span class="flag">{{ meeting.review_count }}</span>
+    {% else %}
+      <span style="color:var(--faint)">0</span>
+    {% endif %}
+  </td>
+  <td style="min-width:180px;font-size:var(--tx-xs)" data-next-step="{{ meeting.pipeline_next_step_kind }}" onclick="event.stopPropagation()">
+    {% if meeting.pipeline_next_step_url and meeting.pipeline_next_step_kind != 'run' and meeting.pipeline_next_step_kind != 'retry' and meeting.pipeline_next_step_kind != 'rerun' and meeting.pipeline_next_step_kind != 'asr_run' and meeting.pipeline_next_step_kind != 'asr_retry' and meeting.pipeline_next_step_kind != 'asr_queued' and meeting.pipeline_next_step_kind != 'queued' and meeting.pipeline_next_step_kind != 'running' %}
+      <a href="{{ meeting.pipeline_next_step_url }}" class="btn btn-primary" style="font-size:10px;margin-bottom:var(--s2)">
+        {{ meeting.pipeline_next_step_label }}
+      </a>
+    {% else %}
+      <div style="font-weight:600;margin-bottom:2px">{{ meeting.pipeline_next_step_label }}</div>
+    {% endif %}
+    {% if meeting.pipeline_next_step_note %}
+      <div style="color:var(--muted)">{{ meeting.pipeline_next_step_note }}</div>
+    {% endif %}
+    {% if meeting.ml_review_ready and meeting.pipeline_next_step_kind != 'review' %}
+      <div style="color:var(--muted);margin-top:var(--s1)">{% trans "Review ready" %}</div>
+    {% endif %}
+    {% if meeting.ml_export_ready and meeting.pipeline_next_step_kind != 'export' %}
+      <div style="color:var(--muted);margin-top:var(--s1)">{% trans "Export ready" %}</div>
+    {% endif %}
+  </td>
+  <td style="min-width:180px" onclick="event.stopPropagation()">
+    {% if not meeting.has_transcript %}
+      {% if meeting.has_active_asr_job %}
+        <span
+          class="job-run job-run-sm{% if meeting.asr_job_status == 'queued' %} is-queued{% endif %}"
+          role="status"
+          data-asr-job-active="1"
+        >
+          <span class="d" aria-hidden="true"></span>
+          <span>{% if meeting.asr_job_status_label %}{{ meeting.asr_job_status_label }}{% else %}{% trans "Running" %}{% endif %}</span>
+        </span>
+      {% elif meeting.show_run_asr_button %}
+        <a
+          href="{% url 'meetings:detail' meeting.id %}#asr-ctrl"
+          class="btn {% if meeting.pipeline_next_step_kind == 'asr_run' or meeting.pipeline_next_step_kind == 'asr_retry' %}btn-primary{% else %}btn-ghost{% endif %}"
+          style="font-size:10px"
+          data-pipeline-asr-goto="1"
+        >
+          {% trans "Go to" %} {{ meeting.asr_action_label }}
+        </a>
+      {% endif %}
+    {% elif meeting.can_run_ner %}
+      {% if meeting.has_active_ner_job %}
+        <span
+          class="job-run job-run-sm{% if meeting.live_ner_job_status == 'queued' %} is-queued{% endif %}"
+          role="status"
+          data-live-job-active="1"
+        >
+          <span class="d" aria-hidden="true"></span>
+          <span>{% if meeting.live_ner_job_status_label %}{{ meeting.live_ner_job_status_label }}{% else %}{% trans "Running" %}{% endif %}</span>
+        </span>
+      {% elif meeting.ner_status_value == 'running' %}
+        <span class="job-run job-run-sm" role="status">
+          <span class="d" aria-hidden="true"></span>
+          <span>{% trans "Running" %}</span>
+        </span>
+      {% elif meeting.show_live_ner_button %}
+        <a
+          href="{% url 'meetings:detail' meeting.id %}#ner-ctrl"
+          class="btn {% if meeting.pipeline_next_step_kind == 'run' or meeting.pipeline_next_step_kind == 'retry' %}btn-primary{% else %}btn-ghost{% endif %}"
+          style="font-size:10px"
+          data-pipeline-ner-goto="1"
+        >
+          {% trans "Go to" %} {{ meeting.live_ner_action_label }}
+        </a>
+      {% endif %}
+    {% elif meeting.has_active_ner_job %}
+      <span
+        class="job-run job-run-sm{% if meeting.live_ner_job_status == 'queued' %} is-queued{% endif %}"
+        role="status"
+        data-live-job-active="1"
+      >
+        <span class="d" aria-hidden="true"></span>
+        <span>{% if meeting.live_ner_job_status_label %}{{ meeting.live_ner_job_status_label }}{% else %}{% trans "Running" %}{% endif %}</span>
+      </span>
+    {% endif %}
+  </td>
+</tr>

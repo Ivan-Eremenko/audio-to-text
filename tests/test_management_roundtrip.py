@@ -28,7 +28,9 @@ from apps.diarization.models import (
 )
 from apps.meetings.models import Meeting, MeetingSpeaker, Speaker
 from apps.projects.models import Project, ProjectMembership
-from tests.fixture_paths import GOLD_PATH, SAMPLE_PATH, TRANSCRIPT_ID
+
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
+GOLD_PATH = Path("tests/fixtures/ner_gold/demo_meeting_mentions.jsonl")
 
 
 def _call_command(name: str, *args: object, **options: object) -> None:
@@ -88,7 +90,7 @@ def test_management_commands_roundtrip_gold_export(tmp_path: Path) -> None:
     _import_transcript()
 
     meeting = Meeting.objects.get(sample_id="demo_meeting")
-    assert meeting.title == TRANSCRIPT_ID
+    assert meeting.title == "Demo_meeting"
     assert SpeakerTurn.objects.filter(meeting=meeting).exists()
 
     _call_command("import_gold_annotations", str(GOLD_PATH), gold_version="v2")
@@ -132,7 +134,7 @@ def test_week4_roundtrip_web_workflow(client, tmp_path: Path) -> None:
 
     _import_transcript()
     meeting = Meeting.objects.get(sample_id="demo_meeting")
-    assert meeting.title == TRANSCRIPT_ID
+    assert meeting.title == "Demo_meeting"
     _grant_project_access(user, meeting)
     meeting_speaker = MeetingSpeaker.objects.filter(meeting=meeting).first()
     assert meeting_speaker is not None
@@ -143,7 +145,7 @@ def test_week4_roundtrip_web_workflow(client, tmp_path: Path) -> None:
     list_response = client.get(reverse("meetings:list"))
     assert list_response.status_code == 200
     list_content = list_response.content.decode()
-    assert TRANSCRIPT_ID in list_content
+    assert "Demo_meeting" in list_content
     assert "demo_meeting" in list_content
     assert "Export selected" in list_content
     assert "Export Review" not in list_content
@@ -283,7 +285,7 @@ def test_week4_roundtrip_web_workflow(client, tmp_path: Path) -> None:
     assert meetings_panel.status_code == 200
     panel_content = meetings_panel.content.decode()
     assert 'data-entity-meetings-panel' in panel_content
-    assert TRANSCRIPT_ID in panel_content
+    assert "Demo_meeting" in panel_content
     assert f"/meetings/{meeting.id}/" in panel_content
     assert "mention=" in panel_content
 
@@ -472,7 +474,7 @@ def test_import_gold_annotations_creates_dictionary_aliases(tmp_path: Path) -> N
 
     gold_row = {
         "sample_id": "demo_meeting",
-        "transcript_id": TRANSCRIPT_ID,
+        "transcript_id": "Demo_meeting",
         "turn_id": turn.source_turn_id,
         "mention_text": "FIFO",
         "normalized_name": "FIFO",

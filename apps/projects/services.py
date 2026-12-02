@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from apps.projects.models import Project, ProjectMemberRole, ProjectMembership, ProjectStatus
 from apps.projects.roles import ensure_project_roles
@@ -26,9 +27,9 @@ def create_project_for_user(
     """
     cleaned_name = (name or "").strip()
     if not cleaned_name:
-        raise ProjectCreateError("Project name is required.")
+        raise ProjectCreateError(_("Project name is required."))
     if user is None or not getattr(user, "is_authenticated", False):
-        raise ProjectCreateError("Authentication required to create a project.")
+        raise ProjectCreateError(_("Authentication required to create a project."))
 
     project = Project.objects.create(
         name=cleaned_name,

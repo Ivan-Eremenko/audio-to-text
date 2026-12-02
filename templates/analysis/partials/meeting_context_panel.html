@@ -1,0 +1,107 @@
+{% load i18n %}
+<div class="entity-quotes-overlay" data-meeting-context-panel>
+  <div class="eqp-top">
+    <div class="eqp-heading">
+      <div class="eqp-label">{% trans "Meeting context" %}</div>
+      <div class="eqp-title">{{ meeting.title }}</div>
+      {% if panel.generated_at or panel.model_name %}
+        <div class="eqp-sub">
+          {% if panel.generated_at %}{{ panel.generated_at|date:"M j, Y" }}{% endif %}
+          {% if panel.generated_at and panel.model_name %} · {% endif %}
+          {% if panel.model_name %}{{ panel.model_name }}{% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <div class="eqp-actions">
+      {% if can_delete_meeting_context %}
+        <form
+          method="post"
+          action="{% url 'analysis:delete_meeting_context' meeting.id %}"
+          class="eqp-delete-form"
+          onsubmit="return confirm('{% filter escapejs %}{% trans "Delete meeting context for this meeting? This cannot be undone." %}{% endfilter %}');"
+        >
+          {% csrf_token %}
+          <button
+            class="eqp-icon-btn"
+            type="submit"
+            data-testid="meeting-context-delete"
+            aria-label="{% trans 'Delete meeting context' %}"
+            title="{% trans 'Delete meeting context' %}"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
+          </button>
+        </form>
+      {% endif %}
+      <button class="eqp-close" type="button" data-close-meeting-context aria-label="{% trans 'Close meeting context' %}">×</button>
+    </div>
+  </div>
+
+  <div class="eqp-list" data-meeting-context-list>
+    {% if not panel %}
+      <div class="eqp-empty">{% trans "No meeting context for this meeting." %}</div>
+    {% else %}
+      {% if panel.summary_text %}
+        <section class="mcp-section">
+          <h3 class="mcp-label">{% trans "Summary" %}</h3>
+          <p class="mcp-text" data-testid="meeting-context-panel-summary">{{ panel.summary_text }}</p>
+        </section>
+      {% endif %}
+      {% if panel.purpose %}
+        <section class="mcp-section">
+          <h3 class="mcp-label">{% trans "Purpose" %}</h3>
+          <p class="mcp-text" data-testid="meeting-context-panel-purpose">{{ panel.purpose }}</p>
+        </section>
+      {% endif %}
+      {% if panel.workstreams %}
+        <section class="mcp-section">
+          <h3 class="mcp-label">{% trans "Workstreams" %}</h3>
+          <ul class="mcp-list">
+            {% for workstream in panel.workstreams %}
+              <li class="mcp-item" data-testid="meeting-context-panel-workstream">
+                <div class="mcp-workstream-name">{{ workstream.name }}</div>
+                {% if workstream.description %}
+                  <p class="mcp-workstream-desc">{{ workstream.description }}</p>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+      {% if panel.decisions_or_outcomes %}
+        <section class="mcp-section">
+          <h3 class="mcp-label">{% trans "Decisions and outcomes" %}</h3>
+          <ul class="mcp-list">
+            {% for item in panel.decisions_or_outcomes %}
+              <li class="mcp-item">{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+      {% if panel.central_domain_terms %}
+        <section class="mcp-section">
+          <h3 class="mcp-label">{% trans "Central terms" %}</h3>
+          <div class="mcp-terms">
+            {% for term in panel.central_domain_terms %}
+              <span class="mcp-term">{{ term }}</span>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+      {% if panel.incidental_terms %}
+        <section class="mcp-section">
+          <h3 class="mcp-label">{% trans "Incidental terms" %}</h3>
+          <div class="mcp-terms">
+            {% for term in panel.incidental_terms %}
+              <span class="mcp-term is-incidental">{{ term }}</span>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>

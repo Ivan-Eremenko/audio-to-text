@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% load meeting_formats %}
+{% load i18n meeting_formats %}
 
-{% block title %}Speakers — {{ meeting.title }}{% endblock %}
+{% block title %}{% trans "Speakers" %} — {{ meeting.title }}{% endblock %}
 
 {% block main_class %}main-fixed{% endblock %}
 
 {% block breadcrumbs %}
-  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">Meetings</a>
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">{% trans "Meetings" %}</a>
   <span class="bc-sep">›</span>
   <a href="{% url 'meetings:detail' meeting.id %}" style="color:var(--muted)" title="{{ meeting.title }}">{{ meeting.title }}</a>
   <span class="bc-sep">›</span>
-  <span class="bc-cur">Speakers</span>
+  <span class="bc-cur">{% trans "Speakers" %}</span>
 {% endblock %}
 
 {% block content %}
 <div class="page-hdr">
   <div>
-    <h1 class="page-title">Speaker Identification</h1>
-    <p class="page-sub">Map diarization labels from {{ meeting.title }} to project speakers and users.</p>
+    <h1 class="page-title">{% trans "Speaker Identification" %}</h1>
+    <p class="page-sub">{% blocktrans with title=meeting.title %}Map diarization labels from {{ title }} to project speakers and users.{% endblocktrans %}</p>
   </div>
   <div class="hdr-acts">
     <a href="{% url 'meetings:detail' meeting.id %}" class="btn btn-ghost">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-      Back to Meeting
+      {% trans "Back to Meeting" %}
     </a>
   </div>
 </div>
@@ -32,11 +32,11 @@
     <table class="mtable">
       <thead>
         <tr>
-          <th>Local Speaker</th>
-          <th>Current Identity</th>
-          <th>Evidence</th>
-          <th>Ambiguity</th>
-          <th>Assign</th>
+          <th>{% trans "Local Speaker" %}</th>
+          <th>{% trans "Current Identity" %}</th>
+          <th>{% trans "Evidence" %}</th>
+          <th>{% trans "Ambiguity" %}</th>
+          <th>{% trans "Assign" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -48,7 +48,7 @@
                 style="align-items:flex-start"
                 role="button"
                 tabindex="0"
-                title="Show named-entity quotes"
+                title="{% trans 'Show named-entity quotes' %}"
                 data-meeting-speaker-id="{{ meeting_speaker.id }}"
                 hx-get="{% url 'meetings:speaker_quotes' meeting.id meeting_speaker.id %}"
                 hx-target="#entity-quotes-panel"
@@ -58,30 +58,30 @@
                   {{ meeting_speaker.local_label|slice:":2"|upper|default:"U" }}
                 </div>
                 <div>
-                  <div class="mt-title">{{ meeting_speaker.local_label|default:"Unknown" }}</div>
+                  <div class="mt-title">{% if meeting_speaker.local_label %}{{ meeting_speaker.local_label }}{% else %}{% trans "Unknown" %}{% endif %}</div>
                   <div class="mt-meta">
-                    {{ meeting_speaker.turn_count }} turns · {{ meeting_speaker.mention_count }} mentions
+                    {{ meeting_speaker.turn_count }} {% trans "turns" %} · {{ meeting_speaker.mention_count }} {% trans "mentions" %}
                   </div>
                   {% if meeting_speaker.confidence %}
-                    <div class="muted" style="font-size:10px">confidence {{ meeting_speaker.confidence|floatformat:2 }}</div>
+                    <div class="muted" style="font-size:10px">{% trans "confidence" %} {{ meeting_speaker.confidence|floatformat:2 }}</div>
                   {% endif %}
                 </div>
               </div>
             </td>
             <td>
               {% if meeting_speaker.is_identified and meeting_speaker.speaker %}
-                <span class="ner ner-done"><span class="d"></span>Identified</span>
+                <span class="ner ner-done"><span class="d"></span>{% trans "Identified" %}</span>
                 <div style="margin-top:4px;font-weight:600">{{ meeting_speaker.speaker.display_name }}</div>
                 {% if meeting_speaker.speaker.user %}
                   <div class="muted" style="font-size:10px">{{ meeting_speaker.speaker.user.email }}</div>
                 {% endif %}
               {% else %}
-                <span class="ner ner-rev"><span class="d"></span>Needs ID</span>
+                <span class="ner ner-rev"><span class="d"></span>{% trans "Needs ID" %}</span>
                 {% if meeting_speaker.speaker %}
                   <div style="margin-top:4px;font-weight:600">{{ meeting_speaker.speaker.display_name }}</div>
-                  <div class="muted" style="font-size:10px">Provisional — confirm identity to the right.</div>
+                  <div class="muted" style="font-size:10px">{% trans "Provisional — confirm identity to the right." %}</div>
                 {% else %}
-                  <div class="muted" style="font-size:10px;margin-top:4px">No project speaker confirmed yet.</div>
+                  <div class="muted" style="font-size:10px;margin-top:4px">{% trans "No project speaker confirmed yet." %}</div>
                 {% endif %}
               {% endif %}
             </td>
@@ -95,37 +95,37 @@
                         class="speaker-sample-btn"
                         data-speaker-sample-play
                         data-src="{% url 'meetings:speaker_sample_audio' meeting.id meeting_speaker.id sample.id %}"
-                        aria-label="Play sample {{ sample.start_s|clock_mmss }} to {{ sample.end_s|clock_mmss }}"
+                        aria-label="{% blocktrans with start=sample.start_s|clock_mmss end=sample.end_s|clock_mmss %}Play sample {{ start }} to {{ end }}{% endblocktrans %}"
                       >
                         <svg class="speaker-sample-icon speaker-sample-icon-play" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/></svg>
                         <svg class="speaker-sample-icon speaker-sample-icon-pause" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="4" width="5" height="16" fill="currentColor"/><rect x="14" y="4" width="5" height="16" fill="currentColor"/></svg>
                         <span class="speaker-sample-label">
                           {{ sample.start_s|clock_mmss }}–{{ sample.end_s|clock_mmss }}
-                          {% if sample.is_centroid_example %} · centroid{% endif %}
+                          {% if sample.is_centroid_example %} · {% trans "centroid" %}{% endif %}
                         </span>
                       </button>
                     {% else %}
                       <div class="muted" style="font-size:10px">
                         {{ sample.start_s|clock_mmss }}–{{ sample.end_s|clock_mmss }}
-                        {% if sample.is_centroid_example %} · centroid{% endif %}
+                        {% if sample.is_centroid_example %} · {% trans "centroid" %}{% endif %}
                       </div>
                     {% endif %}
                   </div>
                 {% endfor %}
               {% else %}
-                <span class="muted">No audio samples yet</span>
+                <span class="muted">{% trans "No audio samples yet" %}</span>
               {% endif %}
             </td>
             <td>
               {% if meeting_speaker.ambiguous_segments %}
                 <div class="ambiguous-cell" data-ambiguous-pager>
                   <div class="ambiguous-flag-row">
-                    <span class="flag">{{ meeting_speaker.ambiguous_segments|length }} ambiguous</span>
+                    <span class="flag">{{ meeting_speaker.ambiguous_segments|length }} {% trans "ambiguous" %}</span>
                     {% if meeting_speaker.ambiguous_segments|length > 1 %}
-                      <div class="ambiguous-pager" role="group" aria-label="Ambiguous segment switcher">
-                        <button type="button" class="ambiguous-pager-btn" data-ambiguous-prev aria-label="Previous ambiguous segment">‹</button>
+                      <div class="ambiguous-pager" role="group" aria-label="{% trans 'Ambiguous segment switcher' %}">
+                        <button type="button" class="ambiguous-pager-btn" data-ambiguous-prev aria-label="{% trans 'Previous ambiguous segment' %}">‹</button>
                         <span class="ambiguous-pager-pos" data-ambiguous-pos>1/{{ meeting_speaker.ambiguous_segments|length }}</span>
-                        <button type="button" class="ambiguous-pager-btn" data-ambiguous-next aria-label="Next ambiguous segment">›</button>
+                        <button type="button" class="ambiguous-pager-btn" data-ambiguous-next aria-label="{% trans 'Next ambiguous segment' %}">›</button>
                       </div>
                     {% endif %}
                   </div>
@@ -136,17 +136,17 @@
                         data-ambiguous-item
                         {% if segment.link_turn_id %}
                           href="{% url 'meetings:detail' meeting.id %}#turn-{{ segment.link_turn_id }}"
-                          title="Open this segment on the meeting page"
+                          title="{% trans 'Open this segment on the meeting page' %}"
                         {% endif %}
                       >
-                        {{ segment.start_s|clock_ts }}: second {{ segment.speaker_second }}
+                        {{ segment.start_s|clock_ts }}: {% trans "second" %} {{ segment.speaker_second }}
                         {% if segment.prob_second %}({{ segment.prob_second|floatformat:2 }}){% endif %}
                       </a>
                     {% endfor %}
                   </div>
                 </div>
               {% else %}
-                <span class="muted">No ambiguity</span>
+                <span class="muted">{% trans "No ambiguity" %}</span>
               {% endif %}
             </td>
             <td style="min-width:420px">
@@ -157,7 +157,7 @@
                   <input type="hidden" name="action" value="assign">
 
                   <div>
-                    <label class="mep-lbl" for="speaker_id_{{ meeting_speaker.id }}">Speaker</label>
+                    <label class="mep-lbl" for="speaker_id_{{ meeting_speaker.id }}">{% trans "Speaker" %}</label>
                     <select
                       id="speaker_id_{{ meeting_speaker.id }}"
                       name="speaker_id"
@@ -165,7 +165,7 @@
                       style="padding-left:var(--s2)"
                       data-speaker-id-select
                     >
-                      <option value="">Existing speaker...</option>
+                      <option value="">{% trans "Existing speaker..." %}</option>
                       {% for speaker in speakers %}
                         <option
                           value="{{ speaker.id }}"
@@ -179,9 +179,9 @@
                   </div>
 
                   <div>
-                    <label class="mep-lbl" for="project_membership_id_{{ meeting_speaker.id }}">Project member</label>
+                    <label class="mep-lbl" for="project_membership_id_{{ meeting_speaker.id }}">{% trans "Project member" %}</label>
                     <select id="project_membership_id_{{ meeting_speaker.id }}" name="project_membership_id" class="search-in" style="padding-left:var(--s2)">
-                      <option value="">Project member...</option>
+                      <option value="">{% trans "Project member..." %}</option>
                       {% for membership in memberships %}
                         <option value="{{ membership.id }}" {% if meeting_speaker.project_membership_id == membership.id %}selected{% endif %}>
                           {{ membership.display_name|default:membership.user.email }}
@@ -191,22 +191,22 @@
                   </div>
 
                   <div>
-                    <label class="mep-lbl" for="display_name_{{ meeting_speaker.id }}">Name (rename if speaker selected)</label>
+                    <label class="mep-lbl" for="display_name_{{ meeting_speaker.id }}">{% trans "Name (rename if speaker selected)" %}</label>
                     <input
                       id="display_name_{{ meeting_speaker.id }}"
                       name="display_name"
                       class="search-in"
                       style="padding-left:var(--s2)"
-                      placeholder="Type to create, or edit selected name"
+                      placeholder="{% trans 'Type to create, or edit selected name' %}"
                       data-speaker-display-name
                       {% if meeting_speaker.is_identified and meeting_speaker.speaker %}value="{{ meeting_speaker.speaker.display_name }}"{% endif %}
                     >
                   </div>
 
                   <div>
-                    <label class="mep-lbl" for="user_id_{{ meeting_speaker.id }}">Link user</label>
+                    <label class="mep-lbl" for="user_id_{{ meeting_speaker.id }}">{% trans "Link user" %}</label>
                     <select id="user_id_{{ meeting_speaker.id }}" name="user_id" class="search-in" style="padding-left:var(--s2)">
-                      <option value="">Link user...</option>
+                      <option value="">{% trans "Link user..." %}</option>
                       {% for user in users %}
                         <option value="{{ user.id }}" {% if meeting_speaker.speaker.user_id == user.id %}selected{% endif %}>
                           {{ user.email }}
@@ -216,15 +216,13 @@
                   </div>
 
                   <div class="muted" style="font-size:10px;grid-column:1 / -1;line-height:1.4">
-                    Select an existing speaker and edit the name to rename that directory entry.
-                    Enter a name without selecting a speaker to create a new one.
-                    Empty Project member / Link user + Save removes those links; Clear resets the whole identity.
+                    {% trans "Select an existing speaker and edit the name to rename that directory entry. Enter a name without selecting a speaker to create a new one. Empty Project member / Link user + Save removes those links; Clear resets the whole identity." %}
                   </div>
 
                   <div style="display:flex;gap:var(--s2);grid-column:1 / -1">
-                    <button type="submit" class="btn btn-primary">Save identity</button>
+                    <button type="submit" class="btn btn-primary">{% trans "Save identity" %}</button>
                     {% if meeting_speaker.speaker %}
-                      <button type="submit" name="action" value="clear" class="btn btn-ghost">Clear</button>
+                      <button type="submit" name="action" value="clear" class="btn btn-ghost">{% trans "Clear" %}</button>
                     {% endif %}
                   </div>
                 </form>
@@ -233,9 +231,9 @@
                   {% if meeting_speaker.speaker %}
                     <div style="font-weight:600">{{ meeting_speaker.speaker.display_name }}</div>
                   {% else %}
-                    <div style="font-weight:600">Unidentified</div>
+                    <div style="font-weight:600">{% trans "Unidentified" %}</div>
                   {% endif %}
-                  <span class="muted">Read only</span>
+                  <span class="muted">{% trans "Read only" %}</span>
                 </div>
               {% endif %}
             </td>
@@ -243,7 +241,7 @@
         {% empty %}
           <tr>
             <td colspan="5" style="text-align:center;padding:var(--s8);color:var(--muted)">
-              No diarized speakers found for this meeting.
+              {% trans "No diarized speakers found for this meeting." %}
             </td>
           </tr>
         {% endfor %}

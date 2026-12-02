@@ -185,7 +185,7 @@ def test_domain_failure_marks_job_and_meeting_error(monkeypatch) -> None:
 
     def _boom(meeting_arg, **kwargs):
         raise LiveNerExecutorError(
-            "Writer failed reading /Users/example/secret/model.bin"
+            "Writer failed reading /home/user/secret/model.bin"
         )
 
     monkeypatch.setattr(

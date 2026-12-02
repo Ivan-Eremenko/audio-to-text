@@ -1,12 +1,13 @@
+{% load i18n %}
 <div class="entity-quotes-overlay" data-ner-runs-panel data-run-count="{{ runs|length }}">
   <div class="eqp-top">
     <div class="eqp-heading">
-      <div class="eqp-label">NER runs</div>
+      <div class="eqp-label">{% trans "NER runs" %}</div>
       <div class="eqp-title">{{ meeting.title }}</div>
-      <div class="eqp-sub">{{ runs|length }} run{{ runs|length|pluralize }}</div>
+      <div class="eqp-sub">{% blocktrans count counter=runs|length %}{{ counter }} run{% plural %}{{ counter }} runs{% endblocktrans %}</div>
     </div>
     <div class="eqp-actions">
-      <button class="eqp-close" type="button" data-close-ner-runs aria-label="Close NER runs">×</button>
+      <button class="eqp-close" type="button" data-close-ner-runs aria-label="{% trans 'Close NER runs' %}">×</button>
     </div>
   </div>
 
@@ -26,16 +27,16 @@
               <span class="eqp-ner-run-pipe">{{ run.pipeline_version }}</span>
             {% endif %}
             {% if run.duration_label %}
-              <span class="eqp-ner-run-duration" title="NER pipeline duration">{{ run.duration_label }}</span>
+              <span class="eqp-ner-run-duration" title="{% trans 'NER pipeline duration' %}">{{ run.duration_label }}</span>
             {% endif %}
           </div>
         </div>
-        <div class="eqp-meeting-count" title="Named entities in this run">
-          {{ run.mention_count }} Entities
+        <div class="eqp-meeting-count" title="{% trans 'Named entities in this run' %}">
+          {{ run.mention_count }} {% trans "Entities" %}
         </div>
       </div>
     {% empty %}
-      <div class="eqp-empty">{{ empty_message|default:"No NER run history for this meeting." }}</div>
+      <div class="eqp-empty">{% if empty_message %}{{ empty_message }}{% else %}{% trans "No NER run history for this meeting." %}{% endif %}</div>
     {% endfor %}
   </div>
 </div>

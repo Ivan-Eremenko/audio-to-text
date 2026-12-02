@@ -132,7 +132,7 @@ def test_domain_failure_marks_job_failed_not_running(
 
     def _boom(*_args, **_kwargs):
         raise AsrExecutorError(
-            "Writer failed reading /Users/example/secret/model.bin"
+            "Writer failed reading /home/user/secret/model.bin"
         )
 
     monkeypatch.setattr(

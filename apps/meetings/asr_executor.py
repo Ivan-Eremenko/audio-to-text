@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from apps.diarization.models import TranscriptSegment
+from apps.meetings.diarization_plan import resolve_meeting_diarization_plan
 from apps.meetings.importers import (
     TranscriptImportError,
     TranscriptImportResult,
@@ -20,6 +21,7 @@ from apps.meetings.importers import (
 )
 from apps.meetings.models import Meeting
 from src.contracts.transcript import MeetingTranscript
+from src.transcriber.diarization_policy import DiarizationPolicyError
 
 _ML_DEPS_MESSAGE = (
     "ML dependencies missing. Install full requirements.txt "
@@ -41,6 +43,8 @@ class AsrExecutorMetadata:
     rtf: float | None
     enable_diarization: bool
     diarization_status: str | None
+    diarization_mode: str | None
+    diarization_run_id: str | None
     force: bool
 
 
@@ -117,6 +121,8 @@ def run_asr_for_meeting(
     *,
     enable_diarization: bool | None = None,
     force: bool | None = None,
+    diarization_mode: str | None = None,
+    diarization_run_id: str | None = None,
     transcribe_file: Callable[..., dict[str, Any]] | None = None,
 ) -> AsrExecutorResult:
     """
@@ -138,13 +144,28 @@ def run_asr_for_meeting(
 
     resolved_force = _resolve_force(meeting, force)
     resolved_diarization = _resolve_enable_diarization(meeting, enable_diarization)
+    try:
+        plan = resolve_meeting_diarization_plan(
+            meeting,
+            enable_diarization=resolved_diarization,
+            requested_mode=diarization_mode,
+            requested_run_id=diarization_run_id,
+        )
+    except DiarizationPolicyError as exc:
+        raise AsrExecutorError(str(exc)) from exc
     output_dir = audio_path.parent
     json_path = output_dir / f"{audio_path.stem}.json"
 
     try:
         if transcribe_file is None:
             AudioTranscriber = _import_audio_transcriber()
-            transcriber = AudioTranscriber(enable_diarization=resolved_diarization)
+            transcriber = AudioTranscriber(
+                enable_diarization=plan.enabled,
+                diarization_mode=plan.mode,
+                diarization_run_id=plan.run_id,
+                diarization_meeting_id=plan.meeting_id,
+                previous_speaker_count=plan.previous_speaker_count,
+            )
             payload = transcriber.transcribe_file(
                 audio_path,
                 output_dir=output_dir,
@@ -153,7 +174,11 @@ def run_asr_for_meeting(
             payload = transcribe_file(
                 audio_path,
                 output_dir=output_dir,
-                enable_diarization=resolved_diarization,
+                enable_diarization=plan.enabled,
+                diarization_mode=plan.mode,
+                diarization_run_id=plan.run_id,
+                diarization_meeting_id=plan.meeting_id,
+                previous_speaker_count=plan.previous_speaker_count,
             )
     except ImportError as exc:
         raise AsrExecutorError(_ML_DEPS_MESSAGE) from exc
@@ -225,6 +250,8 @@ def run_asr_for_meeting(
             payload,
             enable_diarization=resolved_diarization,
         ),
+        diarization_mode=plan.mode,
+        diarization_run_id=plan.run_id,
         force=resolved_force,
     )
     return AsrExecutorResult(

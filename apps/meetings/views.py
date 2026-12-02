@@ -12,6 +12,8 @@ from django.utils import timezone
 from django.utils.html import conditional_escape, format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from urllib.parse import urlencode
 from datetime import date as date_cls
 import json
@@ -45,7 +47,6 @@ from apps.analysis.services import (
     count_ner_run_history,
     count_superseded_ner_runs,
     exclude_rejected_mentions,
-    find_contradictions_for_meeting,
 )
 from src.llm.providers.cursor_cli_provider import (
     CursorCliConfigError,
@@ -72,12 +73,22 @@ from apps.diarization.audio_samples import (
 )
 from apps.diarization.models import SpeakerAudioSample, SpeakerTurn, SpeakerTurnSegment
 from apps.meetings.models import Meeting, MeetingSpeaker, Speaker
+from apps.meetings.transcript_export import (
+    speaker_turn_export_rows,
+    render_transcript_export,
+)
 from apps.analysis.ner_models import load_ner_model_catalog
 from apps.analysis.ner_ui import (
     annotate_meeting_ner_actions,
     ner_run_jobs_prefetch,
 )
-from apps.meetings.asr_job_runner import process_queued_asr_jobs
+from apps.analysis.meeting_context_ui import (
+    annotate_meeting_context_list_chip,
+    annotate_meeting_context_ui,
+    flash_unseen_meeting_context_job_error,
+    meeting_context_jobs_prefetch,
+    meeting_summaries_prefetch,
+)
 from apps.meetings.asr_jobs import create_queued_asr_job_for_meeting
 from apps.meetings.asr_ui import (
     ASR_CTRL_MESSAGE_TAG,
@@ -90,6 +101,8 @@ from apps.meetings.services import (
     delete_meeting as destroy_meeting,
     rename_meeting as apply_meeting_rename,
 )
+from apps.core.i18n import category_chip
+from apps.core.job_status import maybe_hx_refresh
 from apps.projects.permissions import can_edit_meeting, get_accessible_meetings
 from apps.projects.models import ProjectMembership
 
@@ -201,7 +214,7 @@ def _meeting_project_filter_options(meetings_qs, selected_projects):
         options.append(
             {
                 "value": value,
-                "label": project_name or "Untitled",
+                "label": project_name or _("Untitled"),
                 "selected": value in selected_projects,
             }
         )
@@ -284,7 +297,9 @@ def meeting_list(request):
     meetings_qs = get_accessible_meetings(request.user).select_related(
         "project", "analysis_state"
     ).prefetch_related(
-        asr_run_jobs_prefetch()
+        asr_run_jobs_prefetch(),
+        meeting_context_jobs_prefetch(),
+        meeting_summaries_prefetch(),
     )
 
     if query:
@@ -387,6 +402,7 @@ def meeting_list(request):
             meeting.speaker_ratio = 0
         meeting.can_edit = can_edit_meeting(request.user, meeting)
         annotate_meeting_asr_actions(request.user, meeting)
+        annotate_meeting_context_list_chip(meeting)
 
     # Pagination / result-line count after status filter.
     total_meetings = meetings_qs.count()
@@ -504,31 +520,35 @@ def meeting_list(request):
 
 
 def _get_cat_info(cat_label):
-    if cat_label == EntityCategory.BUSINESS_PROCESS:
-        return {"label": "PROC", "color": "orange"}
-    if cat_label == EntityCategory.SYSTEM:
-        return {"label": "SYS", "color": "purple"}
-    if cat_label == EntityCategory.ROLE:
-        return {"label": "ROLE", "color": "primary"}
-    if cat_label == EntityCategory.DOCUMENT:
-        return {"label": "DOC", "color": "blue"}
-    if cat_label == EntityCategory.REQUIREMENT:
-        return {"label": "REQ", "color": "gold"}
-    if cat_label == EntityCategory.CONSTRAINT:
-        return {"label": "CON", "color": "warn"}
-    if cat_label == EntityCategory.METRIC:
-        return {"label": "MET", "color": "success"}
-    if cat_label == EntityCategory.DECISION:
-        return {"label": "DEC", "color": "primary"}
-    if cat_label == EntityCategory.PRODUCT_GROUP:
-        return {"label": "PROD", "color": "blue"}
-    return {"label": cat_label[:4].upper() if cat_label else "ENT", "color": "primary"}
+    return category_chip(cat_label)
+
+
+def _entity_summary_job_categories(job) -> list[dict]:
+    if job is None:
+        return []
+    raw_job_cats = (job.metadata or {}).get("categories") or []
+    categories: list[dict] = []
+    if isinstance(raw_job_cats, list):
+        for cat in raw_job_cats:
+            info = _get_cat_info(str(cat))
+            try:
+                display = EntityCategory(str(cat)).label
+            except ValueError:
+                display = str(cat)
+            categories.append(
+                {
+                    "category": str(cat),
+                    "label": info["label"],
+                    "display": display,
+                }
+            )
+    return categories
 
 
 def _mention_entity_label(mention):
     if mention.entity_id and mention.entity:
         return mention.entity.canonical_name
-    return mention.normalized_text or mention.mention_text or "Unlinked Entity"
+    return mention.normalized_text or mention.mention_text or _("Unlinked Entity")
 
 
 def _mention_entity_key(mention):
@@ -634,7 +654,7 @@ def _unique_mentions_chrono(mentions):
 def _speaker_meta(turn):
     if not turn or not turn.meeting_speaker:
         return {
-            "name": "Unknown speaker",
+            "name": _("Unknown speaker"),
             "initials": "U",
             "ava_class": "spk-a",
             "timestamp": None,
@@ -642,7 +662,7 @@ def _speaker_meta(turn):
 
     ms = turn.meeting_speaker
     speaker_obj = getattr(ms, "speaker", None)
-    name = (speaker_obj.display_name if speaker_obj else None) or ms.local_label or "Unknown speaker"
+    name = (speaker_obj.display_name if speaker_obj else None) or ms.local_label or _("Unknown speaker")
     initials = (ms.local_label or name or "U")[:2].upper()
     ava_classes = ("spk-a", "spk-b", "spk-c", "spk-d")
     seed = str(ms.id or name)
@@ -689,7 +709,12 @@ def meeting_detail(request, meeting_id):
     meeting = get_object_or_404(
         get_accessible_meetings(request.user)
         .select_related("project", "analysis_state")
-        .prefetch_related(ner_run_jobs_prefetch(), asr_run_jobs_prefetch()),
+        .prefetch_related(
+            ner_run_jobs_prefetch(),
+            asr_run_jobs_prefetch(),
+            meeting_context_jobs_prefetch(),
+            meeting_summaries_prefetch(),
+        ),
         id=meeting_id,
     )
     
@@ -857,7 +882,7 @@ def meeting_detail(request, meeting_id):
             display_name = (
                 meeting_speaker.speaker.display_name
                 if meeting_speaker.speaker_id
-                else (meeting_speaker.local_label or "Unknown speaker")
+                else (meeting_speaker.local_label or _("Unknown speaker"))
             )
             entry = {
                 "id": meeting_speaker.id,
@@ -879,65 +904,51 @@ def meeting_detail(request, meeting_id):
     annotate_meeting_asr_actions(request.user, meeting)
     annotate_meeting_ner_actions(request.user, meeting)
     suppress_ner_ctas_without_transcript(meeting)
+    meeting_context_ui = annotate_meeting_context_ui(request.user, meeting)
+    flash_unseen_meeting_context_job_error(request, meeting_context_ui)
     can_edit = can_edit_meeting(request.user, meeting)
     superseded_ner_run_count = count_superseded_ner_runs(meeting)
     ner_run_count = count_ner_run_history(meeting)
 
     ner_model_choices: tuple[str, ...] = ()
-    ner_model_default = ""
     ner_models_error = ""
-    if meeting.show_process_ner_job_button:
-        active_job = getattr(meeting, "active_ner_job", None)
-        experiment_id = getattr(active_job, "experiment_id", None) if active_job else None
-        catalog = load_ner_model_catalog(experiment_id=experiment_id)
+    if meeting.show_live_ner_button:
+        catalog = load_ner_model_catalog()
         ner_model_choices = catalog.models
-        ner_model_default = catalog.default_model_id
         ner_models_error = catalog.error
 
     active_entity_summary_job = get_active_entity_summary_job_for_meeting(meeting)
     latest_entity_summary_job = get_latest_entity_summary_job_for_meeting(meeting)
-    show_process_entity_summary_button = bool(
-        can_edit
-        and active_entity_summary_job is not None
-        and active_entity_summary_job.status == active_entity_summary_job.Status.QUEUED
+    entity_summary_job_pollable = bool(
+        active_entity_summary_job is not None
+        and active_entity_summary_job.status
+        in {
+            active_entity_summary_job.Status.QUEUED,
+            active_entity_summary_job.Status.RUNNING,
+        }
     )
-    entity_summary_model_choices: tuple[str, ...] = ()
-    entity_summary_model_default = ""
-    entity_summary_models_error = ""
-    if show_process_entity_summary_button:
-        summary_catalog = load_entity_summary_model_catalog()
-        entity_summary_model_choices = summary_catalog.models
-        entity_summary_model_default = summary_catalog.default_model_id
-        entity_summary_models_error = summary_catalog.error
-
     entity_summary_report = _entity_summary_report_for_meeting(
         meeting,
         can_delete=can_edit,
     )
     entity_summary_available = entity_summary_lm_available() and bool(entities_list)
+    entity_summary_model_choices: tuple[str, ...] = ()
+    entity_summary_model_default = ""
+    entity_summary_models_error = ""
+    if can_edit and entity_summary_available and active_entity_summary_job is None:
+        summary_catalog = load_entity_summary_model_catalog()
+        entity_summary_model_choices = summary_catalog.models
+        entity_summary_model_default = summary_catalog.default_model_id
+        entity_summary_models_error = summary_catalog.error
     show_entity_summary_ctrl = bool(
         entity_summary_report
-        or (can_edit and active_entity_summary_job is not None)
+        or active_entity_summary_job is not None
         or (can_edit and entity_summary_available)
     )
     entity_summary_default_categories = set(DEFAULT_ENTITY_SUMMARY_CATEGORIES)
-    entity_summary_job_categories: list[dict] = []
-    if active_entity_summary_job is not None:
-        raw_job_cats = (active_entity_summary_job.metadata or {}).get("categories") or []
-        if isinstance(raw_job_cats, list):
-            for cat in raw_job_cats:
-                info = _get_cat_info(str(cat))
-                try:
-                    display = EntityCategory(str(cat)).label
-                except ValueError:
-                    display = str(cat)
-                entity_summary_job_categories.append(
-                    {
-                        "category": str(cat),
-                        "label": info["label"],
-                        "display": display,
-                    }
-                )
+    entity_summary_job_categories = _entity_summary_job_categories(
+        active_entity_summary_job
+    )
 
     return render(
         request,
@@ -946,6 +957,7 @@ def meeting_detail(request, meeting_id):
             "meeting": meeting,
             "turns": turns,
             "category_counts": category_counts,
+            "entity_category_choices": EntityCategory.choices,
             "entities_list": entities_list,
             "stats": stats,
             "avg_turn_duration": avg_turn_duration,
@@ -965,10 +977,7 @@ def meeting_detail(request, meeting_id):
             "live_ner_confirm_message": meeting.live_ner_confirm_message,
             "live_ner_rerun_warning": meeting.live_ner_rerun_warning,
             "show_live_ner_button": meeting.show_live_ner_button,
-            "show_process_ner_job_button": meeting.show_process_ner_job_button,
-            "process_ner_job_label": meeting.process_ner_job_label,
             "ner_model_choices": ner_model_choices,
-            "ner_model_default": ner_model_default,
             "ner_models_error": ner_models_error,
             "has_active_ner_job": meeting.has_active_ner_job,
             "live_ner_job_status": meeting.live_ner_job_status,
@@ -980,9 +989,7 @@ def meeting_detail(request, meeting_id):
             "has_transcript": meeting.has_transcript,
             "show_asr_panel": meeting.show_asr_panel,
             "show_run_asr_button": meeting.show_run_asr_button,
-            "show_process_asr_job_button": meeting.show_process_asr_job_button,
             "asr_action_label": meeting.asr_action_label,
-            "process_asr_job_label": meeting.process_asr_job_label,
             "live_asr_confirm_message": meeting.live_asr_confirm_message,
             "has_active_asr_job": meeting.has_active_asr_job,
             "asr_job_status": meeting.asr_job_status,
@@ -1010,10 +1017,11 @@ def meeting_detail(request, meeting_id):
             "active_entity_summary_job": active_entity_summary_job,
             "latest_entity_summary_job": latest_entity_summary_job,
             "has_active_entity_summary_job": active_entity_summary_job is not None,
-            "show_process_entity_summary_button": show_process_entity_summary_button,
+            "entity_summary_job_pollable": entity_summary_job_pollable,
             "entity_summary_model_choices": entity_summary_model_choices,
             "entity_summary_model_default": entity_summary_model_default,
             "entity_summary_models_error": entity_summary_models_error,
+            "meeting_context_ui": meeting_context_ui,
         },
     )
 
@@ -1035,6 +1043,24 @@ def _entity_summary_report_for_meeting(meeting, *, can_delete: bool = False):
     report = with_live_entity_summary_items(meeting, report)
     if not report:
         return None
+    if not report.get("duration_sec") and not report.get("duration_label"):
+        latest_job = (
+            meeting.entity_summary_run_jobs.filter(status="succeeded")
+            .order_by("-created_at")
+            .first()
+        )
+        if latest_job:
+            dur = (latest_job.metadata or {}).get("duration_sec")
+            if dur is None and latest_job.started_at and latest_job.completed_at:
+                from apps.meetings.formatting import wall_clock_duration_sec
+                dur = wall_clock_duration_sec(latest_job.started_at, latest_job.completed_at)
+            if dur is not None:
+                from apps.meetings.formatting import format_duration_label
+                report = {
+                    **report,
+                    "duration_sec": float(dur),
+                    "duration_label": format_duration_label(dur),
+                }
     if can_delete:
         report = {
             **report,
@@ -1082,18 +1108,18 @@ def normalize_entities_perplexity(request, meeting_id):
         messages.error(request, str(exc))
         return redirect(reverse("meetings:detail", args=[meeting.id]))
     except Exception as exc:  # noqa: BLE001 — surface timeout/config/CLI as flash
-        messages.error(request, f"Cursor CLI failed: {exc}")
+        messages.error(request, _("Cursor CLI failed: {exc}").format(exc=exc))
         return redirect(reverse("meetings:detail", args=[meeting.id]))
 
     if not result.ok:
         detail = result.error or "validation failed"
         if result.issues:
             detail = f"{detail} ({'; '.join(result.issues[:3])})"
-        messages.error(request, f"Entity normalize rejected: {detail}")
+        messages.error(request, _("Entity normalize rejected: {detail}").format(detail=detail))
         return redirect(reverse("meetings:detail", args=[meeting.id]))
 
     if result.entity_count == 0:
-        messages.info(request, "No entities to normalize for this meeting.")
+        messages.info(request, _("No entities to normalize for this meeting."))
     else:
         report = build_normalize_ui_report(
             response_items=result.response_items,
@@ -1103,8 +1129,11 @@ def normalize_entities_perplexity(request, meeting_id):
         request.session[ENTITY_NORMALIZE_REPORT_SESSION_KEY] = report
         messages.success(
             request,
-            f"{result.renamed} names updated, {result.merged} merged "
-            f"({result.entity_count} entities checked).",
+            _("{renamed} names updated, {merged} merged ({count} entities checked).").format(
+                renamed=result.renamed,
+                merged=result.merged,
+                count=result.entity_count,
+            ),
             extra_tags=ENTITY_NORMALIZE_REPORT_TAG,
         )
     return redirect(reverse("meetings:detail", args=[meeting.id]))
@@ -1128,7 +1157,7 @@ def start_meeting_asr(request, meeting_id):
     if not (meeting.audio_file_path or "").strip():
         messages.error(
             request,
-            "Upload audio before running ASR.",
+            _("Upload audio before running ASR."),
             extra_tags=ASR_CTRL_MESSAGE_TAG,
         )
         return redirect(redirect_to)
@@ -1140,9 +1169,8 @@ def start_meeting_asr(request, meeting_id):
     if created:
         messages.success(
             request,
-            (
-                f"ASR job queued for {meeting.title}. "
-                "Click Process ASR job to run it."
+            _("ASR job queued for {title}. The background worker will run it.").format(
+                title=meeting.title
             ),
             extra_tags=ASR_CTRL_MESSAGE_TAG,
         )
@@ -1150,56 +1178,29 @@ def start_meeting_asr(request, meeting_id):
         status_label = job.get_status_display().lower()
         messages.info(
             request,
-            f"ASR is already {status_label} for this meeting.",
+            _("ASR is already {status} for this meeting.").format(status=status_label),
             extra_tags=ASR_CTRL_MESSAGE_TAG,
         )
     return redirect(redirect_to)
 
 
 @login_required
-def process_meeting_asr(request, meeting_id):
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-
+def meeting_asr_status(request, meeting_id):
     meeting = get_object_or_404(
         get_accessible_meetings(request.user).select_related("project"),
         id=meeting_id,
     )
-    if not can_edit_meeting(request.user, meeting):
-        raise PermissionDenied
-
-    fallback = f"{reverse('meetings:detail', args=[meeting.id])}#asr-ctrl"
-    redirect_to = _safe_redirect_target(request, fallback)
-
-    result = process_queued_asr_jobs(limit=1, meeting=meeting)
-    if result.claimed == 0:
-        messages.info(
-            request,
-            "No queued ASR job to process for this meeting.",
-            extra_tags=ASR_CTRL_MESSAGE_TAG,
-        )
-        return redirect(redirect_to)
-
-    job = result.jobs[0]
-    if result.succeeded:
-        messages.success(
-            request,
-            (
-                f"ASR completed for {meeting.title}. "
-                "Transcript is ready — you can run live NER."
-            ),
-            extra_tags=ASR_CTRL_MESSAGE_TAG,
-        )
-    else:
-        messages.error(
-            request,
-            (
-                f"ASR failed for {meeting.title}"
-                f"{': ' + job.error_message if job.error_message else '.'}"
-            ),
-            extra_tags=ASR_CTRL_MESSAGE_TAG,
-        )
-    return redirect(redirect_to)
+    annotate_meeting_asr_actions(request.user, meeting)
+    response = render(
+        request,
+        "meetings/partials/asr_job_status.html",
+        {"meeting": meeting},
+    )
+    return maybe_hx_refresh(
+        request,
+        response,
+        pollable=bool(getattr(meeting, "asr_job_pollable", False)),
+    )
 
 
 @login_required
@@ -1226,11 +1227,11 @@ def meeting_speakers(request, meeting_id):
             meeting_speaker.save(
                 update_fields=["speaker", "project_membership", "is_identified"]
             )
-            messages.success(request, f"Cleared {meeting_speaker.local_label}.")
+            messages.success(request, _("Cleared {label}.").format(label=meeting_speaker.local_label))
             return redirect("meetings:speakers", meeting_id=meeting.id)
 
         if action != "assign":
-            return HttpResponseBadRequest("Unsupported speaker action")
+            return HttpResponseBadRequest(_("Unsupported speaker action"))
 
         try:
             speaker, renamed_from = _resolve_speaker_assignment(request.POST, meeting)
@@ -1238,7 +1239,7 @@ def meeting_speakers(request, meeting_id):
             messages.error(request, str(exc))
             return redirect("meetings:speakers", meeting_id=meeting.id)
         if not speaker:
-            messages.error(request, "Select a speaker, user, or enter a display name.")
+            messages.error(request, _("Select a speaker, user, or enter a display name."))
             return redirect("meetings:speakers", meeting_id=meeting.id)
 
         membership = _resolve_project_membership(request.POST, meeting)
@@ -1263,13 +1264,22 @@ def meeting_speakers(request, meeting_id):
         if renamed_from:
             messages.success(
                 request,
-                f"Renamed speaker “{renamed_from}” → “{speaker.display_name}” "
-                f"and identified {meeting_speaker.local_label}.",
+                _(
+                    "Renamed speaker “{old}” → “{new}” "
+                    "and identified {local}."
+                ).format(
+                    old=renamed_from,
+                    new=speaker.display_name,
+                    local=meeting_speaker.local_label,
+                ),
             )
         else:
             messages.success(
                 request,
-                f"Identified {meeting_speaker.local_label} as {speaker.display_name}.",
+                _("Identified {local} as {name}.").format(
+                    local=meeting_speaker.local_label,
+                    name=speaker.display_name,
+                ),
             )
         return redirect("meetings:speakers", meeting_id=meeting.id)
 
@@ -1336,26 +1346,60 @@ def meeting_speakers(request, meeting_id):
     )
 
 
+def _export_attachment(content: str, *, filename: str, export_format: str) -> HttpResponse:
+    content_types = {
+        "jsonl": "application/x-ndjson; charset=utf-8",
+        "csv": "text/csv; charset=utf-8",
+        "txt": "text/plain; charset=utf-8",
+    }
+    if export_format not in content_types:
+        raise ValueError(f"Unsupported export format: {export_format}")
+    response = HttpResponse(content, content_type=content_types[export_format])
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
 @login_required
 def meeting_export(request, meeting_id):
     meeting = get_object_or_404(get_accessible_meetings(request.user), id=meeting_id)
     export_format = request.GET.get("format", "jsonl")
-    scope = request.GET.get("scope", "approved")
+    kind = (request.GET.get("kind") or "entities").strip().lower()
 
+    if kind == "transcript":
+        try:
+            rows = speaker_turn_export_rows(meeting)
+            content = render_transcript_export(rows, export_format)
+        except ValueError as exc:
+            return HttpResponseBadRequest(str(exc))
+        if not rows:
+            messages.warning(request, _("No transcript to export. Run ASR first."))
+            return redirect("meetings:detail", meeting_id)
+        filename = f"{meeting.sample_id or meeting.id}-transcript.{export_format}"
+        return _export_attachment(content, filename=filename, export_format=export_format)
+
+    if kind != "entities":
+        return HttpResponseBadRequest(f"Unsupported export kind: {kind}")
+
+    scope = request.GET.get("scope", "approved")
     try:
         mentions = build_entity_export_queryset(meeting=meeting, scope=scope)
-        content = render_entity_export(entity_export_rows(mentions), export_format)
+        rows = list(entity_export_rows(mentions))
+        content = render_entity_export(rows, export_format)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
 
-    content_types = {
-        "jsonl": "application/x-ndjson; charset=utf-8",
-        "csv": "text/csv; charset=utf-8",
-    }
+    if not rows:
+        messages.warning(
+            request,
+            _(
+                "No mentions to export for this scope. Run NER first, approve mentions, "
+                "or use Non rejected / All on the meetings list."
+            ),
+        )
+        return redirect("meetings:detail", meeting_id)
+
     filename = f"{meeting.sample_id or meeting.id}-entities-{scope}.{export_format}"
-    response = HttpResponse(content, content_type=content_types[export_format])
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    return response
+    return _export_attachment(content, filename=filename, export_format=export_format)
 
 
 @login_required
@@ -1365,7 +1409,7 @@ def bulk_export(request):
 
     meeting_ids = request.POST.getlist("meeting_ids")
     if not meeting_ids:
-        messages.warning(request, "Select at least one meeting to export.")
+        messages.warning(request, _("Select at least one meeting to export."))
         return redirect("meetings:list")
 
     export_format = request.POST.get("format", "jsonl")
@@ -1380,17 +1424,26 @@ def bulk_export(request):
 
     try:
         mentions = build_entity_export_queryset(meeting_ids=accessible_ids, scope=scope)
-        content = render_entity_export(entity_export_rows(mentions), export_format)
+        rows = list(entity_export_rows(mentions))
+        content = render_entity_export(rows, export_format)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
 
-    content_types = {
-        "jsonl": "application/x-ndjson; charset=utf-8",
-        "csv": "text/csv; charset=utf-8",
-    }
-    response = HttpResponse(content, content_type=content_types[export_format])
-    response["Content-Disposition"] = f'attachment; filename="meetings-entities-{scope}.{export_format}"'
-    return response
+    if not rows:
+        messages.warning(
+            request,
+            _(
+                "No mentions to export for this scope. Run NER first, or choose "
+                "Non rejected / All."
+            ),
+        )
+        return redirect("meetings:list")
+
+    return _export_attachment(
+        content,
+        filename=f"meetings-entities-{scope}.{export_format}",
+        export_format=export_format,
+    )
 
 
 @login_required
@@ -1411,7 +1464,7 @@ def meeting_rename(request, meeting_id):
         messages.error(request, str(exc))
         return redirect(redirect_to)
 
-    messages.success(request, f'Renamed meeting to "{meeting.title}".')
+    messages.success(request, _('Renamed meeting to "{title}".').format(title=meeting.title))
     return redirect(redirect_to)
 
 
@@ -1426,7 +1479,7 @@ def meeting_delete(request, meeting_id):
 
     title = meeting.title
     destroy_meeting(meeting)
-    messages.success(request, f'Deleted meeting "{title}".')
+    messages.success(request, _('Deleted meeting "{title}".').format(title=title))
     return redirect("meetings:list")
 
 
@@ -1437,7 +1490,7 @@ def bulk_delete(request):
 
     meeting_ids = request.POST.getlist("meeting_ids")
     if not meeting_ids:
-        messages.warning(request, "Select at least one meeting to delete.")
+        messages.warning(request, _("Select at least one meeting to delete."))
         return redirect("meetings:list")
 
     accessible = list(get_accessible_meetings(request.user).filter(id__in=meeting_ids))
@@ -1454,9 +1507,16 @@ def bulk_delete(request):
         destroy_meeting(meeting)
 
     if count == 1:
-        messages.success(request, f'Deleted meeting "{single_title}".')
+        messages.success(request, _('Deleted meeting "{title}".').format(title=single_title))
     else:
-        messages.success(request, f"Deleted {count} meetings.")
+        messages.success(
+            request,
+            ngettext(
+                "Deleted {count} meeting.",
+                "Deleted {count} meetings.",
+                count,
+            ).format(count=count),
+        )
     return redirect("meetings:list")
 
 
@@ -1471,18 +1531,7 @@ def trigger_analytics(request, meeting_id):
 
     action = request.POST.get("action", "summaries")
     if action == "contradictions":
-        result = find_contradictions_for_meeting(meeting)
-        pending_mentions = EntityMention.objects.filter(
-            meeting=meeting,
-            needs_human_review=True,
-        ).exists()
-        if pending_mentions:
-            messages.warning(
-                request,
-                f"Analytics ran on unreviewed mentions: {result['status']}.",
-            )
-        else:
-            messages.success(request, f"Analytics completed: {result['status']}.")
+        messages.error(request, _("This analytics action is not available."))
         return redirect(reverse("meetings:detail", args=[meeting.id]))
 
     # EntitySummary LLM path: queue DB job (ADR-009 UI wave 2).
@@ -1493,16 +1542,15 @@ def trigger_analytics(request, meeting_id):
     if created:
         messages.success(
             request,
-            (
-                f"Entity summary job queued for {meeting.title}. "
-                "Click Process summaries to run it."
+            _("Entity summary job queued for {title}. The background worker will run it.").format(
+                title=meeting.title
             ),
         )
     else:
         status_label = job.get_status_display().lower()
         messages.info(
             request,
-            f"Entity summary is already {status_label} for this meeting.",
+            _("Entity summary is already {status} for this meeting.").format(status=status_label),
         )
     return redirect(reverse("meetings:detail", args=[meeting.id]))
 
@@ -1532,7 +1580,7 @@ def _rename_project_speaker(speaker, new_name: str) -> str | None:
     """
     resolved = (new_name or "").strip()
     if not resolved:
-        raise ValueError("Speaker name is required.")
+        raise ValueError(_("Speaker name is required."))
     if resolved == speaker.display_name:
         return None
     conflict = (
@@ -1544,7 +1592,9 @@ def _rename_project_speaker(speaker, new_name: str) -> str | None:
         .exists()
     )
     if conflict:
-        raise ValueError(f"A project speaker named “{resolved}” already exists.")
+        raise ValueError(
+            _('A project speaker named “{name}” already exists.').format(name=resolved)
+        )
     previous = speaker.display_name
     speaker.display_name = resolved
     speaker.save(update_fields=["display_name"])
@@ -1634,8 +1684,8 @@ def entity_quotes(request, meeting_id):
             {
                 "meeting": meeting,
                 "quotes": [],
-                "entity_name": "Entity",
-                "empty_message": "No transcript quotes found for this entity.",
+                "entity_name": _("Entity"),
+                "empty_message": _("No transcript quotes found for this entity."),
             },
         )
 
@@ -1649,7 +1699,7 @@ def entity_quotes(request, meeting_id):
     )
 
     quotes = []
-    entity_name = "Entity"
+    entity_name = _("Entity")
     category_label = ""
     for mention in _unique_mentions_chrono(mentions):
         if _mention_entity_key(mention) != entity_key:
@@ -1667,7 +1717,7 @@ def entity_quotes(request, meeting_id):
             "quotes": quotes,
             "entity_name": entity_name,
             "category_label": category_label,
-            "empty_message": "No transcript quotes found for this entity.",
+            "empty_message": _("No transcript quotes found for this entity."),
         },
     )
 
@@ -1692,9 +1742,9 @@ def speaker_sample_audio(request, meeting_id, meeting_speaker_id, sample_id):
             end_s=sample.end_s,
         )
     except FileNotFoundError as exc:
-        raise Http404("Meeting audio is not available") from exc
+        raise Http404(_("Meeting audio is not available")) from exc
     except ValueError as exc:
-        raise Http404("Invalid audio sample window") from exc
+        raise Http404(_("Invalid audio sample window")) from exc
 
     response = HttpResponse(payload, content_type=content_type)
     response["Content-Disposition"] = (
@@ -1735,7 +1785,7 @@ def speaker_quotes(request, meeting_id, meeting_speaker_id):
         meeting_speaker.speaker.display_name
         if meeting_speaker.speaker_id
         else None
-    ) or meeting_speaker.local_label or "Unknown speaker"
+    ) or meeting_speaker.local_label or _("Unknown speaker")
 
     return render(
         request,
@@ -1744,8 +1794,8 @@ def speaker_quotes(request, meeting_id, meeting_speaker_id):
             "meeting": meeting,
             "quotes": quotes,
             "entity_name": speaker_name,
-            "category_label": "Named entities",
-            "empty_message": "No named-entity quotes found for this speaker.",
+            "category_label": _("Named entities"),
+            "empty_message": _("No named-entity quotes found for this speaker."),
         },
     )
 

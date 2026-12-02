@@ -77,6 +77,8 @@ def apply_entity_normalizations(
     Rename or merge dictionary rows for items with name_corrected=True.
 
     EntitySummary: v1 only marks analytics stale via mark_analytics_stale_if_needed.
+    On merge, ContradictionCandidate rows are reassigned to the target entity and
+    marked entity_merged before the source dictionary (and its summaries) are deleted.
     """
     result = ApplyNormalizeResult(dry_run=dry_run)
     corrected = [item for item in validated_items if item.name_corrected]

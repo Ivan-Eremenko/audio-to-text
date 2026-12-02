@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Entity analytics" %}{% if project %} — {{ project.name }}{% endif %}{% endblock %}
+
+{% block main_class %}main-fixed{% endblock %}
+
+{% block breadcrumbs %}
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">{% trans "Meetings" %}</a>
+  <span class="bc-sep">›</span>
+  {% if analytics.from_meeting %}
+    <a href="{% url 'meetings:detail' analytics.from_meeting.id %}" style="color:var(--muted)" title="{{ analytics.from_meeting.title }}">{{ analytics.from_meeting.title }}</a>
+    <span class="bc-sep">›</span>
+  {% endif %}
+  {% if project %}
+    <a href="{% url 'projects:team' project.id %}{% if analytics.from_meeting %}?from_meeting={{ analytics.from_meeting.id }}{% endif %}" style="color:var(--muted)">{% trans "Team" %}</a>
+    <span class="bc-sep">›</span>
+  {% endif %}
+  <span class="bc-cur">{% trans "Entity analytics" %}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-hdr pa-page-hdr" data-testid="pa-page">
+  <div class="pa-page-hdr-text">
+    <h1 class="page-title">{% trans "Entity analytics" %}</h1>
+    <p class="page-sub">{% if project %}{{ project.name }}{% else %}{% trans "All projects" %}{% endif %}</p>
+  </div>
+  <div class="hdr-acts">
+    {% if project %}
+    <a
+      href="{% url 'projects:team' project.id %}{% if analytics.from_meeting %}?from_meeting={{ analytics.from_meeting.id }}{% endif %}"
+      class="btn btn-ghost"
+      data-testid="pa-link-team"
+    >
+      {% trans "Team" %}
+    </a>
+    {% endif %}
+    {% if analytics.from_meeting %}
+      <a href="{% url 'meetings:detail' analytics.from_meeting.id %}" class="btn btn-ghost" data-testid="pa-link-meeting">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        {% trans "Back to Meeting" %}
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="meet-stat-bar meet-stat-bar-6 pa-kpis" data-testid="pa-kpis">
+  <div class="stat-box">
+    <div class="stat-lbl">{% trans "Meetings" %}</div>
+    <div class="stat-val">{{ analytics.kpis.meetings }}</div>
+    <div class="stat-sub">{% trans "accessible meetings" %}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">{% trans "Entities" %}</div>
+    <div class="stat-val">{{ analytics.kpis.entities }}</div>
+    <div class="stat-sub">{% trans "in scope" %}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">{% trans "Summaries" %}</div>
+    <div class="stat-val">{{ analytics.kpis.summaries }}</div>
+    <div class="stat-sub">{% trans "speaker rows" %}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">{% trans "Speakers" %}</div>
+    <div class="stat-val">{{ analytics.kpis.identified_speakers }}/{{ analytics.kpis.unknown_speakers }}</div>
+    <div class="stat-sub">{% trans "identified / local unknown" %}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">{% trans "Review" %}</div>
+    <div class="stat-val" style="color:var(--warn)">{{ analytics.kpis.review_mentions }}</div>
+    <div class="stat-sub">{% trans "unresolved mentions" %}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-lbl">{% trans "Stale" %}</div>
+    <div class="stat-val"{% if analytics.kpis.stale_meetings %} style="color:var(--warn)"{% endif %}>{{ analytics.kpis.stale_meetings }}</div>
+    <div class="stat-sub">{% trans "stale meetings" %}</div>
+  </div>
+</div>
+
+<form
+  id="pa-filters"
+  class="filter-bar pa-filters"
+  method="get"
+  action="{{ analytics_url }}"
+  hx-get="{{ analytics_url }}"
+  hx-target="#pa-dynamic"
+  hx-swap="innerHTML"
+  hx-push-url="true"
+  hx-trigger="submit, change delay:200ms from:select:not([name=project]), change from:input[type=checkbox], keyup changed delay:400ms from:input[name=q]"
+  hx-sync="this:replace"
+  data-testid="pa-filters"
+  {% if analytics.from_meeting %}data-implied-project="{{ analytics.from_meeting.project_id }}"{% endif %}
+>
+  {% if analytics.from_meeting %}
+    <input type="hidden" name="from_meeting" value="{{ analytics.from_meeting.id }}">
+  {% endif %}
+  {% if analytics.filters.date_from %}
+    <input type="hidden" name="date_from" value="{{ analytics.filters.date_from|date:'Y-m-d' }}">
+  {% endif %}
+  {% if analytics.filters.date_to %}
+    <input type="hidden" name="date_to" value="{{ analytics.filters.date_to|date:'Y-m-d' }}">
+  {% endif %}
+  <div class="search-wrap pa-search">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input
+      name="q"
+      class="search-in{% if analytics.filters.q %} has-clear{% endif %}"
+      type="search"
+      value="{{ analytics.filters.q }}"
+      placeholder="{% trans 'Search entities, aliases, summaries, meetings, speakers…' %}"
+      aria-label="{% trans 'Search entities, aliases, summaries, meetings, speakers…' %}"
+      autocomplete="off"
+      data-testid="pa-search"
+    >
+    <button
+      type="button"
+      class="search-clear"
+      data-search-clear
+      aria-label="{% trans 'Clear search' %}"
+      title="{% trans 'Clear' %}"
+      data-testid="pa-search-clear"
+      {% if not analytics.filters.q %}hidden{% endif %}
+    >×</button>
+  </div>
+  <div class="filter-select">
+    <label class="filter-field-lbl" for="pa-project">{% trans "Project" %}</label>
+    <div class="search-wrap">
+      <select
+        id="pa-project"
+        name="project"
+        class="search-in{% if analytics.filters.project_id %} has-clear{% endif %}"
+        aria-label="{% trans 'Project' %}"
+        data-filter-select
+        data-full-page-filter
+        data-testid="pa-project"
+      >
+        <option value="" {% if not analytics.filters.project_id %}selected{% endif %}>{% trans "All projects" %}</option>
+        {% for option in analytics.project_options %}
+          <option value="{{ option.id }}" {% if analytics.filters.project_id == option.id|stringformat:"s" %}selected{% endif %}>{{ option.name }}</option>
+        {% endfor %}
+      </select>
+      <button
+        type="button"
+        class="search-clear"
+        data-filter-select-clear
+        aria-label="{% trans 'Clear project filter' %}"
+        title="{% trans 'Clear' %}"
+        {% if not analytics.filters.project_id %}hidden{% endif %}
+      >×</button>
+    </div>
+  </div>
+  <div class="filter-select filter-select-lg">
+    <label class="filter-field-lbl" for="pa-member">{% trans "Participant" %}</label>
+    <select id="pa-member" name="member" class="search-in" aria-label="{% trans 'Participant' %}">
+      <option value="">{% trans "All participants" %}</option>
+      {% for option in analytics.member_options %}
+        <option value="{{ option.id }}" {% if analytics.filters.member_id == option.id|stringformat:"s" %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-select">
+    <label class="filter-field-lbl" for="pa-meeting">{% trans "Meeting" %}</label>
+    <select id="pa-meeting" name="meeting" class="search-in" aria-label="{% trans 'Meeting' %}">
+      <option value="">{% trans "All meetings" %}</option>
+      {% for meeting in analytics.meeting_options %}
+        <option value="{{ meeting.id }}" {% if analytics.filters.meeting_id == meeting.id|stringformat:"s" %}selected{% endif %}>{{ meeting.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div
+    class="date-filter{% if analytics.filters.date_from or analytics.filters.date_to %} on{% endif %}"
+    data-date-filter
+    data-date-filter-apply="form"
+    data-date-from="{% if analytics.filters.date_from %}{{ analytics.filters.date_from|date:'Y-m-d' }}{% endif %}"
+    data-date-to="{% if analytics.filters.date_to %}{{ analytics.filters.date_to|date:'Y-m-d' }}{% endif %}"
+    data-initial-month="{{ analytics.calendar_initial_month }}"
+    data-day-counts-id="pa-day-counts"
+    data-any-label="{% trans 'Any date' %}"
+    data-testid="pa-date-filter"
+  >
+    <button
+      type="button"
+      class="date-filter-btn{% if analytics.filters.date_from or analytics.filters.date_to %} on{% endif %}"
+      data-date-filter-toggle
+      aria-expanded="false"
+      aria-haspopup="dialog"
+      aria-label="{% trans 'Filter by date range' %}"
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <span data-date-filter-label>
+        {% if analytics.filters.date_from or analytics.filters.date_to %}
+          {% if analytics.filters.date_from and analytics.filters.date_to %}
+            {% if analytics.filters.date_from == analytics.filters.date_to %}
+              {{ analytics.filters.date_from|date:"M j, Y" }}
+            {% else %}
+              {{ analytics.filters.date_from|date:"M j" }} – {{ analytics.filters.date_to|date:"M j, Y" }}
+            {% endif %}
+          {% elif analytics.filters.date_from %}
+            {{ analytics.filters.date_from|date:"M j, Y" }}
+          {% else %}
+            {{ analytics.filters.date_to|date:"M j, Y" }}
+          {% endif %}
+        {% else %}
+          {% trans "Any date" %}
+        {% endif %}
+      </span>
+    </button>
+    <button
+      type="button"
+      class="date-filter-clear"
+      data-date-filter-clear
+      aria-label="{% trans 'Clear date filter' %}"
+      title="{% trans 'Clear date' %}"
+      {% if not analytics.filters.date_from and not analytics.filters.date_to %}hidden{% endif %}
+    >×</button>
+    <div class="date-cal" hidden data-date-filter-menu role="dialog" aria-label="{% trans 'Meeting date range' %}">
+      <div class="date-cal-hdr">
+        <button type="button" class="date-cal-nav" data-cal-prev aria-label="{% trans 'Previous month' %}">‹</button>
+        <span class="date-cal-title" data-cal-label></span>
+        <button type="button" class="date-cal-nav" data-cal-next aria-label="{% trans 'Next month' %}">›</button>
+      </div>
+      <div class="date-cal-dows" aria-hidden="true">
+        <span>{% trans "Mo" %}</span><span>{% trans "Tu" %}</span><span>{% trans "We" %}</span><span>{% trans "Th" %}</span><span>{% trans "Fr" %}</span><span>{% trans "Sa" %}</span><span>{% trans "Su" %}</span>
+      </div>
+      <div class="date-cal-grid" data-cal-grid></div>
+      <div class="date-cal-foot">
+        <span class="date-cal-hint" data-cal-hint>{% trans "Select start, then end" %}</span>
+        <button type="button" class="date-cal-clear" data-date-filter-clear {% if not analytics.filters.date_from and not analytics.filters.date_to %}hidden{% endif %}>{% trans "Clear" %}</button>
+      </div>
+    </div>
+  </div>
+  {{ analytics.day_counts|json_script:"pa-day-counts" }}
+  <div class="filter-select filter-select-lg">
+    <label class="filter-field-lbl" for="pa-relation">{% trans "Relation" %}</label>
+    <select id="pa-relation" name="relation" class="search-in" aria-label="{% trans 'Relation' %}">
+      <option value="">{% trans "All relations" %}</option>
+      {% for option in analytics.relation_options %}
+        <option value="{{ option.key }}" {% if analytics.filters.relation == option.key %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-select">
+    <label class="filter-field-lbl" for="pa-has-summary">{% trans "Summary" %}</label>
+    <select id="pa-has-summary" name="has_summary" class="search-in" aria-label="{% trans 'Summary' %}">
+      <option value="any" {% if analytics.filters.has_summary == "any" %}selected{% endif %}>{% trans "Any" %}</option>
+      <option value="yes" {% if analytics.filters.has_summary == "yes" %}selected{% endif %}>{% trans "Has summary" %}</option>
+      <option value="no" {% if analytics.filters.has_summary == "no" %}selected{% endif %}>{% trans "No summary" %}</option>
+    </select>
+  </div>
+  <div class="filter-select filter-select-xl">
+    <label class="filter-field-lbl" for="pa-sort">{% trans "Sort" %}</label>
+    <select id="pa-sort" name="sort" class="search-in" aria-label="{% trans 'Sort' %}">
+      <option value="last_meeting" {% if analytics.filters.sort == "last_meeting" %}selected{% endif %}>{% trans "Last meeting" %}</option>
+      <option value="mentions" {% if analytics.filters.sort == "mentions" %}selected{% endif %}>{% trans "Mentions" %}</option>
+      <option value="name" {% if analytics.filters.sort == "name" %}selected{% endif %}>{% trans "Name" %}</option>
+    </select>
+  </div>
+  <fieldset class="pa-status">
+    <legend class="filter-field-lbl">{% trans "Status" %}</legend>
+    <label class="pa-check">
+      <input type="checkbox" name="status" value="review" {% if "review" in analytics.filters.statuses %}checked{% endif %}>
+      {% trans "Needs review" %}
+    </label>
+    <label class="pa-check">
+      <input type="checkbox" name="status" value="stale" {% if "stale" in analytics.filters.statuses %}checked{% endif %}>
+      {% trans "Stale" %}
+    </label>
+  </fieldset>
+  <div class="pa-filter-actions">
+    <button type="submit" class="btn btn-ghost" style="font-size:10px">{% trans "Apply" %}</button>
+    <a
+      href="{% if analytics.from_meeting %}{{ analytics_url }}?from_meeting={{ analytics.from_meeting.id }}{% else %}{{ analytics_url }}{% endif %}"
+      class="btn btn-ghost"
+      style="font-size:10px"
+      data-pa-clear-filters
+      data-testid="pa-clear-filters"
+      {% if not analytics.filters_active %}hidden{% endif %}
+    >{% trans "Clear" %}</a>
+  </div>
+</form>
+
+<div id="pa-dynamic" class="pa-body">
+  {% include "projects/partials/analytics_results.html" %}
+</div>
+{% endblock %}

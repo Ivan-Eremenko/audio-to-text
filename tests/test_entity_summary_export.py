@@ -120,7 +120,8 @@ def test_export_groups_by_entity_and_speaker() -> None:
 
     assert result.triple_count == 2
     assert result.envelope is not None
-    assert len(result.chunks) == 1
+    assert len(result.chunks) == 2
+    assert all(len(chunk) == 1 for chunk in result.chunks)
     groups = {(item.entity_id, item.meeting_speaker_id) for item in result.envelope.items}
     assert groups == {(entity.id, sp1.id), (entity.id, sp2.id)}
 
@@ -314,7 +315,13 @@ def test_export_chunking() -> None:
     assert result.triple_count == 5
     assert len(result.chunks) == 3
     assert [len(c) for c in result.chunks] == [2, 2, 1]
-    assert DEFAULT_CHUNK_SIZE == 10
+
+    default_result = export_meeting_entity_summaries(
+        meeting,
+        categories=_ALL_CATEGORIES,
+    )
+    assert DEFAULT_CHUNK_SIZE == 1
+    assert [len(c) for c in default_result.chunks] == [1, 1, 1, 1, 1]
 
 
 @pytest.mark.django_db

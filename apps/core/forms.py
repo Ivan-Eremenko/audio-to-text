@@ -5,8 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from django import forms
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
-from apps.meetings.audio_upload import ALLOWED_AUDIO_EXTENSIONS
+from apps.meetings.audio_upload import (
+    ALLOWED_AUDIO_EXTENSIONS,
+    EXTRACTABLE_MEDIA_EXTENSIONS,
+    allowed_extensions_label,
+)
 from apps.meetings.telemost_import import TelemostParseError, parse_telemost_txt
 from apps.projects.models import Project
 from apps.projects.permissions import (
@@ -20,23 +26,23 @@ class CreateProjectForm(forms.Form):
     """Minimal form to create a project and become its project manager."""
 
     name = forms.CharField(
-        label="New project name",
+        label=_lazy("New project name"),
         max_length=500,
         widget=forms.TextInput(
             attrs={
                 "class": "mep-input",
-                "placeholder": "e.g. SocPharma",
+                "placeholder": _lazy("e.g. SocPharma"),
             }
         ),
     )
     description = forms.CharField(
         required=False,
-        label="Description",
+        label=_lazy("Description"),
         max_length=2000,
         widget=forms.TextInput(
             attrs={
                 "class": "mep-input",
-                "placeholder": "Optional",
+                "placeholder": _lazy("Optional"),
             }
         ),
     )
@@ -44,7 +50,7 @@ class CreateProjectForm(forms.Form):
     def clean_name(self) -> str:
         name = (self.cleaned_data.get("name") or "").strip()
         if not name:
-            raise forms.ValidationError("Project name is required.")
+            raise forms.ValidationError(_("Project name is required."))
         return name
 
 
@@ -63,14 +69,14 @@ class _ImportableProjectFormMixin:
         project = self.cleaned_data["project"]
         if self.user is None or not can_import_meeting_to_project(self.user, project):
             raise forms.ValidationError(
-                "You do not have permission to import meetings into this project."
+                _("You do not have permission to import meetings into this project.")
             )
         return project
 
     def _require_importable_projects(self):
         if not self.fields["project"].queryset.exists():
             raise forms.ValidationError(
-                "No importable projects. Ask for project_manager or analyst access."
+                _("No importable projects. Ask for project_manager or analyst access.")
             )
 
 
@@ -79,43 +85,43 @@ class AudioUploadForm(_ImportableProjectFormMixin, forms.Form):
 
     project = forms.ModelChoiceField(
         queryset=Project.objects.none(),
-        empty_label="Select a project",
+        empty_label=_lazy("Select a project"),
         widget=forms.Select(attrs={"class": "mep-input"}),
     )
     audio = forms.FileField(
-        label="Audio file",
+        label=_lazy("Audio or video file"),
         widget=forms.ClearableFileInput(
             attrs={
                 "class": "mep-input",
-                "accept": "audio/*,.wav,.mp3,.m4a,.webm",
+                "accept": "audio/*,video/*," + ",".join(sorted(ALLOWED_AUDIO_EXTENSIONS)),
             }
         ),
     )
     title = forms.CharField(
-        label="Meeting title",
+        label=_lazy("Meeting title"),
         max_length=500,
         widget=forms.TextInput(
             attrs={
                 "class": "mep-input",
-                "placeholder": "e.g. Kickoff call",
+                "placeholder": _lazy("e.g. Kickoff call"),
             }
         ),
     )
     sample_id = forms.CharField(
         required=False,
-        label="Sample ID",
+        label=_lazy("Sample ID"),
         max_length=255,
         widget=forms.TextInput(
             attrs={
                 "class": "mep-input",
-                "placeholder": "Optional — defaults from title",
+                "placeholder": _lazy("Optional — defaults from title"),
             }
         ),
     )
     enable_diarization = forms.BooleanField(
         required=False,
         initial=True,
-        label="Enable speaker diarization (default on)",
+        label=_lazy("Enable speaker diarization (default on)"),
         widget=forms.CheckboxInput(),
     )
 
@@ -131,7 +137,7 @@ class AudioUploadForm(_ImportableProjectFormMixin, forms.Form):
     def clean_title(self) -> str:
         title = (self.cleaned_data.get("title") or "").strip()
         if not title:
-            raise forms.ValidationError("Meeting title is required.")
+            raise forms.ValidationError(_("Meeting title is required."))
         return title
 
     def clean_audio(self):
@@ -140,29 +146,39 @@ class AudioUploadForm(_ImportableProjectFormMixin, forms.Form):
         ext = Path(filename).suffix.lower()
         if ext not in ALLOWED_AUDIO_EXTENSIONS:
             raise forms.ValidationError(
-                "Unsupported audio type. Allowed extensions: "
-                + ", ".join(sorted(ALLOWED_AUDIO_EXTENSIONS))
+                _("Unsupported file type. Allowed extensions: ")
+                + allowed_extensions_label()
             )
         if uploaded.size is not None and uploaded.size <= 0:
-            raise forms.ValidationError("Audio file is empty.")
+            raise forms.ValidationError(_("Audio file is empty."))
 
         content_type = (getattr(uploaded, "content_type", None) or "").lower()
-        # Browsers/OS often report WebM (and sometimes M4A) as video/* even when
-        # the payload is audio-only; allow those MIME types only for matching ext.
+        # Browsers/OS often report WebM/M4A and video containers as video/* or
+        # generic binary; accept those when the extension is already allowed.
         allowed_non_audio = {
             "application/octet-stream",
             "binary/octet-stream",
+            "application/mp4",
+            "application/ogg",
         }
         if ext == ".webm":
             allowed_non_audio |= {"video/webm"}
-        elif ext == ".m4a":
+        elif ext in {".m4a", ".mp4", ".m4v"}:
             allowed_non_audio |= {"video/mp4"}
+        allow_video_mime = ext in EXTRACTABLE_MEDIA_EXTENSIONS or ext in {
+            ".webm",
+            ".m4a",
+        }
         if content_type and not (
             content_type.startswith("audio/")
+            or (allow_video_mime and content_type.startswith("video/"))
             or content_type in allowed_non_audio
         ):
             raise forms.ValidationError(
-                f"Unexpected content type {content_type!r}. Expected an audio file."
+                _("Unexpected content type {content_type}. "
+                  "Expected an audio file or a video file with an audio track.").format(
+                    content_type=repr(content_type)
+                )
             )
         return uploaded
 
@@ -180,11 +196,11 @@ class TranscriptImportForm(_ImportableProjectFormMixin, forms.Form):
 
     project = forms.ModelChoiceField(
         queryset=Project.objects.none(),
-        empty_label="Select a project",
+        empty_label=_lazy("Select a project"),
         widget=forms.Select(attrs={"class": "mep-input"}),
     )
     transcript_file = forms.FileField(
-        label="Telemost transcript",
+        label=_lazy("Telemost transcript"),
         widget=forms.ClearableFileInput(
             attrs={
                 "class": "mep-input",
@@ -194,29 +210,29 @@ class TranscriptImportForm(_ImportableProjectFormMixin, forms.Form):
     )
     meeting_title = forms.CharField(
         required=False,
-        label="Meeting title",
+        label=_lazy("Meeting title"),
         max_length=500,
         widget=forms.TextInput(
             attrs={
                 "class": "mep-input",
-                "placeholder": "Optional — defaults from file name",
+                "placeholder": _lazy("Optional — defaults from file name"),
             }
         ),
     )
     sample_id = forms.CharField(
         required=False,
-        label="Sample ID",
+        label=_lazy("Sample ID"),
         max_length=255,
         widget=forms.TextInput(
             attrs={
                 "class": "mep-input",
-                "placeholder": "Optional — defaults from title / file name",
+                "placeholder": _lazy("Optional — defaults from title / file name"),
             }
         ),
     )
     force = forms.BooleanField(
         required=False,
-        label=(
+        label=_lazy(
             "Force reimport (destructive): reject active mention review data "
             "and rebuild transcript rows for an existing meeting"
         ),
@@ -251,7 +267,7 @@ class TranscriptImportForm(_ImportableProjectFormMixin, forms.Form):
         ext = Path(self._source_filename).suffix.lower()
         if ext and ext != ".txt":
             raise forms.ValidationError(
-                "Telemost transcript must be a .txt file."
+                _("Telemost transcript must be a .txt file.")
             )
 
         try:
@@ -262,7 +278,7 @@ class TranscriptImportForm(_ImportableProjectFormMixin, forms.Form):
                 text = str(raw)
         except UnicodeDecodeError as exc:
             raise forms.ValidationError(
-                "Telemost transcript must be UTF-8 encoded text."
+                _("Telemost transcript must be UTF-8 encoded text.")
             ) from exc
         finally:
             try:
@@ -271,7 +287,7 @@ class TranscriptImportForm(_ImportableProjectFormMixin, forms.Form):
                 pass
 
         if not text.strip():
-            raise forms.ValidationError("Telemost transcript file is empty.")
+            raise forms.ValidationError(_("Telemost transcript file is empty."))
 
         self._raw_text = text
         try:

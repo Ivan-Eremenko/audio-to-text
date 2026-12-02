@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ from apps.analysis.entity_summary_validate import (
     validate_entity_summary_response,
 )
 from apps.analysis.services import get_or_create_analysis_state
+from apps.meetings.formatting import format_duration_label
 from src.contracts.entity_summary import (
     EntitySummaryBatch,
     EntitySummaryInputItem,
@@ -49,6 +51,8 @@ class MeetingEntitySummaryRunResult:
     apply: ApplyEntitySummaryResult | None = None
     response_items: list[EntitySummaryOutputItem] = field(default_factory=list)
     ui_report: dict[str, Any] | None = None
+    duration_sec: float | None = None
+    duration_label: str = ""
 
     @property
     def created(self) -> int:
@@ -113,6 +117,17 @@ def run_meeting_entity_summaries(
         chunk_count=len(export.chunks),
     )
 
+    start_time = time.perf_counter()
+
+    def _finish_timing(audit_dict: dict[str, Any]) -> tuple[float, str]:
+        dur_sec = round(time.perf_counter() - start_time, 3)
+        dur_lbl = format_duration_label(dur_sec)
+        result.duration_sec = dur_sec
+        result.duration_label = dur_lbl
+        audit_dict["duration_sec"] = dur_sec
+        audit_dict["duration_label"] = dur_lbl
+        return dur_sec, dur_lbl
+
     if on_progress is not None:
         on_progress(
             chunks_processed=0,
@@ -145,6 +160,7 @@ def run_meeting_entity_summaries(
                 "status": "failed",
                 "error": result.error,
             }
+            _finish_timing(audit_fail)
             _write_audit(meeting, audit_fail)
             return result
         model_id = ""
@@ -169,6 +185,7 @@ def run_meeting_entity_summaries(
         result.error = "no triples for selected categories"
         audit["status"] = "empty"
         audit["error"] = result.error
+        dur_sec, dur_lbl = _finish_timing(audit)
         empty_report = build_entity_summary_ui_report(
             response_items=[],
             apply=ApplyEntitySummaryResult(
@@ -178,6 +195,8 @@ def run_meeting_entity_summaries(
             triple_count=0,
             model_id=model_id,
             ran_at=audit["ran_at"],
+            duration_sec=dur_sec,
+            duration_label=dur_lbl,
         )
         audit["ui_report"] = empty_report
         result.ui_report = empty_report
@@ -203,6 +222,7 @@ def run_meeting_entity_summaries(
             result.error = f"chunk {index}: {exc}"
             audit["status"] = "failed"
             audit["error"] = result.error
+            _finish_timing(audit)
             _write_audit(meeting, audit)
             return result
 
@@ -219,6 +239,7 @@ def run_meeting_entity_summaries(
             result.error = f"chunk {index}: validation failed"
             audit["status"] = "validation_failed"
             audit["issues"] = result.issues
+            _finish_timing(audit)
             _write_audit(meeting, audit)
             return result
 
@@ -245,12 +266,15 @@ def run_meeting_entity_summaries(
         "dry_run": apply_result.dry_run,
         "group_ids": apply_result.group_ids,
     }
+    dur_sec, dur_lbl = _finish_timing(audit)
     ui_report = build_entity_summary_ui_report(
         response_items=validated_items,
         apply=apply_result,
         triple_count=export.triple_count,
         model_id=model_id,
         ran_at=audit["ran_at"],
+        duration_sec=dur_sec,
+        duration_label=dur_lbl,
     )
     if not dry_run:
         ui_report = with_live_entity_summary_items(meeting, ui_report) or ui_report

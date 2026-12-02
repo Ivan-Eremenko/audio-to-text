@@ -28,10 +28,10 @@ from tests.test_permission_matrix import build_permission_matrix_fixture
 User = get_user_model()
 SAMPLE_PATH = Path("tests/fixtures/telemost_standup_bi.txt")
 EXPECTED_SPEAKERS = {
-    "Анна Спикер",
-    "Борис Участник",
-    "Виктор И. (голос 1)",
-    "Дина Модератор",
+    "Евгения Бедило",
+    "Артем Морозов",
+    "Владимир И. (голос 1)",
+    "Ирина Федорова",
 }
 
 
@@ -216,7 +216,7 @@ def test_project_manager_sees_form_and_imports_sample(client, settings, tmp_path
     assert meeting.telemost_txt_path
     assert Path(meeting.telemost_txt_path).exists()
     assert meeting.meeting_date is not None
-    assert meeting.meeting_date.isoformat() == "2099-03-15"
+    assert meeting.meeting_date.isoformat() == "2026-07-29"
     assert DiarizationRun.objects.filter(meeting=meeting, mode="telemost_import").exists()
 
 

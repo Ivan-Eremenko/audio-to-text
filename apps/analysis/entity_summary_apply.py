@@ -15,6 +15,12 @@ from apps.analysis.services import get_or_create_analysis_state
 from src.contracts.entity_summary import EntitySummaryInputItem, EntitySummaryOutputItem
 
 
+def _enqueue_embeddings_after_commit(project_id: UUID) -> None:
+    from apps.analysis.entity_embedding_jobs import enqueue_after_summary_apply
+
+    enqueue_after_summary_apply(project_id)
+
+
 @dataclass
 class ApplyEntitySummaryResult:
     created: int = 0
@@ -58,7 +64,8 @@ def apply_entity_summaries(
     Replace EntitySummary rows for the selected categories only.
 
     Does **not** create or modify MeetingSummary (ADR-009).
-    Deleting EntitySummary cascades ContradictionCandidate pairs for removed rows.
+    Soft-stales ContradictionCandidate pairs that reference replaced summaries
+    before delete (SET_NULL keeps position IDs for audit).
     Summaries whose entity.category is outside ``categories`` are left intact.
     """
     resolved = normalize_entity_summary_categories(categories)
@@ -103,5 +110,10 @@ def apply_entity_summaries(
         # Do not set meeting_summary_id from LLM path.
         state.metadata = metadata
         state.save(update_fields=["metadata", "updated_at"])
+
+        project_id = meeting.project_id
+        transaction.on_commit(
+            lambda: _enqueue_embeddings_after_commit(project_id)
+        )
 
     return result

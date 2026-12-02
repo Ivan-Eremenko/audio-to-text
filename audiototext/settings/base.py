@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 import sys
 import environ
+from django.utils.translation import gettext_lazy as _
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -49,6 +50,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     # Third-party apps
+    'django.contrib.postgres',
     'django_htmx',
 
     # Local apps
@@ -64,6 +66,7 @@ AUTH_USER_MODEL = 'core.User'
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -83,9 +86,11 @@ TEMPLATES = [
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
+                'django.template.context_processors.i18n',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.core.context_processors.flash_inbox',
+                'apps.core.context_processors.js_i18n',
                 'apps.analysis.context_processors.review_counts',
             ],
         },
@@ -101,6 +106,9 @@ WSGI_APPLICATION = 'audiototext.wsgi.application'
 DATABASES = {
     'default': env.db('DATABASE_URL', default=f'sqlite:///{BASE_DIR / "db.sqlite3"}')
 }
+# Persistent connections for local PostgreSQL. Django's test runner still
+# closes connections per test; a separate test settings module is not required.
+DATABASES['default']['CONN_MAX_AGE'] = 60
 
 
 # Password validation
@@ -125,7 +133,14 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'en'
+
+LANGUAGES = [
+    ('en', _('English')),
+    ('ru', _('Russian')),
+]
+
+LOCALE_PATHS = [BASE_DIR / 'locale']
 
 TIME_ZONE = 'UTC'
 
@@ -157,6 +172,54 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'meetings:list'
 LOGOUT_REDIRECT_URL = 'login'
+
+# Supervised DB-job worker (ADR-012). No broker; PostgreSQL job tables are the
+# queue. Values are validated in `run_db_job_worker` before the loop starts.
+DB_JOB_WORKER_IDLE_INTERVAL_SEC = env.float(
+    'DB_JOB_WORKER_IDLE_INTERVAL_SEC', default=2.0
+)
+DB_JOB_WORKER_MAX_IDLE_INTERVAL_SEC = env.float(
+    'DB_JOB_WORKER_MAX_IDLE_INTERVAL_SEC', default=30.0
+)
+DB_JOB_WORKER_IDLE_BACKOFF_MULTIPLIER = env.float(
+    'DB_JOB_WORKER_IDLE_BACKOFF_MULTIPLIER', default=2.0
+)
+DB_JOB_WORKER_STALE_ASR_TIMEOUT_SEC = env.int(
+    'DB_JOB_WORKER_STALE_ASR_TIMEOUT_SEC', default=7200
+)
+DB_JOB_WORKER_STALE_NER_TIMEOUT_SEC = env.int(
+    'DB_JOB_WORKER_STALE_NER_TIMEOUT_SEC', default=3600
+)
+DB_JOB_WORKER_STALE_ENTITY_SUMMARY_TIMEOUT_SEC = env.int(
+    'DB_JOB_WORKER_STALE_ENTITY_SUMMARY_TIMEOUT_SEC', default=3600
+)
+DB_JOB_WORKER_STALE_ENTITY_EMBEDDING_TIMEOUT_SEC = env.int(
+    'DB_JOB_WORKER_STALE_ENTITY_EMBEDDING_TIMEOUT_SEC', default=3600
+)
+DB_JOB_WORKER_STALE_MEETING_CONTEXT_TIMEOUT_SEC = env.int(
+    'DB_JOB_WORKER_STALE_MEETING_CONTEXT_TIMEOUT_SEC', default=3600
+)
+DB_JOB_WORKER_ADVISORY_LOCK_KEY = env.int(
+    'DB_JOB_WORKER_ADVISORY_LOCK_KEY', default=8120012
+)
+
+# Kill-switch: comma-separated project UUIDs. Blocks new embedding jobs only.
+ENTITY_EMBEDDING_DISABLED_PROJECT_IDS = env.list(
+    'ENTITY_EMBEDDING_DISABLED_PROJECT_IDS', default=[]
+)
+# Meeting context LLM (purpose/workstreams). Auto-enqueue after ASR/import.
+MEETING_CONTEXT_DISABLED_PROJECT_IDS = env.list(
+    'MEETING_CONTEXT_DISABLED_PROJECT_IDS', default=[]
+)
+MEETING_CONTEXT_AUTO_ENQUEUE = env.bool('MEETING_CONTEXT_AUTO_ENQUEUE', default=True)
+MEETING_CONTEXT_MODEL = env.str('MEETING_CONTEXT_MODEL', default='')
+ENTITY_EMBEDDING_DEVICE = env.str('ENTITY_EMBEDDING_DEVICE', default='cpu')
+ENTITY_EMBEDDING_HNSW_MIN_ROWS = env.int(
+    'ENTITY_EMBEDDING_HNSW_MIN_ROWS', default=10000
+)
+ENTITY_EMBEDDING_EXACT_SCAN_P95_MS = env.int(
+    'ENTITY_EMBEDDING_EXACT_SCAN_P95_MS', default=50
+)
 
 INTERNAL_IPS = [
     "127.0.0.1",

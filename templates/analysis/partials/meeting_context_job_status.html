@@ -1,0 +1,84 @@
+{% load i18n %}
+<div
+  id="meeting-context-job-status"
+  class="meeting-context-job-status"
+  data-meeting-context-job-status="{% if meeting_context_ui.job_status %}{{ meeting_context_ui.job_status }}{% endif %}"
+  {% if meeting_context_ui.stage %}data-meeting-context-job-stage="{{ meeting_context_ui.stage }}"{% endif %}
+  {% if meeting_context_ui.pollable %}
+    data-job-poll="1"
+    hx-get="{% url 'analysis:meeting_context_job_status' meeting.id %}"
+    hx-trigger="every 3s"
+    hx-swap="outerHTML"
+  {% endif %}
+>
+  {% if meeting_context_ui.active_job or meeting_context_ui.pollable %}
+    <div class="meeting-context-job-head">
+      {% if meeting_context_ui.active_job %}
+        <span
+          class="job-run{% if meeting_context_ui.active_job.status == 'queued' %} is-queued{% endif %}"
+          role="status"
+          aria-live="polite"
+          {% if meeting_context_ui.active_job.status == 'running' %}data-testid="meeting-context-running"{% endif %}
+          data-meeting-context-job-active="1"
+        >
+          <span class="d" aria-hidden="true"></span>
+          <span>
+            {% if meeting_context_ui.active_job.status == 'running' %}
+              {% trans "Generating…" %}
+              {% if meeting_context_ui.stage_label %} {{ meeting_context_ui.stage_label }}{% endif %}
+              {% if meeting_context_ui.chunks_total %} {{ meeting_context_ui.chunks_processed }}/{{ meeting_context_ui.chunks_total }}{% endif %}
+            {% else %}
+              {{ meeting_context_ui.job_status_label }}
+            {% endif %}
+          </span>
+        </span>
+      {% endif %}
+      {% if meeting_context_ui.pollable %}
+        <div class="meeting-context-job-notes">
+          {% if meeting_context_ui.active_job.status == 'queued' and meeting_context_ui.stage_help %}
+            <p class="ner-ctrl-note meeting-context-stage-help" data-testid="meeting-context-stage-help">
+              {{ meeting_context_ui.stage_help }}
+            </p>
+          {% endif %}
+          {% if meeting_context_ui.chunks_help %}
+            <p class="ner-ctrl-note" data-testid="meeting-context-chunks-help">
+              {{ meeting_context_ui.chunks_help }}
+            </p>
+          {% endif %}
+          <span class="ner-ctrl-note">{% trans "Status updates automatically." %}</span>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if meeting_context_ui.pollable and meeting_context_ui.pipeline_steps %}
+    <div class="meeting-context-steps" data-testid="meeting-context-steps">
+      <ol class="meeting-context-step-list">
+        {% for step in meeting_context_ui.pipeline_steps %}
+          <li
+            class="meeting-context-step{% if step.is_current %} is-current{% endif %}"
+            data-meeting-context-step="{{ step.key }}"
+          >
+            <span
+              class="meeting-context-step-name"
+              tabindex="0"
+              aria-describedby="meeting-context-step-tip-{{ step.key }}"
+            >{{ step.label }}</span>
+            <span
+              id="meeting-context-step-tip-{{ step.key }}"
+              class="chip-tip meeting-context-step-tip"
+              role="tooltip"
+            >{{ step.blurb }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+      {% for step in meeting_context_ui.pipeline_steps %}
+        {% if step.is_current %}
+          <p class="meeting-context-step-blurb" data-testid="meeting-context-step-blurb">{{ step.blurb }}</p>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% if status_chip_oob and meeting_context_ui.pollable %}
+  {% include "analysis/partials/meeting_context_status_chip.html" with oob=1 %}
+{% endif %}

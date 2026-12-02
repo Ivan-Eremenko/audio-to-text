@@ -7,6 +7,7 @@ __pycache__/
 *.pyd
 .env
 db.sqlite3
+db.sqlite3.backup_pre_postgres
 
 # OS / editor noise
 .DS_Store

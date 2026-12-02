@@ -55,10 +55,13 @@ def test_system_prompt_disables_thinking() -> None:
 
 
 def test_response_format_uses_json_schema() -> None:
-    fmt = build_entity_summary_response_format()
+    fmt = build_entity_summary_response_format(expected_items=1)
     assert fmt["type"] == "json_schema"
     assert "json_schema" in fmt
     assert fmt["json_schema"]["name"] == "entity_summary_batch"
+    items_schema = fmt["json_schema"]["schema"]["properties"]["items"]
+    assert items_schema["minItems"] == 1
+    assert items_schema["maxItems"] == 1
 
 
 def test_summarize_entity_batch_disables_thinking_without_prefill() -> None:
@@ -93,6 +96,10 @@ def test_summarize_entity_batch_disables_thinking_without_prefill() -> None:
         "chat_template_kwargs": {"enable_thinking": False}
     }
     assert request["response_format"]["type"] == "json_schema"
+    items_schema = request["response_format"]["json_schema"]["schema"]["properties"][
+        "items"
+    ]
+    assert items_schema["maxItems"] == 1
     roles = [message.role for message in request["messages"]]
     assert roles == ["system", "user"]
 

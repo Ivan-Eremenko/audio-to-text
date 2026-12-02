@@ -12,8 +12,10 @@ from apps.analysis.entity_summary_job_runner import (
 
 class Command(BaseCommand):
     help = (
-        "Claim queued EntitySummaryRunJob rows and execute LM Studio EntitySummary. "
-        "MVP requires --once (no daemon loop)."
+        "One-shot operator fallback: claim queued EntitySummaryRunJob rows and "
+        "execute LM Studio EntitySummary. Requires --once. Prefer "
+        "`run_db_job_worker` as the supervised daemon; stop it before using "
+        "this command so two consumers do not compete."
     )
 
     def add_arguments(self, parser):

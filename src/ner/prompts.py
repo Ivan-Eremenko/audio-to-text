@@ -66,6 +66,7 @@ Standard Rules:
 2. mention_text must lie entirely within a single segment.
 3. Return JSON only matching the provided schema.
    Expected format: {"entities": [{"mention_text": "...", "normalized_name": "...", "category": "...", "confidence": 0.9, ...}], "skipped_fragments": [], "uncertainty_notes": []}
+   JSON strings must be valid: never put raw double quotes around mentioned words inside uncertainty_notes or skipped_fragments. Write the word without extra quotes, or escape as \\".
 4. Use confidence between 0 and 1. Set needs_human_review true when uncertain.
 """
 
@@ -127,6 +128,7 @@ Standard Rules:
 2. mention_text must lie entirely within a single segment.
 3. Return JSON only matching the provided schema.
    Expected format: {"entities": [{"mention_text": "...", "normalized_name": "...", "category": "...", "confidence": 0.9, ...}], "skipped_fragments": [], "uncertainty_notes": []}
+   JSON strings must be valid: never put raw double quotes around mentioned words inside uncertainty_notes or skipped_fragments. Write the word without extra quotes, or escape as \\".
 4. Use confidence between 0 and 1. Set needs_human_review true when uncertain.
 """
 

@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 
 from src.datasets.adjudicate import adjudicate_drafts, draft_to_gold, load_jsonl
-from tests.fixture_paths import SAMPLE_ID, SAMPLES_DIR
 
 
 def test_draft_to_gold_maps_prediction_record() -> None:
@@ -49,15 +48,13 @@ def test_adjudicate_auto_accept_writes_gold_and_progress(tmp_path: Path) -> None
     }
     draft_path.write_text(json.dumps(draft, ensure_ascii=False) + "\n", encoding="utf-8")
     output_path = tmp_path / "demo_meeting_mentions.adjudicated.jsonl"
-    v0_gold_dir = tmp_path / "v0"
-    v0_gold_dir.mkdir()
 
     counts = adjudicate_drafts(
         draft_path=draft_path,
         output_path=output_path,
-        sample_id=SAMPLE_ID,
-        samples_dir=SAMPLES_DIR,
-        v0_gold_dir=v0_gold_dir,
+        sample_id="demo_meeting",
+        samples_dir=Path("tests/fixtures/samples"),
+        v0_gold_dir=Path("datasets/ner_gold/v0"),
         auto_accept=True,
     )
 
@@ -72,15 +69,13 @@ def test_adjudicate_requires_resume_for_existing_output(tmp_path: Path) -> None:
     draft_path.write_text("", encoding="utf-8")
     output_path = tmp_path / "existing.jsonl"
     output_path.write_text("", encoding="utf-8")
-    v0_gold_dir = tmp_path / "v0"
-    v0_gold_dir.mkdir()
 
     with pytest.raises(FileExistsError):
         adjudicate_drafts(
             draft_path=draft_path,
             output_path=output_path,
-            sample_id=SAMPLE_ID,
-            samples_dir=SAMPLES_DIR,
-            v0_gold_dir=v0_gold_dir,
+            sample_id="demo_meeting",
+            samples_dir=Path("tests/fixtures/samples"),
+            v0_gold_dir=Path("datasets/ner_gold/v0"),
             auto_accept=True,
         )

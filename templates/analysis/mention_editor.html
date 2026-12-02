@@ -1,39 +1,39 @@
 {% extends "base.html" %}
-{% load static %}
+{% load i18n static %}
 {% load meeting_formats %}
 
-{% block title %}Edit Mentions — {{ meeting.title }}{% endblock %}
+{% block title %}{% trans "Edit Mentions" %} — {{ meeting.title }}{% endblock %}
 
 {% block main_class %}main-fixed{% endblock %}
 
 {% block breadcrumbs %}
-  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">Meetings</a>
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">{% trans "Meetings" %}</a>
   <span class="bc-sep">›</span>
   <a href="{% url 'meetings:detail' meeting.id %}" style="color:var(--muted)" title="{{ meeting.title }}">{{ meeting.title }}</a>
   <span class="bc-sep">›</span>
-  <span class="bc-cur" title="Edit: {{ active_mention.mention_text }}">Edit: "{{ active_mention.mention_text }}"</span>
+  <span class="bc-cur" title="{% blocktrans with text=active_mention.mention_text %}Edit: {{ text }}{% endblocktrans %}">{% blocktrans with text=active_mention.mention_text %}Edit: "{{ text }}"{% endblocktrans %}</span>
 {% endblock %}
 
 {% block content %}
 <div class="meet-hdr" style="padding-bottom:var(--s4)">
   <div class="meet-back" onclick="window.location='{% url 'meetings:detail' meeting.id %}'">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-    Back to Meeting Detail
+    {% trans "Back to Meeting Detail" %}
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between">
     <div>
-      <div class="meet-title" style="font-size:var(--tx-base)">Inline mention editor</div>
+      <div class="meet-title" style="font-size:var(--tx-base)">{% trans "Inline mention editor" %}</div>
       <div style="font-size:var(--tx-xs);color:var(--muted)">
-        Reviewing low-confidence mentions · {{ total_to_review }} remaining
+        {% trans "Reviewing low-confidence mentions" %} · {{ total_to_review }} {% trans "remaining" %}
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:var(--s2)">
-      <span style="font-size:10px;color:var(--warn);font-weight:600">{{ total_to_review }} pending</span>
+      <span style="font-size:10px;color:var(--warn);font-weight:600">{{ total_to_review }} {% trans "pending" %}</span>
       <form action="{% url 'analysis:mark_all_reviewed' meeting.id %}" method="post">
         {% csrf_token %}
         <button type="submit" class="btn btn-ghost" style="font-size:10px">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          Mark all reviewed
+          {% trans "Mark all reviewed" %}
         </button>
       </form>
     </div>
@@ -54,14 +54,14 @@
             {% if turn.meeting_speaker %}
               {{ turn.meeting_speaker.speaker.display_name|default:turn.meeting_speaker.local_label }}
             {% else %}
-              Unknown speaker
+              {% trans "Unknown speaker" %}
             {% endif %}
           </span>
           <span class="spk-ts">{{ turn.start_s|clock_ts }}</span>
           {% if turn.is_active %}
             <span class="flag" style="margin-left:var(--s2)">
               <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-              needs review
+              {% trans "needs review" %}
             </span>
           {% endif %}
         </div>
@@ -71,13 +71,13 @@
           {% if turn.is_active %}
             <!-- EDIT POPOVER -->
             <div class="men-edit-panel" id="edit-panel" hidden>
-              <div class="mep-top" data-edit-panel-drag title="Drag to move">
-                <span class="mep-title">Edit mention</span>
+              <div class="mep-top" data-edit-panel-drag title="{% trans 'Drag to move' %}">
+                <span class="mep-title">{% trans "Edit mention" %}</span>
                 <div class="mep-top-actions">
-                  <button type="button" class="mep-collapse" data-edit-panel-collapse aria-label="Collapse" title="Collapse">
+                  <button type="button" class="mep-collapse" data-edit-panel-collapse aria-label="{% trans 'Collapse' %}" title="{% trans 'Collapse' %}">
                     <svg class="mep-collapse-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                   </button>
-                  <button type="button" class="mep-close" onclick="window.location='{% url 'meetings:detail' meeting.id %}'" aria-label="Close">
+                  <button type="button" class="mep-close" onclick="window.location='{% url 'meetings:detail' meeting.id %}'" aria-label="{% trans 'Close' %}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                   </button>
                 </div>
@@ -94,27 +94,38 @@
                   <input type="hidden" name="next" value="{{ editor_next_url }}">
                   
                   <div class="mep-field">
-                    <div class="mep-lbl">Surface text</div>
+                    <div class="mep-lbl">{% trans "Surface text" %}</div>
                     <input
                       class="mep-input"
                       value="{{ active_mention.mention_text }}"
                       readonly
-                      title="Verbatim from transcript — not editable"
+                      title="{% trans 'Verbatim from transcript — not editable' %}"
                     >
                     <div class="mep-hint" style="text-align:left;margin-top:4px;">
-                      Locked to transcript text. Edit Normalized text if the canonical spelling differs.
+                      {% trans "Locked to transcript text. Edit Normalized text if the canonical spelling differs." %}
                     </div>
                   </div>
 
                   <div class="mep-field">
-                    <div class="mep-lbl">Normalized text</div>
+                    <div class="mep-lbl">{% trans "Normalized text" %}</div>
                     <input name="normalized_text" class="mep-input" value="{{ active_mention.normalized_text }}">
                   </div>
 
                   <div class="mep-field">
-                    <div class="mep-lbl">Linked entity</div>
+                    <div class="mep-lbl">{% trans "Category" %}</div>
+                    <select name="category" class="mep-input">
+                      {% for cat in categories %}
+                        <option value="{{ cat.value }}" {% if active_mention.category == cat.value %}selected{% endif %}>
+                          {{ cat.label }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div class="mep-field">
+                    <div class="mep-lbl">{% trans "Linked entity" %}</div>
                     <select name="entity_id" class="mep-input">
-                      <option value="">Unlinked</option>
+                      <option value="">{% trans "Unlinked" %}</option>
                       {% for entity in entities %}
                         <option value="{{ entity.id }}" {% if active_mention.entity_id == entity.id %}selected{% endif %}>
                           {{ entity.get_category_display }} · {{ entity.canonical_name }}
@@ -130,9 +141,9 @@
                   method="post"
                 >
                   {% csrf_token %}
-                  <div class="mep-lbl">Create new dictionary link</div>
+                  <div class="mep-lbl">{% trans "Create new dictionary link" %}</div>
                   <div class="mep-create-row">
-                    <select name="category" class="mep-input" aria-label="New entity category">
+                    <select name="category" class="mep-input" aria-label="{% trans 'New entity category' %}">
                       {% for cat in categories %}
                         <option value="{{ cat.value }}" {% if active_mention.category == cat.value %}selected{% endif %}>
                           {{ cat.label }}
@@ -143,12 +154,12 @@
                       name="canonical_name"
                       class="mep-input"
                       value="{{ active_mention.normalized_text }}"
-                      placeholder="Name"
+                      placeholder="{% trans 'Name' %}"
                       required
-                      aria-label="New entity name"
+                      aria-label="{% trans 'New entity name' %}"
                     >
                   </div>
-                  <button type="submit" class="mep-btn-create">Create &amp; link</button>
+                  <button type="submit" class="mep-btn-create">{% trans "Create &amp; link" %}</button>
                 </form>
 
                 <div class="mep-field">
@@ -157,8 +168,8 @@
                     tabindex="0"
                     aria-describedby="adjudication-status-tip"
                   >
-                    <span>Adjudication status</span>
-                    <span class="filter-info-icon" aria-hidden="true" title="Status meanings">
+                    <span>{% trans "Adjudication status" %}</span>
+                    <span class="filter-info-icon" aria-hidden="true" title="{% trans 'Status meanings' %}">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="9"/>
                         <line x1="12" y1="11" x2="12" y2="16"/>
@@ -166,10 +177,10 @@
                       </svg>
                     </span>
                     <span id="adjudication-status-tip" class="filter-tip mep-status-tip" role="tooltip">
-                      <strong>Draft</strong> — model output, not reviewed yet.<br>
-                      <strong>Approved</strong> — confirmed without edits.<br>
-                      <strong>Changed</strong> — reviewed and corrected (normalized text, category, or linked entity).<br>
-                      <strong>Rejected</strong> — discarded; excluded from analytics and approved export.
+                      <strong>{% trans "Draft" %}</strong> — {% trans "model output, not reviewed yet." %}<br>
+                      <strong>{% trans "Approved" %}</strong> — {% trans "confirmed without edits." %}<br>
+                      <strong>{% trans "Changed" %}</strong> — {% trans "reviewed and corrected (normalized text, category, or linked entity)." %}<br>
+                      <strong>{% trans "Rejected" %}</strong> — {% trans "discarded; excluded from analytics and approved export." %}
                     </span>
                   </div>
                   <select name="adjudication_status" class="mep-input" form="mep-change-form">
@@ -180,7 +191,7 @@
                 </div>
 
                 <div class="mep-field">
-                  <div class="mep-lbl">Model confidence</div>
+                  <div class="mep-lbl">{% trans "Model confidence" %}</div>
                   <div class="mep-conf">
                     <div class="conf-bar">
                       <div class="conf-fill" style="width:{{ active_mention.confidence_percent }}%; background: {% if active_mention.confidence_percent < 70 %}var(--warn){% else %}var(--success){% endif %};"></div>
@@ -190,32 +201,32 @@
                     </span>
                   </div>
                   {% if active_mention.confidence_percent < 70 %}
-                    <div style="font-size:10px;color:var(--faint)">Below threshold (70%) — flagged for review</div>
+                    <div style="font-size:10px;color:var(--faint)">{% trans "Below threshold (70%) — flagged for review" %}</div>
                   {% endif %}
                 </div>
 
                 <div class="mep-actions">
                   <button type="submit" form="mep-change-form" class="mep-btn-save">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>
-                    Save &amp; Next
+                    {% trans "Save &amp; Next" %}
                   </button>
-                  <button type="submit" form="mep-change-form" name="action_override" value="reject" class="mep-btn-del" onclick="document.getElementById('mep-change-form').action='{% url 'analysis:mention_action' active_mention.id 'reject' %}'">Delete</button>
+                  <button type="submit" form="mep-change-form" name="action_override" value="reject" class="mep-btn-del" onclick="document.getElementById('mep-change-form').action='{% url 'analysis:mention_action' active_mention.id 'reject' %}'">{% trans "Delete" %}</button>
                 </div>
-                <div class="mep-hint">Drag header to move · Collapse to peek · Esc to close</div>
+                <div class="mep-hint">{% trans "Drag header to move · Collapse to peek · Esc to close" %}</div>
 
                 <!-- History -->
                 {% if active_mention.events.all %}
                   <div class="mep-history">
-                    <div class="ent-section-lbl" style="margin-top:0">Edit history</div>
+                    <div class="ent-section-lbl" style="margin-top:0">{% trans "Edit history" %}</div>
                     {% for event in active_mention.events.all %}
                       <div class="mep-hist-item">
                         <div class="hist-icon">
                           <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                         </div>
                         <div class="hist-text">
-                          {{ event.get_event_type_display }} by 
-                          <span style="color:var(--text)">{{ event.actor_user.email|default:"System" }}</span> 
-                          <span class="hist-time">{{ event.created_at|timesince }} ago</span>
+                          {{ event.get_event_type_display }} {% trans "by" %} 
+                          <span style="color:var(--text)">{% if event.actor_user.email %}{{ event.actor_user.email }}{% else %}{% trans "System" %}{% endif %}</span> 
+                          <span class="hist-time">{{ event.created_at|timesince }} {% trans "ago" %}</span>
                         </div>
                       </div>
                     {% endfor %}
@@ -233,8 +244,8 @@
   <!-- RIGHT PANEL -->
   <div class="entity-panel">
     <div class="ep-hdr">
-      <span class="ep-title">Review Progress</span>
-      <span style="font-size:10px;color:var(--warn);font-weight:600">{{ total_reviewed }} of {{ total_mentions }}</span>
+      <span class="ep-title">{% trans "Review Progress" %}</span>
+      <span style="font-size:10px;color:var(--warn);font-weight:600">{{ total_reviewed }} {% trans "of" %} {{ total_mentions }}</span>
     </div>
     <div class="ep-body" style="padding-top:var(--s4)">
       <div class="review-progress-card">
@@ -248,12 +259,12 @@
               <text x="26" y="31" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="700">{{ total_reviewed }}/{{ total_mentions }}</text>
             </svg>
             <div>
-              <div style="font-size:var(--tx-sm);font-weight:600">{{ total_reviewed }} reviewed</div>
-              <div style="font-size:10px;color:var(--muted)">{{ total_to_review }} remaining</div>
+              <div style="font-size:var(--tx-sm);font-weight:600">{{ total_reviewed }} {% trans "reviewed" %}</div>
+              <div style="font-size:10px;color:var(--muted)">{{ total_to_review }} {% trans "remaining" %}</div>
             </div>
           </div>
           {% if review_status_breakdown %}
-            <div class="review-status-breakdown" aria-label="Review outcomes by status">
+            <div class="review-status-breakdown" aria-label="{% trans 'Review outcomes by status' %}">
               {% for row in review_status_breakdown %}
                 <div class="review-status-row">
                   <span class="review-status-label">
@@ -267,7 +278,7 @@
         </div>
       </div>
 
-      <div class="ent-section-lbl">{% if sidebar_shows_all %}All mentions{% else %}Pending review{% endif %}</div>
+      <div class="ent-section-lbl">{% if sidebar_shows_all %}{% trans "All mentions" %}{% else %}{% trans "Pending review" %}{% endif %}</div>
       {% for m in pending_mentions %}
         <a
           href="{% url 'analysis:inline_editor' meeting.id %}?mention={{ m.id }}"
@@ -285,11 +296,11 @@
           {% endif %}
         </a>
       {% empty %}
-        <div class="muted" style="font-size:10px;padding:var(--s2) var(--s3)">No pending mentions</div>
+        <div class="muted" style="font-size:10px;padding:var(--s2) var(--s3)">{% trans "No pending mentions" %}</div>
       {% endfor %}
 
       {% if not sidebar_shows_all %}
-      <div class="ent-section-lbl" style="margin-top:var(--s5)">Recently reviewed</div>
+      <div class="ent-section-lbl" style="margin-top:var(--s5)">{% trans "Recently reviewed" %}</div>
       {% for m in reviewed_mentions %}
         <a
           href="{% url 'analysis:inline_editor' meeting.id %}?mention={{ m.id }}"
@@ -307,7 +318,7 @@
           {% endif %}
         </a>
       {% empty %}
-        <div class="muted" style="font-size:10px;padding:var(--s2) var(--s3)">No reviewed mentions yet</div>
+        <div class="muted" style="font-size:10px;padding:var(--s2) var(--s3)">{% trans "No reviewed mentions yet" %}</div>
       {% endfor %}
       {% endif %}
     </div>
@@ -315,6 +326,17 @@
 </div>
 
 <script>
+  function attI18n() {
+    var el = document.getElementById("att-i18n");
+    if (!el) return {};
+    try { return JSON.parse(el.textContent); } catch (e) { return {}; }
+  }
+  function attText(key, fallback) {
+    var catalog = attI18n();
+    var value = catalog[key];
+    return (value == null || value === "") ? fallback : value;
+  }
+
   function getEditPanelBounds() {
     const col = document.querySelector('.transcript-col');
     const viewport = {
@@ -396,8 +418,8 @@
     const collapseBtn = panel.querySelector('[data-edit-panel-collapse]');
     panel.classList.toggle('is-collapsed', collapsed);
     if (collapseBtn) {
-      collapseBtn.setAttribute('aria-label', collapsed ? 'Expand' : 'Collapse');
-      collapseBtn.setAttribute('title', collapsed ? 'Expand' : 'Collapse');
+      collapseBtn.setAttribute('aria-label', collapsed ? attText('expand', 'Expand') : attText('collapse', 'Collapse'));
+      collapseBtn.setAttribute('title', collapsed ? attText('expand', 'Expand') : attText('collapse', 'Collapse'));
       collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     }
     keepEditPanelInBounds(panel);

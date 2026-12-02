@@ -3,19 +3,44 @@ name: Tests
 on:
   pull_request:
   push:
+    branches:
+      - main
+      - master
 
 jobs:
   django:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: audiototext
+          POSTGRES_PASSWORD: audiototext
+          POSTGRES_DB: audiototext
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://audiototext:audiototext@localhost:5432/audiototext
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install gettext
+        run: sudo apt-get update && sudo apt-get install -y gettext
       - name: Install web and test dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-web.txt -r requirements-dev.txt
+      - name: Compile and verify Russian catalog
+        run: |
+          python manage.py compilemessages -l ru
+          test -f locale/ru/LC_MESSAGES/django.mo
       - name: Django checks
         run: python manage.py check
       - name: Run fast tests

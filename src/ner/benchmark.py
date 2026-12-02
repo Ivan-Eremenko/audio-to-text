@@ -59,8 +59,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--experiment", required=True, help="Experiment id: E1, E2, E3, E4")
     parser.add_argument(
         "--samples",
-        default="demo_meeting",
-        help="Comma-separated sample ids (local datasets/samples/, gitignored)",
+        default="purchase_meeting,genbi_020426",
+        help="Comma-separated sample ids",
     )
     parser.add_argument("--samples-dir", default="datasets/samples")
     parser.add_argument("--gold-dir", default="datasets/ner_gold")

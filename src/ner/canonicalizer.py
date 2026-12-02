@@ -133,7 +133,7 @@ def main():
                 except Exception as e:
                     print(f"Warning: Failed to parse line: {e}")
 
-    # Extract sample_id from filename (e.g., demo_meeting_mentions.jsonl -> demo_meeting)
+    # Extract sample_id from filename (e.g., purchase_meeting_mentions.jsonl -> purchase_meeting)
     sample_id = input_path.stem.replace("_mentions", "").replace("_predictions", "")
 
     canonicalizer = EntityCanonicalizer()

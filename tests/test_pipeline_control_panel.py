@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -17,10 +18,10 @@ from apps.analysis.models import (
 from apps.analysis.services import mark_ner_failed, mark_ner_running
 from apps.meetings.models import Meeting
 from apps.projects.models import ProjectMembership
-from tests.fixture_paths import SAMPLE_PATH
 from tests.test_permission_matrix import build_permission_matrix_fixture
 
 User = get_user_model()
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _login(client, user) -> None:
@@ -116,13 +117,13 @@ def test_error_editor_sees_retry_and_sanitized_message(client) -> None:
     mark_ner_failed(
         meeting,
         "PathLeakError",
-        message="Failed reading /Users/example/secret/preds.jsonl for import",
+        message="Failed reading /home/user/secret/preds.jsonl for import",
     )
     meeting.analysis_state.refresh_from_db()
     # Keep a raw diagnostic away from the UI field.
     meeting.analysis_state.metadata = {
         **(meeting.analysis_state.metadata or {}),
-        "raw_error_message": "/Users/example/secret/preds.jsonl TRACEBACK",
+        "raw_error_message": "/home/user/secret/preds.jsonl TRACEBACK",
     }
     meeting.analysis_state.save(update_fields=["metadata", "updated_at"])
     _login(client, user)
@@ -134,7 +135,7 @@ def test_error_editor_sees_retry_and_sanitized_message(client) -> None:
     assert "Last NER error" in html
     assert "PathLeakError" in html
     assert "[path]" in html
-    assert "/Users/example/secret/preds.jsonl" not in html
+    assert "/home/user/secret/preds.jsonl" not in html
     assert "TRACEBACK" not in html
     assert reverse("analysis:start_live_meeting_ner", args=[meeting.id]) not in html
     assert reverse("analysis:run_meeting_ner", args=[meeting.id]) not in html
@@ -142,7 +143,7 @@ def test_error_editor_sees_retry_and_sanitized_message(client) -> None:
 
     detail = client.get(reverse("meetings:detail", args=[meeting.id])).content.decode()
     assert "Last NER error" in detail
-    assert "/Users/example/secret/preds.jsonl" not in detail
+    assert "/home/user/secret/preds.jsonl" not in detail
     assert "TRACEBACK" not in detail
     assert reverse("analysis:start_live_meeting_ner", args=[meeting.id]) in detail
     assert "Advanced: import prediction JSONL" not in detail

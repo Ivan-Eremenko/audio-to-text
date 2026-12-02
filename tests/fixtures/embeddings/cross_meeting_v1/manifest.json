@@ -1,0 +1,14 @@
+{
+  "fixture_version": "cross-meeting-v1",
+  "privacy_tier": "public_fixture",
+  "canonical_entity": "cloud-migration",
+  "description": "Synthetic cross-meeting EntitySummary-like positions for embedding retrieval. Not production gold.",
+  "gates": {
+    "k": 10,
+    "recall_at_k": 0.9,
+    "recall_at_k_critical_slice": 0.8,
+    "mrr_at_k": 0.7,
+    "min_challenge_pair_share": 0.25,
+    "min_slice_size": 5
+  }
+}

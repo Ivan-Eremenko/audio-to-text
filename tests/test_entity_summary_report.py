@@ -250,3 +250,33 @@ def test_build_entity_summary_json_export_includes_full_text() -> None:
     assert item["relation_type"] == "problem"
     assert item["summary_text"] == long_text
     assert item["source_refs"] == [{"mention_id": str(row.source_refs[0]["mention_id"])}]
+
+
+def test_build_entity_summary_ui_report_includes_duration() -> None:
+    item = _item()
+    report = build_entity_summary_ui_report(
+        response_items=[item],
+        apply=ApplyEntitySummaryResult(created=1, dry_run=False),
+        triple_count=1,
+        model_id="fake-model",
+        duration_sec=42.5,
+    )
+    assert report["duration_sec"] == 42.5
+    assert report["duration_label"] == "42.5s"
+
+
+def test_ui_report_from_audit_includes_duration() -> None:
+    item = _item()
+    audit = {
+        "status": "ok",
+        "triple_count": 1,
+        "model_id": "fake",
+        "ran_at": "2026-01-01T00:00:00+00:00",
+        "duration_sec": 125.0,
+        "apply": {"created": 1, "dry_run": False, "group_ids": [str(item.group_id)]},
+        "response_chunks": [{"items": [item.model_dump(mode="json")]}],
+    }
+    report = ui_report_from_audit(audit)
+    assert report is not None
+    assert report["duration_sec"] == 125.0
+    assert report["duration_label"] == "2m 05s"

@@ -1,0 +1,50 @@
+name: audiototext
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: audiototext_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: audiototext
+      POSTGRES_USER: audiototext
+      POSTGRES_PASSWORD: audiototext
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - audiototext
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U audiototext -d audiototext"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Lightweight web SQL UI for local row inspection. pgAdmin is too heavy
+  # for this stack; use `docker compose exec db psql` for CLI.
+  # URL: http://127.0.0.1:8080
+  # Login: System=PostgreSQL, Server=db, Username/Password/Database=audiototext
+  adminer:
+    image: adminer:6.0.1-standalone
+    container_name: audiototext_adminer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8080}:8080"
+    networks:
+      - audiototext
+
+# Shared bridge for Compose DNS: Adminer reaches Postgres as host `db`.
+# Host access stays on the published loopback ports above, not this network.
+networks:
+  audiototext:
+    name: audiototext
+    driver: bridge
+
+volumes:
+  postgres_data:

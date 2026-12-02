@@ -31,7 +31,8 @@ from apps.analysis.services import (
 )
 from apps.diarization.models import SpeakerTurn
 from apps.meetings.models import Meeting
-from tests.fixture_paths import SAMPLE_PATH
+
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _call_command(name: str, *args: object, **options: object) -> None:
@@ -290,7 +291,7 @@ def test_cli_and_service_imports_are_equivalent(tmp_path: Path) -> None:
         str(SAMPLE_PATH),
         project="CLI Equiv",
         sample_id="demo_meeting_cli",
-        meeting_title="Demo CLI",
+        meeting_title="Purchase CLI",
     )
     cli_meeting = Meeting.objects.get(sample_id="demo_meeting_cli")
 
@@ -381,3 +382,12 @@ def test_resolve_meeting_by_sample_id() -> None:
     assert resolved.meeting.id == meeting.id
     assert resolved.match_method == "sample_id"
 
+
+def test_runner_docs_point_to_service_boundary() -> None:
+    runner_doc = Path("docs/contracts/ml_runner_interface.md").read_text(encoding="utf-8")
+    state_doc = Path("docs/contracts/ml_state_contract.md").read_text(encoding="utf-8")
+    assert "apps/analysis/ner_runner.py" in runner_doc
+    assert "run_ner_predictions_for_meeting" in runner_doc
+    assert "NerRunAlreadyRunningError" in runner_doc
+    assert "apps/analysis/ner_runner.py" in state_doc
+    assert "NerRunAlreadyRunningError" in state_doc

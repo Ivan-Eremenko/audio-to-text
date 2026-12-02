@@ -245,10 +245,10 @@ def test_turn_ids_are_deterministic() -> None:
             ),
         ]
     )
-    first = build_speaker_turns(transcript, sample_id="demo_meeting")
-    second = build_speaker_turns(transcript, sample_id="demo_meeting")
+    first = build_speaker_turns(transcript, sample_id="purchase_meeting")
+    second = build_speaker_turns(transcript, sample_id="purchase_meeting")
     assert [turn.turn_id for turn in first] == [turn.turn_id for turn in second]
-    assert first[0].turn_id == "turn_demo_meeting_0000"
+    assert first[0].turn_id == "turn_purchase_meeting_0000"
 
 
 def test_find_turn_for_id_raises_for_unknown_turn() -> None:

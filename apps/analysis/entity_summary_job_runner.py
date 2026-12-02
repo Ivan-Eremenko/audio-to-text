@@ -44,6 +44,20 @@ def claim_next_queued_job(*, meeting=None) -> EntitySummaryRunJob | None:
     return EntitySummaryRunJob.objects.select_related("meeting").get(pk=job.pk)
 
 
+def claim_queued_job(job: EntitySummaryRunJob) -> EntitySummaryRunJob | None:
+    """Atomically claim this queued job if it is still queued."""
+    with transaction.atomic():
+        locked = (
+            EntitySummaryRunJob.objects.select_for_update()
+            .filter(pk=job.pk, status=EntitySummaryRunJob.Status.QUEUED)
+            .first()
+        )
+        if locked is None:
+            return None
+        locked.mark_running()
+    return EntitySummaryRunJob.objects.select_related("meeting").get(pk=locked.pk)
+
+
 def _requested_model_id(job: EntitySummaryRunJob) -> str | None:
     meta = job.metadata if isinstance(job.metadata, dict) else {}
     value = meta.get("requested_model_id")
@@ -140,6 +154,10 @@ def execute_claimed_entity_summary_job(
         "chunks_processed": result.chunk_count if result.ok else job.chunks_processed,
         "categories": list(categories),
     }
+    if result.duration_sec is not None:
+        meta["duration_sec"] = result.duration_sec
+    if result.duration_label:
+        meta["duration_label"] = result.duration_label
     if requested_model_id:
         meta["requested_model_id"] = requested_model_id
 

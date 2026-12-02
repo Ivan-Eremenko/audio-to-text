@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from apps.analysis.models import EntityCategory, EntityMention, MeetingAnalysisState, NerRunJob
 from apps.analysis.ner_executor import (
@@ -23,10 +24,10 @@ from apps.analysis.services import (
 )
 from apps.diarization.models import SpeakerTurn
 from apps.meetings.models import Meeting
-from tests.fixture_paths import SAMPLE_PATH
 from tests.test_permission_matrix import build_permission_matrix_fixture
 
 User = get_user_model()
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _login(client, user) -> None:
@@ -48,22 +49,28 @@ def _live_url(meeting_id) -> str:
     return reverse("analysis:start_live_meeting_ner", args=[meeting_id])
 
 
-def _process_url(meeting_id) -> str:
-    return reverse("analysis:process_meeting_ner_job", args=[meeting_id])
+def _status_url(meeting_id) -> str:
+    return reverse("analysis:meeting_ner_status", args=[meeting_id])
 
 
 def _jsonl_url(meeting_id) -> str:
     return reverse("analysis:run_meeting_ner", args=[meeting_id])
 
 
-def _post_live(client, meeting, *, next_url=None, follow: bool = False):
-    data = {"next": next_url or reverse("analysis:pipeline")}
+def _post_live(
+    client,
+    meeting,
+    *,
+    next_url=None,
+    model_id: str | None = "fake-model",
+    follow: bool = False,
+):
+    data = {
+        "next": next_url or reverse("analysis:pipeline"),
+    }
+    if model_id is not None:
+        data["model_id"] = model_id
     return client.post(_live_url(meeting.id), data, follow=follow)
-
-
-def _post_process(client, meeting, *, next_url=None, follow: bool = False):
-    data = {"next": next_url or reverse("analysis:pipeline")}
-    return client.post(_process_url(meeting.id), data, follow=follow)
 
 
 @dataclass(frozen=True)
@@ -153,6 +160,28 @@ def test_project_manager_can_queue_live_ner_job(client) -> None:
 
 
 @pytest.mark.django_db
+def test_live_ner_requires_explicit_model_selection(client) -> None:
+    fixture = build_permission_matrix_fixture()
+    meeting = _import_transcript(
+        project=fixture.project.name,
+        sample_id="missing_live_model",
+    )
+    _login(client, fixture.users["pm"])
+
+    response = _post_live(
+        client,
+        meeting,
+        model_id=None,
+        next_url=reverse("meetings:detail", args=[meeting.id]),
+        follow=True,
+    )
+
+    assert response.status_code == 200
+    assert "Select a loaded model before starting live NER." in response.content.decode()
+    assert not NerRunJob.objects.filter(meeting=meeting).exists()
+
+
+@pytest.mark.django_db
 def test_analyst_with_editable_meeting_can_queue_live_ner(client) -> None:
     fixture = build_permission_matrix_fixture()
     meeting = fixture.meetings["a"]
@@ -208,12 +237,13 @@ def test_viewer_roles_cannot_see_or_post_live_ner(client) -> None:
         detail = client.get(reverse("meetings:detail", args=[meeting.id]))
         detail_html = detail.content.decode()
         assert _live_url(meeting.id) not in detail_html
-        assert _process_url(meeting.id) not in detail_html
+        assert "Process NER job" not in detail_html
 
         response = _post_live(client, meeting)
         assert response.status_code == 403
-        process_response = _post_process(client, meeting)
-        assert process_response.status_code == 403
+
+    with pytest.raises(NoReverseMatch):
+        reverse("analysis:process_meeting_ner_job", args=[meeting.id])
 
     _login(client, fixture.users["outsider"])
     response = _post_live(client, meeting)
@@ -334,24 +364,26 @@ def test_pipeline_and_detail_show_live_status_without_jsonl_ui(client) -> None:
     assert 'data-live-job-status="queued"' in pipeline_queued
     assert 'data-next-step="queued"' in pipeline_queued
     assert f'action="{_live_url(meeting.id)}"' not in pipeline_queued
-    assert f'action="{_process_url(meeting.id)}"' not in pipeline_queued
-    assert "Go to Process NER job" in pipeline_queued
-    assert 'data-pipeline-ner-goto="process"' in pipeline_queued
-    assert f'{reverse("meetings:detail", args=[meeting.id])}#ner-ctrl' in pipeline_queued
+    assert "Go to Process NER job" not in pipeline_queued
+    assert 'data-pipeline-ner-goto="process"' not in pipeline_queued
+    assert "Status updates automatically." in pipeline_queued
+    assert "The background worker will run this live NER job" in pipeline_queued
 
     detail_queued = client.get(
         reverse("meetings:detail", args=[meeting.id])
     ).content.decode()
     assert 'data-live-job-status="queued"' in detail_queued
     assert f'action="{_live_url(meeting.id)}"' not in detail_queued
-    assert f'action="{_process_url(meeting.id)}"' in detail_queued
-    assert "Process NER job" in detail_queued
+    assert "Process NER job" not in detail_queued
+    assert 'data-job-poll="1"' in detail_queued
+    assert "job-run" in detail_queued
+    assert "is-queued" in detail_queued
     assert "Advanced: import prediction JSONL" not in detail_queued
-    assert "May take a few minutes" in detail_queued
+    assert "Status updates automatically." in detail_queued
 
 
 @pytest.mark.django_db
-def test_web_process_button_runs_queued_job(client, monkeypatch) -> None:
+def test_worker_runs_web_queued_job(client, monkeypatch) -> None:
     fixture = build_permission_matrix_fixture()
     meeting = _import_transcript(
         project=fixture.project.name,
@@ -373,12 +405,9 @@ def test_web_process_button_runs_queued_job(client, monkeypatch) -> None:
         )[1],
     )
 
-    detail_url = reverse("meetings:detail", args=[meeting.id])
-    response = _post_process(client, meeting, next_url=detail_url, follow=True)
-    assert response.status_code == 200
-    html = response.content.decode()
-    assert "Live NER completed" in html
-    assert 'data-ner-ctrl-msg="1"' in html
+    out = StringIO()
+    call_command("run_db_job_worker", once=True, stdout=out, stderr=StringIO())
+    assert "succeeded" in out.getvalue().lower()
 
     job.refresh_from_db()
     assert job.status == NerRunJob.Status.SUCCEEDED
@@ -387,6 +416,11 @@ def test_web_process_button_runs_queued_job(client, monkeypatch) -> None:
         MeetingAnalysisState.NerStatus.REVIEW,
         MeetingAnalysisState.NerStatus.DONE,
     }
+
+    detail_url = reverse("meetings:detail", args=[meeting.id])
+    html = client.get(detail_url).content.decode()
+    assert "Process NER job" not in html
+    assert 'data-live-ner-action="1"' in html or "Rerun live NER" in html
 
 
 @pytest.mark.django_db
@@ -520,14 +554,14 @@ def test_failed_live_job_error_is_sanitized_in_ui(client) -> None:
         meeting, requested_by=fixture.users["pm"]
     )
     assert created is True
-    raw = "Writer failed reading /Users/example/secret/model.bin"
+    raw = "Writer failed reading /home/user/secret/model.bin"
     job.mark_failed("LiveNerExecutorError", raw)
     job.refresh_from_db()
 
     assert job.status == NerRunJob.Status.FAILED
     assert "/Users/" not in job.error_message
     assert "[path]" in job.error_message
-    assert "/Users/example/secret/model.bin" in (
+    assert "/home/user/secret/model.bin" in (
         job.metadata.get("raw_error_message") or ""
     )
 

@@ -162,7 +162,7 @@ def test_mark_failed_sanitizes_paths_and_keeps_raw_in_metadata() -> None:
     job = NerRunJob.objects.create(meeting=meeting)
     job.mark_running()
 
-    raw = "Failed reading /Users/example/Projects/data/preds.jsonl"
+    raw = "Failed reading /home/user/Projects/data/preds.jsonl"
     job.mark_failed("PROVIDER_ERROR", message=raw, metadata={"provider": "lmstudio"})
     job.refresh_from_db()
 

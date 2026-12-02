@@ -8,6 +8,7 @@ from typing import Any
 from apps.analysis.entity_summary_apply import ApplyEntitySummaryResult
 from apps.analysis.entity_summary_export import _speaker_label
 from apps.analysis.models import EntitySummary, MeetingAnalysisState
+from apps.meetings.formatting import format_duration_label
 from src.contracts.entity_summary import EntitySummaryOutputItem
 
 ENTITY_SUMMARY_REPORT_TAG = "entity-summary-report"
@@ -88,6 +89,8 @@ def build_entity_summary_json_export(meeting) -> dict[str, Any]:
     """
     model_id = ""
     ran_at = ""
+    duration_sec = None
+    duration_label = ""
     try:
         metadata = meeting.analysis_state.metadata or {}
     except MeetingAnalysisState.DoesNotExist:
@@ -96,10 +99,15 @@ def build_entity_summary_json_export(meeting) -> dict[str, Any]:
     if isinstance(audit, dict):
         model_id = str(audit.get("model_id") or "")
         ran_at = str(audit.get("ran_at") or "")
+        duration_sec = audit.get("duration_sec")
+        duration_label = str(audit.get("duration_label") or "")
         stored = audit.get("ui_report")
         if isinstance(stored, dict):
             model_id = model_id or str(stored.get("model_id") or "")
             ran_at = ran_at or str(stored.get("ran_at") or "")
+            if duration_sec is None:
+                duration_sec = stored.get("duration_sec")
+            duration_label = duration_label or str(stored.get("duration_label") or "")
 
     rows = (
         EntitySummary.objects.filter(meeting=meeting)
@@ -124,7 +132,7 @@ def build_entity_summary_json_export(meeting) -> dict[str, Any]:
             }
         )
 
-    return {
+    export_payload: dict[str, Any] = {
         "kind": REPORT_KIND,
         "meeting_id": str(meeting.id),
         "meeting_title": meeting.title or "",
@@ -135,6 +143,11 @@ def build_entity_summary_json_export(meeting) -> dict[str, Any]:
         "triple_count": len(items),
         "items": items,
     }
+    if duration_sec is not None:
+        export_payload["duration_sec"] = duration_sec
+    if duration_label:
+        export_payload["duration_label"] = duration_label
+    return export_payload
 
 
 def build_entity_summary_ui_report(
@@ -144,6 +157,8 @@ def build_entity_summary_ui_report(
     triple_count: int | None = None,
     model_id: str = "",
     ran_at: str | None = None,
+    duration_sec: float | None = None,
+    duration_label: str = "",
 ) -> dict[str, Any]:
     """
     Build a compact JSON report for notifications / meeting detail.
@@ -166,7 +181,10 @@ def build_entity_summary_ui_report(
             }
         )
 
-    return {
+    if duration_sec is not None and not duration_label:
+        duration_label = format_duration_label(duration_sec)
+
+    report: dict[str, Any] = {
         "kind": REPORT_KIND,
         "ran_at": ran_at or datetime.now(timezone.utc).isoformat(),
         "triple_count": total,
@@ -174,6 +192,11 @@ def build_entity_summary_ui_report(
         "model_id": model_id or "",
         "items": items,
     }
+    if duration_sec is not None:
+        report["duration_sec"] = float(duration_sec)
+    if duration_label:
+        report["duration_label"] = str(duration_label)
+    return report
 
 
 def _report_items_missing_category(items: list[Any]) -> bool:
@@ -211,11 +234,20 @@ def ui_report_from_audit(audit: dict[str, Any] | None) -> dict[str, Any] | None:
     if status not in {"ok", "empty"}:
         return None
 
+    duration_sec = audit.get("duration_sec")
+    duration_label = audit.get("duration_label")
+    if duration_sec is not None and not duration_label:
+        duration_label = format_duration_label(duration_sec)
+
     stored = audit.get("ui_report")
     stored_ok = isinstance(stored, dict) and isinstance(stored.get("items"), list)
     if stored_ok and not _report_items_missing_category(stored.get("items") or []):
         if stored.get("kind") != REPORT_KIND:
             stored = {**stored, "kind": REPORT_KIND}
+        if duration_sec is not None and "duration_sec" not in stored:
+            stored = {**stored, "duration_sec": duration_sec}
+        if duration_label and "duration_label" not in stored:
+            stored = {**stored, "duration_label": duration_label}
         return stored
 
     response_items = _response_items_from_audit(audit)
@@ -233,10 +265,16 @@ def ui_report_from_audit(audit: dict[str, Any] | None) -> dict[str, Any] | None:
             triple_count=int(audit.get("triple_count") or len(response_items)),
             model_id=str(audit.get("model_id") or ""),
             ran_at=audit.get("ran_at"),
+            duration_sec=duration_sec,
+            duration_label=duration_label,
         )
 
     if stored_ok:
         if stored.get("kind") != REPORT_KIND:
             stored = {**stored, "kind": REPORT_KIND}
+        if duration_sec is not None and "duration_sec" not in stored:
+            stored = {**stored, "duration_sec": duration_sec}
+        if duration_label and "duration_label" not in stored:
+            stored = {**stored, "duration_label": duration_label}
         return stored
     return None

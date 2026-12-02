@@ -1,14 +1,15 @@
+{% load i18n %}
 <div class="entity-quotes-overlay" data-entity-meetings-panel data-meeting-count="{{ meetings|length }}">
   <div class="eqp-top">
     <div class="eqp-heading">
-      <div class="eqp-label">Meetings</div>
+      <div class="eqp-label">{% trans "Meetings" %}</div>
       <div class="eqp-title">{{ entity_name }}</div>
       {% if category_label %}
-        <div class="eqp-sub">{{ category_label }} · {{ meetings|length }} meeting{{ meetings|length|pluralize }}</div>
+        <div class="eqp-sub">{{ category_label }} · {% blocktrans count counter=meetings|length %}{{ counter }} meeting{% plural %}{{ counter }} meetings{% endblocktrans %}</div>
       {% endif %}
     </div>
     <div class="eqp-actions">
-      <button class="eqp-close" type="button" data-close-entity-meetings aria-label="Close meetings">×</button>
+      <button class="eqp-close" type="button" data-close-entity-meetings aria-label="{% trans 'Close meetings' %}">×</button>
     </div>
   </div>
 
@@ -28,7 +29,7 @@
         <div class="eqp-meeting-count">{% if item.mention_count %}{{ item.mention_count }}×{% else %}—{% endif %}</div>
       </a>
     {% empty %}
-      <div class="eqp-empty">{{ empty_message|default:"No meetings found for this entity." }}</div>
+      <div class="eqp-empty">{% if empty_message %}{{ empty_message }}{% else %}{% trans "No meetings found for this entity." %}{% endif %}</div>
     {% endfor %}
   </div>
 </div>

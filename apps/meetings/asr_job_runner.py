@@ -49,6 +49,20 @@ def claim_next_queued_job(*, meeting=None) -> AsrRunJob | None:
     return AsrRunJob.objects.select_related("meeting").get(pk=job.pk)
 
 
+def claim_queued_job(job: AsrRunJob) -> AsrRunJob | None:
+    """Atomically claim this queued job if it is still queued."""
+    with transaction.atomic():
+        locked = (
+            AsrRunJob.objects.select_for_update()
+            .filter(pk=job.pk, status=AsrRunJob.Status.QUEUED)
+            .first()
+        )
+        if locked is None:
+            return None
+        locked.mark_running()
+    return AsrRunJob.objects.select_related("meeting").get(pk=locked.pk)
+
+
 def _metadata_from_executor(outcome: AsrExecutorResult) -> dict:
     meta = outcome.metadata
     payload: dict = {
@@ -109,6 +123,10 @@ def execute_claimed_asr_job(
     executor_metadata["asr_run_job_id"] = str(job.id)
     job.mark_succeeded(metadata=executor_metadata)
     job.refresh_from_db()
+    if outcome.import_result.turns_created > 0:
+        from apps.analysis.meeting_context_jobs import maybe_auto_enqueue_meeting_context
+
+        maybe_auto_enqueue_meeting_context(job.meeting, reason="asr_succeeded")
     return True, job
 
 

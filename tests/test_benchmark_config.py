@@ -10,10 +10,8 @@ pytest.importorskip("yaml")
 pytestmark = pytest.mark.ml
 
 from src.llm.experiments_config import load_experiment, load_experiments_registry
-from tests.fixture_paths import GOLD_PATH, SAMPLE_ID, SAMPLES_DIR
 
 CONFIG = Path("configs/ner_experiments.yaml")
-GOLD_DIR = GOLD_PATH.parent
 
 
 @pytest.mark.skipif(not CONFIG.exists(), reason="config missing")
@@ -52,9 +50,7 @@ def test_benchmark_dry_run(tmp_path: Path) -> None:
 
     summary = run_benchmark(
         experiment_id="E1",
-        sample_ids=[SAMPLE_ID],
-        samples_dir=SAMPLES_DIR,
-        gold_dir=GOLD_DIR,
+        sample_ids=["purchase_meeting"],
         limit_turns=1,
         dry_run=True,
         artifacts_dir=tmp_path / "traces",
@@ -70,9 +66,7 @@ def test_benchmark_gold_draft_dry_run(tmp_path: Path) -> None:
     drafts_dir = tmp_path / "drafts"
     summary = run_benchmark(
         experiment_id="E1",
-        sample_ids=[SAMPLE_ID],
-        samples_dir=SAMPLES_DIR,
-        gold_dir=GOLD_DIR,
+        sample_ids=["purchase_meeting"],
         limit_turns=1,
         dry_run=True,
         gold_draft=True,
@@ -82,5 +76,5 @@ def test_benchmark_gold_draft_dry_run(tmp_path: Path) -> None:
 
     assert summary["gold_draft"] is True
     assert summary["metrics"] is None
-    assert (drafts_dir / f"E1_{SAMPLE_ID}_draft.jsonl").exists()
+    assert (drafts_dir / "E1_purchase_meeting_draft.jsonl").exists()
     assert (drafts_dir / "E1_draft_summary.json").exists()

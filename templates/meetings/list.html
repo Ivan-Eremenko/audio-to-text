@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% load static %}
+{% load i18n static %}
 {% load meeting_formats %}
 
-{% block title %}Meetings — AudioToText{% endblock %}
+{% block title %}{% trans "Meetings" %} — AudioToText{% endblock %}
 
 {% block main_class %}main-fixed{% endblock %}
 
 {% block breadcrumbs %}
-  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Meetings</span>
+  <span>{% trans "Workspace" %}</span><span class="bc-sep">›</span><span class="bc-cur">{% trans "Meetings" %}</span>
 {% endblock %}
 
 {% block content %}
 <div class="page-hdr">
   <div>
-    <h1 class="page-title">Meetings</h1>
+    <h1 class="page-title">{% trans "Meetings" %}</h1>
     <p class="page-sub">
-      {{ chip_total }} meetings{% if last_processed %} · last processed {{ last_processed.updated_at|timesince }} ago{% endif %}
+      {% blocktrans count counter=chip_total %}{{ counter }} meeting{% plural %}{{ counter }} meetings{% endblocktrans %}{% if last_processed %} · {% trans "last processed" %} {{ last_processed.updated_at|timesince }} {% trans "ago" %}{% endif %}
     </p>
   </div>
   <div class="hdr-acts">
-    <a href="{% url 'core:upload_meeting' %}" class="btn btn-primary" title="Import canonical transcript JSON">
+    <a href="{% url 'core:upload_meeting' %}" class="btn btn-primary" title="{% trans 'Import canonical transcript JSON' %}">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Upload Meeting
+      {% trans "Upload Meeting" %}
     </a>
   </div>
 </div>
@@ -45,28 +45,28 @@
     {% endif %}
     <div style="position: relative; flex: 1; max-width: 300px;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input name="q" class="search-in" placeholder="Search meetings…" value="{{ query }}">
+      <input name="q" class="search-in" placeholder="{% trans 'Search meetings…' %}" value="{{ query }}">
     </div>
     <div class="fsep"></div>
     <a href="{% if all_status_href %}?{{ all_status_href }}{% else %}{% url 'meetings:list' %}{% endif %}" class="chip-with-count {% if not status_filter %}on{% endif %}">
-      <span class="chip">All</span><span class="chip-count">{{ chip_total }}</span>
+      <span class="chip">{% trans "All" %}</span><span class="chip-count">{{ chip_total }}</span>
     </a>
     <a href="?{{ needs_review_href }}" class="chip-with-count {% if status_filter == 'needs_review' %}on{% endif %}">
       <span class="chip">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--warn);display:inline-block"></span>
-        Needs Review
+        {% trans "Needs Review" %}
       </span><span class="chip-count">{{ chip_needs_review }}</span>
     </a>
     <a href="?{{ ner_done_href }}" class="chip-with-count {% if status_filter == 'ner_done' %}on{% endif %}">
       <span class="chip">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block"></span>
-        NER Done
+        {% trans "NER Done" %}
       </span><span class="chip-count">{{ chip_ner_done }}</span>
     </a>
     <a href="?{{ pending_href }}" class="chip-with-count {% if status_filter == 'pending' %}on{% endif %}">
       <span class="chip">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--faint);display:inline-block"></span>
-        Pending
+        {% trans "Pending" %}
       </span><span class="chip-count">{{ chip_pending }}</span>
     </a>
     <div class="fsep"></div>
@@ -84,7 +84,7 @@
         data-date-filter-toggle
         aria-expanded="false"
         aria-haspopup="dialog"
-        aria-label="Filter by date range"
+        aria-label="{% trans 'Filter by date range' %}"
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
@@ -97,7 +97,7 @@
               {{ date_from|date:"M j" }} – {{ date_to|date:"M j, Y" }}
             {% endif %}
           {% else %}
-            Any date
+            {% trans "Any date" %}
           {% endif %}
         </span>
       </button>
@@ -105,24 +105,24 @@
         <a
           href="{% if clear_date_href %}?{{ clear_date_href }}{% else %}{% url 'meetings:list' %}{% endif %}"
           class="date-filter-clear"
-          aria-label="Clear date filter"
-          title="Clear date"
+          aria-label="{% trans 'Clear date filter' %}"
+          title="{% trans 'Clear date' %}"
         >×</a>
       {% endif %}
-      <div class="date-cal" hidden data-date-filter-menu role="dialog" aria-label="Meeting date range">
+      <div class="date-cal" hidden data-date-filter-menu role="dialog" aria-label="{% trans 'Meeting date range' %}">
         <div class="date-cal-hdr">
-          <button type="button" class="date-cal-nav" data-cal-prev aria-label="Previous month">‹</button>
+          <button type="button" class="date-cal-nav" data-cal-prev aria-label="{% trans 'Previous month' %}">‹</button>
           <span class="date-cal-title" data-cal-label></span>
-          <button type="button" class="date-cal-nav" data-cal-next aria-label="Next month">›</button>
+          <button type="button" class="date-cal-nav" data-cal-next aria-label="{% trans 'Next month' %}">›</button>
         </div>
         <div class="date-cal-dows" aria-hidden="true">
-          <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          <span>{% trans "Mo" %}</span><span>{% trans "Tu" %}</span><span>{% trans "We" %}</span><span>{% trans "Th" %}</span><span>{% trans "Fr" %}</span><span>{% trans "Sa" %}</span><span>{% trans "Su" %}</span>
         </div>
         <div class="date-cal-grid" data-cal-grid></div>
         <div class="date-cal-foot">
-          <span class="date-cal-hint" data-cal-hint>Select start, then end</span>
+          <span class="date-cal-hint" data-cal-hint>{% trans "Select start, then end" %}</span>
           {% if date_filter_active %}
-            <a href="{% if clear_date_href %}?{{ clear_date_href }}{% else %}{% url 'meetings:list' %}{% endif %}">Clear</a>
+            <a href="{% if clear_date_href %}?{{ clear_date_href }}{% else %}{% url 'meetings:list' %}{% endif %}">{% trans "Clear" %}</a>
           {% endif %}
         </div>
       </div>
@@ -130,7 +130,7 @@
     {{ day_counts|json_script:"meeting-day-counts" }}
     <button type="submit" style="display: none;"></button>
   </form>
-  <span class="res">{{ meetings.start_index }}–{{ meetings.end_index }} of {{ total_meetings }}</span>
+  <span class="res">{% blocktrans with start=meetings.start_index end=meetings.end_index total=total_meetings %}{{ start }}–{{ end }} of {{ total }}{% endblocktrans %}</span>
 </div>
 
 <form id="meeting-project-filter" method="get" hidden>
@@ -156,8 +156,8 @@
   <div class="meetings-export-bar">
     <div class="meetings-export-group">
       <span class="filter-field-lbl" tabindex="0" aria-describedby="meetings-export-tip">
-        <span>Export</span>
-        <span class="filter-info-icon" aria-hidden="true" title="More info">
+        <span>{% trans "Export" %}</span>
+        <span class="filter-info-icon" aria-hidden="true" title="{% trans 'More info' %}">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"/>
             <line x1="12" y1="11" x2="12" y2="16"/>
@@ -165,9 +165,7 @@
           </svg>
         </span>
         <span id="meetings-export-tip" class="filter-tip" role="tooltip">
-          Applies only to Export selected — not the meetings list.
-          Scope chooses which mentions go into the file (approved / non-rejected / all / gold);
-          format is JSONL or CSV. Select meetings with checkboxes, then export.
+          {% trans "Applies only to Export selected — not the meetings list. Scope chooses which mentions go into the file (approved / non-rejected / all / gold); format is JSONL or CSV. Select meetings with checkboxes, then export." %}
         </span>
       </span>
       <div class="search-wrap filter-select">
@@ -177,17 +175,17 @@
           data-filter-select
           data-filter-select-default="approved"
         >
-          <option value="approved">Approved only</option>
-          <option value="non_rejected">Non rejected</option>
-          <option value="all">All mentions</option>
-          <option value="gold_only">Gold only</option>
+          <option value="approved">{% trans "Approved only" %}</option>
+          <option value="non_rejected">{% trans "Non rejected" %}</option>
+          <option value="all">{% trans "All mentions" %}</option>
+          <option value="gold_only">{% trans "Gold only" %}</option>
         </select>
         <button
           type="button"
           class="search-clear"
           data-filter-select-clear
-          aria-label="Reset export scope"
-          title="Clear"
+          aria-label="{% trans 'Reset export scope' %}"
+          title="{% trans 'Clear' %}"
           hidden
         >×</button>
       </div>
@@ -195,15 +193,15 @@
         <option value="jsonl">JSONL</option>
         <option value="csv">CSV</option>
       </select>
-      <button type="submit" class="btn btn-ghost" style="font-size:10px">Export selected</button>
+      <button type="submit" class="btn btn-ghost" style="font-size:10px">{% trans "Export selected" %}</button>
       <button
         type="submit"
         class="btn btn-ghost btn-danger"
         style="font-size:10px"
         formaction="{% url 'meetings:bulk_delete' %}"
         formmethod="post"
-        onclick="return confirm('Delete selected meetings? This cannot be undone.');"
-      >Delete selected</button>
+        onclick="return confirm('{% trans "Delete selected meetings? This cannot be undone." %}');"
+      >{% trans "Delete selected" %}</button>
     </div>
   </div>
   <div class="mtable-wrap meetings-list-layout">
@@ -211,14 +209,14 @@
     <thead>
       <tr>
         <th style="width:32px"><input type="checkbox" style="accent-color:var(--primary)" onchange="document.querySelectorAll('input[name=meeting_ids]').forEach(i => i.checked = this.checked)"></th>
-        <th class="{% if sort == 'title' %}sorted{% endif %}">Meeting ↓</th>
+        <th class="{% if sort == 'title' %}sorted{% endif %}">{% trans "Meeting" %} ↓</th>
         <th class="{% if project_filter.active %}filtered{% endif %}">
           <div class="th-inner">
             <div class="col-filter">
               <button
                 type="button"
                 class="col-filter-btn{% if project_filter.active %} on{% endif %}"
-                aria-label="Filter Project"
+                aria-label="{% trans 'Filter Project' %}"
                 aria-expanded="false"
                 data-col-filter-toggle
               >
@@ -230,8 +228,8 @@
                 <a
                   href="{% if project_filter.clear_href %}?{{ project_filter.clear_href }}{% else %}{% url 'meetings:list' %}{% endif %}"
                   class="col-filter-clear"
-                  aria-label="Clear Project filter"
-                  title="Clear filter"
+                  aria-label="{% trans 'Clear Project filter' %}"
+                  title="{% trans 'Clear filter' %}"
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -243,7 +241,7 @@
                   <div class="col-filter-list">
                     <label class="col-filter-opt col-filter-all">
                       <input type="checkbox" data-col-filter-all>
-                      <span>Select all</span>
+                      <span>{% trans "Select all" %}</span>
                     </label>
                     {% for option in project_filter.options %}
                       <label class="col-filter-opt">
@@ -253,25 +251,26 @@
                     {% endfor %}
                   </div>
                 {% else %}
-                  <div class="col-filter-empty">No values</div>
+                  <div class="col-filter-empty">{% trans "No values" %}</div>
                 {% endif %}
                 <div class="col-filter-acts">
-                  <button form="meeting-project-filter" type="submit" class="btn btn-ghost" style="font-size:10px;height:26px;">Apply</button>
+                  <button form="meeting-project-filter" type="submit" class="btn btn-ghost" style="font-size:10px;height:26px;">{% trans "Apply" %}</button>
                   {% if project_filter.active %}
-                    <a href="{% if project_filter.clear_href %}?{{ project_filter.clear_href }}{% else %}{% url 'meetings:list' %}{% endif %}" class="btn btn-ghost" style="font-size:10px;height:26px;">Clear</a>
+                    <a href="{% if project_filter.clear_href %}?{{ project_filter.clear_href }}{% else %}{% url 'meetings:list' %}{% endif %}" class="btn btn-ghost" style="font-size:10px;height:26px;">{% trans "Clear" %}</a>
                   {% endif %}
                 </div>
               </div>
             </div>
-            <span class="th-sort" style="cursor:default;">Project</span>
+            <span class="th-sort" style="cursor:default;">{% trans "Project" %}</span>
           </div>
         </th>
-        <th>NER Status</th>
-        <th>Entities</th>
-        <th>Speakers</th>
+        <th>{% trans "NER Status" %}</th>
+        <th>{% trans "Context Status" %}</th>
+        <th>{% trans "Entities" %}</th>
+        <th>{% trans "Speakers" %}</th>
         <th class="{% if date_sort_active %}sorted{% endif %}">
           <a href="{% if date_sort_href %}?{{ date_sort_href }}{% else %}{% url 'meetings:list' %}{% endif %}" class="th-sort">
-            Date{% if date_sort_direction == "desc" %} ↓{% elif date_sort_direction == "asc" %} ↑{% endif %}
+            {% trans "Date" %}{% if date_sort_direction == "desc" %} ↓{% elif date_sort_direction == "asc" %} ↑{% endif %}
           </a>
         </th>
         <th></th>
@@ -285,9 +284,9 @@
             <div class="mt-title">{{ meeting.title }}</div>
             <div class="mt-meta">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              {{ meeting.sample_id|default:"no sample_id" }}
+              {% if meeting.sample_id %}{{ meeting.sample_id }}{% else %}{% trans "no sample_id" %}{% endif %}
               {% if meeting.review_count > 0 %}
-                &nbsp;<span class="flag"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>review</span>
+                &nbsp;<span class="flag"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>{% trans "review" %}</span>
               {% endif %}
             </div>
           </td>
@@ -298,7 +297,7 @@
             {% with status=meeting.analysis_state.ner_status %}
               <span class="ner {% if status == 'done' %}ner-done{% elif status == 'review' %}ner-rev{% elif status == 'running' %}ner-run{% elif status == 'error' %}ner-err{% else %}ner-pend{% endif %}">
                 <span class="d"></span>
-                {{ meeting.analysis_state.get_ner_status_display|default:"Pending" }}
+                {% if meeting.analysis_state.get_ner_status_display %}{{ meeting.analysis_state.get_ner_status_display }}{% else %}{% trans "Pending" %}{% endif %}
               </span>
             {% endwith %}
             {% if meeting.asr_chip_label %}
@@ -310,7 +309,19 @@
             {% endif %}
           </td>
           <td>
-            <div style="font-size:var(--tx-xs);font-weight:600">{{ meeting.mention_count }} <span style="color:var(--faint);font-weight:400">entities</span></div>
+            {% with chip=meeting.meeting_context_chip %}
+              <span
+                class="ner {{ chip.chip_class }}"
+                data-testid="meeting-context-list-status"
+                data-meeting-context-status="{{ chip.status_code }}"
+              >
+                <span class="d"></span>
+                {{ chip.status_label }}
+              </span>
+            {% endwith %}
+          </td>
+          <td>
+            <div style="font-size:var(--tx-xs);font-weight:600">{{ meeting.mention_count }} <span style="color:var(--faint);font-weight:400">{% trans "entities" %}</span></div>
             <div class="epills">
               {% for cat in meeting.categories_breakdown %}
                 <span class="ep" style="background:var(--{{ cat.color }}-hl);color:var(--{{ cat.color }})">{{ cat.label }} {{ cat.count }}</span>
@@ -326,9 +337,9 @@
             </div>
             <div class="spk-lbl">
               {% if meeting.speaker_total == meeting.speaker_identified_count %}
-                All identified
+                {% trans "All identified" %}
               {% else %}
-                {{ meeting.speaker_unidentified_count }} unidentified
+                {% blocktrans with count=meeting.speaker_unidentified_count %}{{ count }} unidentified{% endblocktrans %}
               {% endif %}
             </div>
           </td>
@@ -338,11 +349,17 @@
           </td>
           <td>
             <div class="row-acts">
-              <a href="{% url 'meetings:speakers' meeting.id %}" class="a-btn" title="{% if meeting.can_edit %}Identify speakers{% else %}View speakers{% endif %}" onclick="event.stopPropagation()">
+              <a href="{% url 'meetings:speakers' meeting.id %}" class="a-btn" title="{% if meeting.can_edit %}{% trans 'Identify speakers' %}{% else %}{% trans 'View speakers' %}{% endif %}" onclick="event.stopPropagation()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
               </a>
-              <a href="{% url 'meetings:export' meeting.id %}?format=jsonl&amp;scope=approved" class="a-btn" title="Export approved entities" onclick="event.stopPropagation()">
+              <a href="{% url 'meetings:export' meeting.id %}?format=jsonl&amp;scope=approved" class="a-btn" title="{% trans 'Export approved entities' %}" onclick="event.stopPropagation()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </a>
+              <a href="{% url 'meetings:export' meeting.id %}?format=jsonl&amp;kind=transcript" class="a-btn" title="{% trans 'Export transcript JSONL' %}" onclick="event.stopPropagation()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </a>
+              <a href="{% url 'meetings:export' meeting.id %}?format=txt&amp;kind=transcript" class="a-btn" title="{% trans 'Export transcript TXT' %}" onclick="event.stopPropagation()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
               </a>
               <a href="{% url 'meetings:detail' meeting.id %}" class="a-btn" onclick="event.stopPropagation()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -351,7 +368,7 @@
                 <button
                   type="button"
                   class="a-btn"
-                  title="Rename meeting"
+                  title="{% trans 'Rename meeting' %}"
                   data-meeting-rename
                   data-rename-url="{% url 'meetings:rename' meeting.id %}"
                   data-rename-title="{{ meeting.title }}"
@@ -363,10 +380,10 @@
                 <button
                   type="submit"
                   class="a-btn a-btn-danger"
-                  title="Delete meeting"
+                  title="{% trans 'Delete meeting' %}"
                   formaction="{% url 'meetings:delete' meeting.id %}"
                   formmethod="post"
-                  onclick="event.stopPropagation(); return confirm('Delete meeting «{{ meeting.title|escapejs }}»? This cannot be undone.');"
+                  onclick="event.stopPropagation(); return confirm('{% filter escapejs %}{% blocktrans with title=meeting.title %}Delete meeting «{{ title }}»? This cannot be undone.{% endblocktrans %}{% endfilter %}');"
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                 </button>
@@ -376,8 +393,8 @@
         </tr>
       {% empty %}
         <tr>
-          <td colspan="8" style="text-align: center; padding: var(--s8); color: var(--muted);">
-            No meetings found matching your criteria.
+          <td colspan="9" style="text-align: center; padding: var(--s8); color: var(--muted);">
+            {% trans "No meetings found matching your criteria." %}
           </td>
         </tr>
       {% endfor %}
@@ -388,12 +405,12 @@
 
 {% if meetings.has_other_pages %}
 <div class="pager">
-  <span class="pinfo">Showing {{ meetings.start_index }}–{{ meetings.end_index }} of {{ total_meetings }} meetings</span>
+  <span class="pinfo">{% blocktrans with start=meetings.start_index end=meetings.end_index total=total_meetings %}Showing {{ start }}–{{ end }} of {{ total }} meetings{% endblocktrans %}</span>
   <div class="pbtns">
     {% if meetings.has_previous %}
-      <a href="?{% if list_qs %}{{ list_qs }}&{% endif %}page={{ meetings.previous_page_number }}" class="pbtn">‹</a>
+      <a href="?{% if list_qs %}{{ list_qs }}&{% endif %}page={{ meetings.previous_page_number }}" class="pbtn" aria-label="{% trans 'Previous' %}">‹</a>
     {% else %}
-      <button class="pbtn" style="opacity:.35" disabled>‹</button>
+      <button class="pbtn" style="opacity:.35" disabled aria-label="{% trans 'Previous' %}">‹</button>
     {% endif %}
 
     {% for i in meetings.paginator.page_range %}
@@ -405,9 +422,9 @@
     {% endfor %}
 
     {% if meetings.has_next %}
-      <a href="?{% if list_qs %}{{ list_qs }}&{% endif %}page={{ meetings.next_page_number }}" class="pbtn">›</a>
+      <a href="?{% if list_qs %}{{ list_qs }}&{% endif %}page={{ meetings.next_page_number }}" class="pbtn" aria-label="{% trans 'Next' %}">›</a>
     {% else %}
-      <button class="pbtn" style="opacity:.35" disabled>›</button>
+      <button class="pbtn" style="opacity:.35" disabled aria-label="{% trans 'Next' %}">›</button>
     {% endif %}
   </div>
 </div>
@@ -417,6 +434,39 @@
 {% block extra_js %}
 <script>
 (function () {
+  function attI18n() {
+    var el = document.getElementById("att-i18n");
+    if (!el) return {};
+    try { return JSON.parse(el.textContent); } catch (e) { return {}; }
+  }
+  var i18n = attI18n();
+  function attText(key, fallback) {
+    var value = i18n[key];
+    return (value == null || value === "") ? fallback : value;
+  }
+  function escapeAttr(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
+  function formatMeetingCount(n) {
+    var bundle = i18n.meetingCount || {};
+    var lang = String(i18n.language || "en").split("-")[0];
+    var template;
+    if (lang === "ru") {
+      var mod10 = n % 10;
+      var mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) template = bundle.one;
+      else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) template = bundle.few || bundle.other;
+      else template = bundle.many || bundle.other;
+    } else {
+      template = n === 1 ? bundle.one : bundle.other;
+    }
+    template = template || (n === 1 ? "{n} meeting" : "{n} meetings");
+    return String(template).replace("{n}", n);
+  }
+
   function postMeetingRename(url, title, nextUrl) {
     var csrf = document.querySelector(".meetings-list-body input[name=csrfmiddlewaretoken]");
     if (!csrf) return;
@@ -441,11 +491,11 @@
     event.preventDefault();
     event.stopPropagation();
     var current = btn.getAttribute("data-rename-title") || "";
-    var nextTitle = window.prompt("Rename meeting", current);
+    var nextTitle = window.prompt(attText("renameMeeting", "Rename meeting"), current);
     if (nextTitle === null) return;
     nextTitle = nextTitle.trim();
     if (!nextTitle) {
-      window.alert("Meeting title is required.");
+      window.alert(attText("meetingTitleRequired", "Meeting title is required."));
       return;
     }
     postMeetingRename(
@@ -526,7 +576,7 @@
     }
   });
 
-  var MONTH_NAMES = [
+  var MONTH_NAMES = (i18n.months && i18n.months.length === 12) ? i18n.months : [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"
   ];
@@ -590,7 +640,9 @@
     if (!dateFilterRoot) return;
     var hint = dateFilterRoot.querySelector("[data-cal-hint]");
     if (!hint) return;
-    hint.textContent = pendingStart ? "Select end date" : "Select start, then end";
+    hint.textContent = pendingStart
+      ? attText("selectEndDate", "Select end date")
+      : attText("selectStartThenEnd", "Select start, then end");
   }
 
   function renderCalendar() {
@@ -642,11 +694,11 @@
       if (iso === todayIso) classes.push("today");
 
       var title = count > 0
-        ? (count + (count === 1 ? " meeting" : " meetings"))
-        : "No meetings";
+        ? formatMeetingCount(count)
+        : attText("noMeetings", "No meetings");
       html +=
         '<button type="button" class="' + classes.join(" ") + '" data-cal-day="' + iso +
-        '" title="' + title + '">' +
+        '" title="' + escapeAttr(title) + '">' +
         (count > 0 ? '<sup class="date-cal-count">' + count + "</sup>" : "") +
         '<span class="date-cal-num">' + dayNum + "</span>" +
         "</button>";

@@ -160,8 +160,13 @@ def _force_additional_properties_false(node: Any) -> None:
                 _force_additional_properties_false(child)
 
 
-def entity_summary_batch_json_schema() -> dict[str, Any]:
+def entity_summary_batch_json_schema(
+    *, expected_items: int | None = None
+) -> dict[str, Any]:
     """Strict JSON schema payload for response_format.json_schema."""
+    if expected_items is not None and expected_items < 1:
+        raise ValueError("expected_items must be >= 1")
+
     schema = EntitySummaryBatch.model_json_schema()
     _force_additional_properties_false(schema)
 
@@ -173,6 +178,10 @@ def entity_summary_batch_json_schema() -> dict[str, Any]:
 
     schema["required"] = ["items"]
     schema["additionalProperties"] = False
+    items_schema = schema.get("properties", {}).get("items")
+    if expected_items is not None and isinstance(items_schema, dict):
+        items_schema["minItems"] = expected_items
+        items_schema["maxItems"] = expected_items
 
     return {
         "name": "entity_summary_batch",

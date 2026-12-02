@@ -21,7 +21,8 @@ from apps.diarization.models import SpeakerAudioSample, TranscriptSegment
 from apps.meetings.importers import import_transcript_file
 from apps.meetings.models import Meeting, MeetingSpeaker, Speaker
 from apps.projects.models import Project, ProjectMembership
-from tests.fixture_paths import SAMPLE_PATH
+
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _write_silent_wav(path: Path, *, duration_s: float = 12.0, rate: int = 16000) -> Path:

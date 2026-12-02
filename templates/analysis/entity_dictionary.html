@@ -1,39 +1,39 @@
 {% extends "base.html" %}
-{% load static %}
+{% load i18n static %}
 
-{% block title %}Entities — AudioToText{% endblock %}
+{% block title %}{% trans "Entities" %} — AudioToText{% endblock %}
 
 {% block main_class %}main-fixed{% endblock %}
 
 {% block breadcrumbs %}
-  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Entities</span>
+  <span>{% trans "Workspace" %}</span><span class="bc-sep">›</span><span class="bc-cur">{% trans "Entities" %}</span>
 {% endblock %}
 
 {% block content %}
 <div class="page-hdr">
   <div>
-    <h1 class="page-title">Entity Dictionary</h1>
-    <p class="page-sub">Canonical list of all entities identified across meetings</p>
+    <h1 class="page-title">{% trans "Entity Dictionary" %}</h1>
+    <p class="page-sub">{% trans "Canonical list of all entities identified across meetings" %}</p>
   </div>
   {% if can_cleanup_orphans %}
     <div class="hdr-acts">
       <form
         method="post"
         action="{% url 'analysis:cleanup_orphan_entities' %}"
-        onsubmit="return confirm('Delete {{ orphan_count }} orphaned {% if orphan_count == 1 %}entity{% else %}entities{% endif %} with no active mentions? This cannot be undone.');"
+        onsubmit="return confirm('{% filter escapejs %}{% blocktrans count counter=orphan_count %}Delete {{ counter }} orphaned entity with no active mentions? This cannot be undone.{% plural %}Delete {{ counter }} orphaned entities with no active mentions? This cannot be undone.{% endblocktrans %}{% endfilter %}');"
       >
         {% csrf_token %}
         <button
           type="submit"
           class="btn btn-ghost btn-danger"
           {% if orphan_count == 0 %}disabled{% endif %}
-          title="{% if orphan_count %}Remove entities with 0 active mentions{% else %}No orphaned entities{% endif %}"
+          title="{% if orphan_count %}{% trans 'Remove entities with 0 active mentions' %}{% else %}{% trans 'No orphaned entities' %}{% endif %}"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <polyline points="3 6 5 6 21 6"/>
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
           </svg>
-          Delete orphans{% if orphan_count %} · {{ orphan_count }}{% endif %}
+          {% trans "Delete orphans" %}{% if orphan_count %} · {{ orphan_count }}{% endif %}
         </button>
       </form>
     </div>
@@ -59,19 +59,19 @@
     {% endfor %}
     <div class="search-wrap" style="flex:1;min-width:180px;max-width:300px;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input name="q" class="search-in{% if query %} has-clear{% endif %}" placeholder="Search entities…" value="{{ query }}">
+      <input name="q" class="search-in{% if query %} has-clear{% endif %}" placeholder="{% trans 'Search entities…' %}" value="{{ query }}">
       {% if query %}
         <a
           href="{% if clear_search_href %}?{{ clear_search_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}"
           class="search-clear"
-          aria-label="Clear search"
-          title="Clear search"
+          aria-label="{% trans 'Clear search' %}"
+          title="{% trans 'Clear search' %}"
         >×</a>
       {% endif %}
     </div>
     <div class="fsep"></div>
     <a href="{% url 'analysis:entity_dictionary' %}{% if all_chip_href %}?{{ all_chip_href }}{% endif %}" class="chip-with-count {% if not selected_categories %}on{% endif %}">
-      <span class="chip">All</span><span class="chip-count">{{ all_count }}</span>
+      <span class="chip">{% trans "All" %}</span><span class="chip-count">{{ all_count }}</span>
     </a>
     {% for chip in category_chips %}
       <a
@@ -82,7 +82,7 @@
     {% endfor %}
     <button type="submit" style="display:none;"></button>
   </form>
-  <span class="res">{{ entities|length }} entities</span>
+  <span class="res">{{ entities|length }} {% trans "entities" %}</span>
 </div>
 
 <div class="mtable-wrap entity-dict-layout">
@@ -105,7 +105,7 @@
                   <button
                     type="button"
                     class="col-filter-btn{% if header.filter.active %} on{% endif %}"
-                    aria-label="Filter {{ header.label }}"
+                    aria-label="{% blocktrans with label=header.label %}Filter {{ label }}{% endblocktrans %}"
                     aria-expanded="false"
                     data-col-filter-toggle
                   >
@@ -117,8 +117,8 @@
                     <a
                       href="{% if header.filter.clear_href %}?{{ header.filter.clear_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}"
                       class="col-filter-clear"
-                      aria-label="Clear {{ header.label }} filter"
-                      title="Clear filter"
+                      aria-label="{% blocktrans with label=header.label %}Clear {{ label }} filter{% endblocktrans %}"
+                      title="{% trans 'Clear filter' %}"
                     >
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -157,7 +157,7 @@
                         <div class="col-filter-list">
                           <label class="col-filter-opt col-filter-all">
                             <input type="checkbox" data-col-filter-all>
-                            <span>Select all</span>
+                            <span>{% trans "Select all" %}</span>
                           </label>
                           {% for option in header.filter.options %}
                             <label class="col-filter-opt">
@@ -167,12 +167,12 @@
                           {% endfor %}
                         </div>
                       {% else %}
-                        <div class="col-filter-empty">No values</div>
+                        <div class="col-filter-empty">{% trans "No values" %}</div>
                       {% endif %}
                       <div class="col-filter-acts">
-                        <button type="submit" class="btn btn-ghost" style="font-size:10px;height:26px;">Apply</button>
+                        <button type="submit" class="btn btn-ghost" style="font-size:10px;height:26px;">{% trans "Apply" %}</button>
                         {% if header.filter.active %}
-                          <a href="{% if header.filter.clear_href %}?{{ header.filter.clear_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}" class="btn btn-ghost" style="font-size:10px;height:26px;">Clear</a>
+                          <a href="{% if header.filter.clear_href %}?{{ header.filter.clear_href }}{% else %}{% url 'analysis:entity_dictionary' %}{% endif %}" class="btn btn-ghost" style="font-size:10px;height:26px;">{% trans "Clear" %}</a>
                         {% endif %}
                       </div>
                     </form>
@@ -184,7 +184,7 @@
               </a>
               {% if header.help_text %}
                 <span class="th-help filter-field-lbl" tabindex="0">
-                  <span class="filter-info-icon" aria-hidden="true" title="More info">
+                  <span class="filter-info-icon" aria-hidden="true" title="{% trans 'More info' %}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="9"/>
                       <line x1="12" y1="11" x2="12" y2="16"/>
@@ -223,14 +223,14 @@
             </span>
           </td>
           <td>
-            <div class="ed-project" title="{{ entity.project.name|default:'Global' }}">{{ entity.project.name|default:"Global" }}</div>
+            <div class="ed-project" title="{% if entity.project.name %}{{ entity.project.name }}{% else %}{% trans 'Global' %}{% endif %}">{% if entity.project.name %}{{ entity.project.name }}{% else %}{% trans "Global" %}{% endif %}</div>
           </td>
           <td>
             <div class="ed-aliases">
               {% for alias in entity.aliases %}
                 <span class="badge" style="font-size: 9px; background: var(--surface-dyn); color: var(--muted);" title="{{ alias }}">{{ alias }}</span>
               {% empty %}
-                <span class="muted" style="font-size: 10px;">No aliases</span>
+                <span class="muted" style="font-size: 10px;">{% trans "No aliases" %}</span>
               {% endfor %}
             </div>
           </td>
@@ -241,7 +241,7 @@
       {% empty %}
         <tr>
           <td colspan="5" style="text-align: center; padding: var(--s8); color: var(--muted);">
-            No entities found in the dictionary.
+            {% trans "No entities found in the dictionary." %}
           </td>
         </tr>
       {% endfor %}

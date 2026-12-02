@@ -1,0 +1,26 @@
+{% load i18n %}
+<div
+  id="asr-job-status"
+  data-asr-job-status="{{ meeting.asr_job_status }}"
+  {% if meeting.asr_job_pollable %}
+    data-job-poll="1"
+    hx-get="{% url 'meetings:meeting_asr_status' meeting.id %}"
+    hx-trigger="every 3s"
+    hx-swap="outerHTML"
+  {% endif %}
+>
+  <span
+    class="job-run{% if meeting.asr_job_status == 'queued' %} is-queued{% endif %}"
+    role="status"
+    aria-live="polite"
+    data-asr-job-active="1"
+  >
+    <span class="d" aria-hidden="true"></span>
+    <span>{% if meeting.asr_job_status_label %}{{ meeting.asr_job_status_label }}{% else %}{% trans "Running" %}{% endif %}</span>
+  </span>
+  {% if meeting.asr_job_pollable %}
+    <span class="ner-ctrl-note">
+      {% trans "Status updates automatically." %}
+    </span>
+  {% endif %}
+</div>

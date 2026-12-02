@@ -1,0 +1,82 @@
+# Embedding cohort registry for entity summaries and meeting context.
+# Production vectors use the pinned E5 cohort. Candidate rows are benchmarks only.
+schema_version: embedding-cohort-v1
+defaults:
+  embedding:
+    production_cohort_id: e5-large-query-l2-v1
+    pipeline_version: entity-embedding-v1
+    normalization_version: l2-v1
+    truncation_policy: tokenizer_head_v1
+    device_policy: cpu_float32_canonical
+    batch_size: 16
+    enqueue_enabled: true
+    model_id: intfloat/multilingual-e5-large
+    model_revision: 3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3
+    dimensions: 1024
+    input_prefix_policy: query_colon
+    max_input_tokens: 512
+embedding_benchmark:
+  schema_version: embedding-bench-v1
+  fixture: tests/fixtures/embeddings/cross_meeting_v1
+  k: 10
+  critical_slices:
+  - language
+  - pair_kind
+  - challenge
+  cosine_accelerator_tolerance: 0.02
+  topk_stability_min_overlap: 0.8
+  gates:
+    recall_at_k: 0.9
+    recall_at_k_critical_slice: 0.8
+    mrr_at_k: 0.7
+    min_challenge_pair_share: 0.25
+    min_slice_size: 5
+embedding_candidates:
+  e5-large-query-l2-v1:
+    model_id: intfloat/multilingual-e5-large
+    model_revision: 3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3
+    dimensions: 1024
+    input_prefix_policy: query_colon
+    max_input_tokens: 512
+    license: mit
+    role: production
+    notes: 'Symmetric E5 prefix query: for both stored vectors. Primary RU/EN candidate.'
+  rosberta-search-query-l2-v1:
+    model_id: ai-forever/ru-en-RoSBERTa
+    model_revision: 89fb1651989adbb1cfcfdedafd7d102951ad0555
+    dimensions: 1024
+    input_prefix_policy: search_query_colon
+    max_input_tokens: 512
+    license: mit
+    role: ru_en_domain
+    enqueue_enabled: false
+    notes: 'Dense RU/EN alternative. Symmetric search_query: prefix. Not stored in
+      production.'
+  bge-m3-dense-l2-v1:
+    model_id: BAAI/bge-m3
+    model_revision: 5617a9f61b028005a4858fdac845db406aefb181
+    dimensions: 1024
+    input_prefix_policy: none
+    max_input_tokens: 8192
+    license: mit
+    role: long_input
+    enqueue_enabled: false
+    notes: Dense output only. Sparse/multi-vector BGE-M3 paths are out of scope.
+  mpnet-base-l2-v1:
+    model_id: sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+    model_revision: 4328cf26390c98c5e3c738b4460a05b95f4911f5
+    dimensions: 768
+    input_prefix_policy: none
+    max_input_tokens: 384
+    license: apache-2.0
+    role: cheap_baseline
+    enqueue_enabled: false
+    notes: Speed/memory baseline. 768-d; cannot be written to the 1024-d production
+      column.
+meeting_context:
+  pipeline_version: meeting-context-v1
+  prompt_version: meeting-context-prompt-v2
+  embedding_pipeline_version: meeting-context-embedding-v1
+  embedding_input_profile: purpose_workstreams_outcomes
+  coverage:
+    eligible_min_ratio: 0.8

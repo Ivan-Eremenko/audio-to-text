@@ -1,12 +1,4 @@
 # Development and test dependencies
-# Fast suite: pip install -r requirements-web.txt -r requirements-dev.txt
-#            pytest -q -m "not ml"
-# ML-marked tests also need: pip install -r requirements-ml.txt
-#
-# Optional local tooling used by audiototext/settings/local.py
-# (enable with DJANGO_SETTINGS_MODULE=audiototext.settings.local):
 
 pytest>=8.0,<9
 pytest-django
-django-extensions
-django-debug-toolbar

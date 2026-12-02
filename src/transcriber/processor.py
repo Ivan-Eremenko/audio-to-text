@@ -16,6 +16,7 @@ from src.config import (
 )
 from src.transcriber.model_loader import transcribe_audio
 from src.transcriber.diarizer import Diarizer
+from src.transcriber.diarization_policy import DiarizationPolicyError
 
 SAMPLE_RATE = 16_000
 
@@ -34,6 +35,8 @@ class AudioTranscriber:
         enable_diarization: bool | None = None,
         diarization_mode: str | None = None,
         diarization_run_id: str | None = None,
+        diarization_meeting_id: str | None = None,
+        previous_speaker_count: int | None = None,
     ):
         self.chunk_length_s = chunk_length_s or CHUNK_CONFIG["chunk_length_s"]
         self.overlap_s = overlap_s or CHUNK_CONFIG["overlap_s"]
@@ -44,6 +47,8 @@ class AudioTranscriber:
         )
         self.diarization_mode = diarization_mode or DIARIZATION_CONFIG["mode"]
         self.diarization_run_id = diarization_run_id
+        self.diarization_meeting_id = diarization_meeting_id
+        self.previous_speaker_count = previous_speaker_count
         self.diarizer = Diarizer() if self.enable_diarization else None
 
     # ------------------------------------------------------------------
@@ -285,6 +290,8 @@ class AudioTranscriber:
                     segments=output["segments"],
                     mode=self.diarization_mode,
                     run_id=self.diarization_run_id,
+                    meeting_id=self.diarization_meeting_id,
+                    previous_speaker_count=self.previous_speaker_count,
                 )
                 output["segments"] = diarization_result["segments"]
                 output["diarization"] = diarization_result["diagnostics"]
@@ -293,10 +300,14 @@ class AudioTranscriber:
                     f"run_id={output['diarization'].get('run_id')}"
                 )
             except Exception as exc:
+                failed_run_id = self.diarization_run_id
+                if isinstance(exc, DiarizationPolicyError) and exc.run_id:
+                    failed_run_id = exc.run_id
                 output["diarization"] = {
                     "mode": self.diarization_mode,
                     "status": "failed",
                     "error": str(exc),
+                    "run_id": failed_run_id,
                 }
                 print(f"Диаризация пропущена из-за ошибки: {exc}")
 

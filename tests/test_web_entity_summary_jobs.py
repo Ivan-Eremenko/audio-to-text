@@ -12,6 +12,7 @@ from django.urls import reverse
 
 from apps.analysis.entity_summary_apply import ApplyEntitySummaryResult
 from apps.analysis.entity_summary_export import DEFAULT_ENTITY_SUMMARY_CATEGORIES
+from apps.analysis.entity_summary_job_runner import process_queued_entity_summary_jobs
 from apps.analysis.entity_summary_pipeline import MeetingEntitySummaryRunResult
 from apps.analysis.models import (
     EntityCategory,
@@ -151,9 +152,13 @@ def test_queue_creates_job_with_categories(client, monkeypatch) -> None:
 
     detail = client.get(reverse("meetings:detail", args=[meeting.id]))
     body = detail.content.decode()
-    assert 'data-testid="entity-summary-process-btn"' in body
-    assert "Process summaries" in body
+    assert 'data-testid="entity-summary-process-btn"' not in body
+    assert "Process summaries" not in body
     assert 'data-testid="entity-summary-job-categories"' in body
+    assert 'data-job-poll="1"' in body
+    assert "job-run" in body
+    assert "is-queued" in body
+    assert "Status updates automatically." in body
     assert "MET" in body
     assert "SYS" in body
 
@@ -250,23 +255,17 @@ def test_process_success_flash_and_rows(client, monkeypatch) -> None:
         "apps.analysis.entity_summary_job_runner.run_meeting_entity_summaries",
         side_effect=_run,
     ):
-        response = client.post(
-            reverse("analysis:process_entity_summary_job", args=[meeting.id]),
-            follow=True,
-        )
+        result = process_queued_entity_summary_jobs(limit=1, meeting=meeting)
 
-    assert response.status_code == 200
+    assert result.claimed == 1
+    assert result.succeeded == 1
     assert captured.get("categories") == (EntityCategory.METRIC,)
     assert EntitySummary.objects.filter(meeting=meeting).count() == 1
     job = EntitySummaryRunJob.objects.get(meeting=meeting)
     assert job.status == EntitySummaryRunJob.Status.SUCCEEDED
 
-    seed = response.context["inbox_flash_seed"]
-    with_detail = [row for row in seed if isinstance(row.get("detail"), dict)]
-    assert with_detail
-    assert with_detail[0]["detail"]["kind"] == "entity_summary"
-    assert "completed" in with_detail[0]["text"].lower()
-
+    response = client.get(reverse("meetings:detail", args=[meeting.id]))
+    assert response.status_code == 200
     body = response.content.decode()
     assert 'data-testid="entity-summary-report-btn"' in body
     assert "entity-summary-report" in body
@@ -287,10 +286,15 @@ def test_process_permission_denied(client) -> None:
         metadata={"categories": list(DEFAULT_ENTITY_SUMMARY_CATEGORIES)},
     )
     client.force_login(fixture.users["viewer"])
-    response = client.post(
-        reverse("analysis:process_entity_summary_job", args=[meeting.id]),
+    from django.urls import NoReverseMatch
+
+    with pytest.raises(NoReverseMatch):
+        reverse("analysis:process_entity_summary_job", args=[meeting.id])
+    start = client.post(
+        reverse("analysis:start_entity_summary_job", args=[meeting.id]),
+        {"category": [EntityCategory.METRIC]},
     )
-    assert response.status_code == 403
+    assert start.status_code == 403
 
 
 @pytest.mark.django_db
@@ -612,3 +616,28 @@ def test_detail_hides_entity_panel_summaries_when_absent(client) -> None:
     assert 'data-testid="entity-panel-summary"' not in body
     assert 'data-testid="entity-panel-summaries"' not in body
     assert 'class="entity-item"' in body
+
+
+@pytest.mark.django_db
+def test_detail_entity_summary_report_includes_duration(client) -> None:
+    from apps.analysis.models import EntitySummaryRunJob
+
+    _user, meeting, entity = _setup(client)
+    EntitySummary.objects.create(
+        meeting=meeting,
+        entity=entity,
+        summary_text="Latency is high.",
+        relation_type="problem",
+    )
+    job = EntitySummaryRunJob.objects.create(
+        meeting=meeting,
+        status=EntitySummaryRunJob.Status.SUCCEEDED,
+        metadata={"duration_sec": 45.2},
+    )
+    response = client.get(reverse("meetings:detail", args=[meeting.id]))
+    assert response.status_code == 200
+    report = response.context["entity_summary_report"]
+    assert report is not None
+    assert report.get("duration_sec") == 45.2
+    assert report.get("duration_label") == "45.2s"
+

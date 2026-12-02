@@ -12,7 +12,6 @@ from apps.analysis.models import (
     EntityMention,
     EntityMentionEvent,
     EntitySummary,
-    ContradictionCandidate,
     MeetingAnalysisState,
     MeetingSummary,
 )
@@ -86,6 +85,9 @@ def test_meeting_pages_render(client) -> None:
     assert "main-fixed" in list_html
     assert "meetings-list-layout" in list_html
     assert "meetings-list-body" in list_html
+    assert "Context Status" in list_html
+    assert 'data-testid="meeting-context-list-status"' in list_html
+    assert 'data-meeting-context-status="missing"' in list_html
 
     detail_response = client.get(reverse("meetings:detail", args=[mention.meeting.id]))
     assert detail_response.status_code == 200
@@ -622,17 +624,19 @@ def test_entity_meetings_panel_links_to_first_occurrence(client) -> None:
     assert "Марка / Бренд" in content
     assert "Kickoff" in content
     assert "Follow-up" in content
-    assert "No Mentions Yet" in content
+    assert "No Mentions Yet" not in content
     assert f"/meetings/{meeting_a.id}/?mention={first_a.id}#turn-{turn_first.id}" in content
     assert f"/meetings/{meeting_b.id}/?mention={first_b.id}#turn-{turn_b.id}" in content
-    assert f'href="/meetings/{meeting_empty.id}/"' in content
-    assert content.count('class="eqp-quote eqp-meeting"') == 3
+    assert f'href="/meetings/{meeting_empty.id}/"' not in content
+    assert content.count('class="eqp-quote eqp-meeting"') == 2
+    assert ">2×<" in content
+    assert ">1×<" in content
+    assert ">—<" not in content
     assert f"#turn-{turn_late.id}" not in content
-    # Sorted by mention count descending: Kickoff (2×), Follow-up (1×), empty (—).
+    # Sorted by mention count descending: Kickoff (2×), Follow-up (1×).
     kickoff_pos = content.index("Kickoff")
     follow_up_pos = content.index("Follow-up")
-    empty_pos = content.index("No Mentions Yet")
-    assert kickoff_pos < follow_up_pos < empty_pos
+    assert kickoff_pos < follow_up_pos
 
 
 @pytest.mark.django_db
@@ -1007,6 +1011,65 @@ def test_entity_dictionary_mention_counts_exclude_rejected(client) -> None:
 
 
 @pytest.mark.django_db
+def test_entity_meetings_count_matches_dictionary_for_same_turn_repeats(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="same-turn@example.com", password="password"
+    )
+    client.force_login(user)
+    project = Project.objects.create(name="Same Turn Project")
+    ProjectMembership.objects.create(
+        project=project, user=user, is_project_manager=True, display_name=user.email
+    )
+    entity = EntityDictionary.objects.create(
+        project=project,
+        canonical_name="MLflow",
+        category=EntityCategory.SYSTEM,
+    )
+    meeting = Meeting.objects.create(
+        project=project, title="GenBI_1", sample_id="genbi_1_m"
+    )
+    turn = SpeakerTurn.objects.create(
+        meeting=meeting,
+        source_turn_id="turn_same_turn_0001",
+        start_s=10.0,
+        end_s=20.0,
+        text="MLflow and another MLflow in one turn",
+    )
+    EntityMention.objects.create(
+        meeting=meeting,
+        speaker_turn=turn,
+        entity=entity,
+        mention_text="MLflow",
+        normalized_text="MLflow",
+        category=EntityCategory.SYSTEM,
+        start_s=10.0,
+    )
+    EntityMention.objects.create(
+        meeting=meeting,
+        speaker_turn=turn,
+        entity=entity,
+        mention_text="MLflow",
+        normalized_text="MLflow",
+        category=EntityCategory.SYSTEM,
+        start_s=15.0,
+    )
+
+    dict_resp = client.get(
+        reverse("analysis:entity_dictionary"),
+        {"q": "MLflow"},
+    )
+    assert dict_resp.status_code == 200
+    dict_body = dict_resp.content.decode()
+    assert ">2×<" in dict_body
+
+    popup_resp = client.get(reverse("analysis:entity_meetings", args=[entity.id]))
+    assert popup_resp.status_code == 200
+    popup_body = popup_resp.content.decode()
+    assert "GenBI_1" in popup_body
+    assert ">2×<" in popup_body
+
+
+@pytest.mark.django_db
 def test_cleanup_orphan_entities_deletes_zero_active_only(client) -> None:
     user = get_user_model().objects.create_user(
         email="orphan-pm@example.com", password="password"
@@ -1177,12 +1240,15 @@ def test_review_queue_max_confidence_defaults_and_filters(client) -> None:
     assert 'step="0.05"' in default_content
     assert 'min="0"' in default_content
     assert 'max="1"' in default_content
+    assert "All mentions across all projects" in default_content
+    assert 'href="/analysis/review/?scope=all"' not in default_content
     assert "low confidence mention" in default_content
     assert "high confidence mention" in default_content
 
     filtered_response = client.get(url, {"scope": "all", "max_confidence": "0.90"})
     assert filtered_response.status_code == 200
     filtered_content = filtered_response.content.decode()
+    assert "Mentions matching the selected filters" in filtered_content
     assert "low confidence mention" in filtered_content
     assert "high confidence mention" not in filtered_content
 
@@ -1236,6 +1302,12 @@ def test_review_queue_filters_compose(client) -> None:
     assert 'aria-label="Clear project filter"' in content
     assert 'aria-label="Clear meeting filter"' in content
     assert 'aria-label="Clear category filter"' in content
+    assert "Filtering mentions for meeting:" in content
+    assert 'href="/analysis/review/?scope=all"' in content
+    assert content.count("<button") == content.count("</button>")
+    assert content.count("<div") == content.count("</div>")
+    assert content.count('data-filter-select-clear') == 5
+    assert '<label for="max-confidence">Max confidence</label>' in content
     assert "draft document mention" in content
     assert "approved system mention" not in content
     assert ">Clear<" in content
@@ -1265,6 +1337,72 @@ def test_review_queue_project_filter(client) -> None:
     meeting_ids = {str(m.id) for m in response.context["meetings"]}
     assert str(mention_a.meeting_id) in meeting_ids
     assert str(mention_b.meeting_id) not in meeting_ids
+
+
+@pytest.mark.django_db
+def test_review_queue_normalizes_invalid_filters_and_keeps_selected_meeting_title(client) -> None:
+    user = get_user_model().objects.create_user(email="test@example.com", password="password")
+    client.force_login(user)
+    mention = _mention()
+    mention.meeting.title = "Architecture sync"
+    mention.meeting.save(update_fields=["title"])
+
+    empty_response = client.get(
+        reverse("analysis:review_queue"),
+        {
+            "scope": "all",
+            "meeting": str(mention.meeting_id),
+            "status": EntityMention.AdjudicationStatus.APPROVED,
+        },
+    )
+    assert empty_response.status_code == 200
+    assert empty_response.context["selected_meeting"] == mention.meeting
+    assert "Filtering mentions for meeting: Architecture sync" in empty_response.content.decode()
+
+    invalid_response = client.get(
+        reverse("analysis:review_queue"),
+        {
+            "scope": "invalid",
+            "project": "not-a-uuid",
+            "meeting": "not-a-uuid",
+            "status": "invalid",
+            "category": "invalid",
+        },
+    )
+    assert invalid_response.status_code == 200
+    assert invalid_response.context["scope"] == "review"
+    assert invalid_response.context["project_id"] == ""
+    assert invalid_response.context["meeting_id"] == ""
+    assert invalid_response.context["status"] == ""
+    assert invalid_response.context["category"] == ""
+
+
+@pytest.mark.django_db
+def test_review_queue_htmx_action_removes_row_only_from_review_scope(client) -> None:
+    user = get_user_model().objects.create_user(email="test@example.com", password="password")
+    client.force_login(user)
+    review_mention = _mention()
+
+    queue_html = client.get(reverse("analysis:review_queue")).content.decode()
+    assert 'name="scope" value="review"' in queue_html
+
+    removed = client.post(
+        reverse("analysis:mention_action", args=[review_mention.id, "approve"]),
+        {"scope": "review"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert removed.status_code == 200
+    assert removed.content == b""
+
+    all_scope_mention = _mention()
+    updated = client.post(
+        reverse("analysis:mention_action", args=[all_scope_mention.id, "approve"]),
+        {"scope": "all"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert updated.status_code == 200
+    assert f'id="mention-{all_scope_mention.id}"' in updated.content.decode()
+    assert "Approved" in updated.content.decode()
 
 
 @pytest.mark.django_db
@@ -1477,7 +1615,7 @@ def test_mark_all_reviewed_sets_meeting_done(client) -> None:
 
 
 @pytest.mark.django_db
-def test_manual_analytics_generates_summaries_and_contradictions(client) -> None:
+def test_manual_analytics_queues_summaries_and_rejects_legacy_contradictions(client) -> None:
     user = get_user_model().objects.create_user(email="analytics-flow@example.com", password="password")
     client.force_login(user)
     first = _mention(needs_review=False)
@@ -1516,10 +1654,6 @@ def test_manual_analytics_generates_summaries_and_contradictions(client) -> None
         meeting=meeting,
         status=EntitySummaryRunJob.Status.QUEUED,
     ).exists()
-    # Contradictions bootstrap stub summaries when none exist yet.
-    assert EntitySummary.objects.filter(meeting=meeting).count() == 2
-    assert ContradictionCandidate.objects.filter(left_summary__meeting=meeting).count() == 1
-    assert MeetingSummary.objects.filter(meeting=meeting).exists()
 
 
 @pytest.mark.django_db
@@ -1562,6 +1696,227 @@ def test_inline_editor_can_link_entity_and_set_status(client) -> None:
     assert mention.normalized_text == "Закупочный отчет"
     assert mention.adjudication_status == EntityMention.AdjudicationStatus.APPROVED
     assert mention.needs_human_review is False
+
+
+@pytest.mark.django_db
+def test_inline_editor_relink_copies_selected_entity_category(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="relink-cat@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    system_entity = EntityDictionary.objects.create(
+        project=mention.meeting.project,
+        canonical_name="CRM",
+        category=EntityCategory.SYSTEM,
+    )
+
+    # Real Save form always posts Category; a newly chosen entity wins.
+    response = client.post(
+        reverse("analysis:mention_action", args=[mention.id, "change"]),
+        {
+            "normalized_text": mention.normalized_text,
+            "category": EntityCategory.DOCUMENT,
+            "entity_id": str(system_entity.id),
+            "adjudication_status": EntityMention.AdjudicationStatus.APPROVED,
+        },
+    )
+
+    mention.refresh_from_db()
+    assert response.status_code == 302
+    assert mention.entity_id == system_entity.id
+    assert mention.category == EntityCategory.SYSTEM
+    assert mention.adjudication_status == EntityMention.AdjudicationStatus.APPROVED
+    assert mention.needs_human_review is False
+
+
+@pytest.mark.django_db
+def test_inline_editor_relink_without_category_field_still_syncs(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="relink-nocat@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    system_entity = EntityDictionary.objects.create(
+        project=mention.meeting.project,
+        canonical_name="Access control",
+        category=EntityCategory.SYSTEM,
+    )
+
+    response = client.post(
+        reverse("analysis:mention_action", args=[mention.id, "change"]),
+        {
+            "normalized_text": mention.normalized_text,
+            "entity_id": str(system_entity.id),
+            "adjudication_status": EntityMention.AdjudicationStatus.CHANGED,
+        },
+    )
+
+    mention.refresh_from_db()
+    assert response.status_code == 302
+    assert mention.entity_id == system_entity.id
+    assert mention.category == EntityCategory.SYSTEM
+    assert mention.adjudication_status == EntityMention.AdjudicationStatus.CHANGED
+
+
+@pytest.mark.django_db
+def test_inline_editor_category_change_relinks_dictionary_entry(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="recat@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    original_entity_id = mention.entity_id
+    original_name = mention.entity.canonical_name
+
+    response = client.post(
+        reverse("analysis:mention_action", args=[mention.id, "change"]),
+        {
+            "normalized_text": mention.normalized_text,
+            "category": EntityCategory.SYSTEM,
+            "entity_id": str(mention.entity_id),
+            "adjudication_status": EntityMention.AdjudicationStatus.CHANGED,
+        },
+    )
+
+    mention.refresh_from_db()
+    assert response.status_code == 302
+    assert mention.category == EntityCategory.SYSTEM
+    assert mention.entity_id != original_entity_id
+    assert mention.entity.canonical_name == original_name
+    assert mention.entity.category == EntityCategory.SYSTEM
+    assert mention.entity.project_id == mention.meeting.project_id
+    assert mention.entity.source == "manual"
+
+
+@pytest.mark.django_db
+def test_inline_editor_category_change_reuses_existing_dictionary_entry(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="recat-reuse@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    existing = EntityDictionary.objects.create(
+        project=mention.meeting.project,
+        canonical_name=mention.entity.canonical_name,
+        category=EntityCategory.SYSTEM,
+        source="manual",
+        canonicalization_method="manual",
+    )
+
+    response = client.post(
+        reverse("analysis:mention_action", args=[mention.id, "change"]),
+        {
+            "normalized_text": mention.normalized_text,
+            "category": EntityCategory.SYSTEM,
+            "entity_id": str(mention.entity_id),
+            "adjudication_status": EntityMention.AdjudicationStatus.CHANGED,
+        },
+    )
+
+    mention.refresh_from_db()
+    assert response.status_code == 302
+    assert mention.entity_id == existing.id
+    assert mention.category == EntityCategory.SYSTEM
+    assert (
+        EntityDictionary.objects.filter(
+            project=mention.meeting.project,
+            canonical_name=existing.canonical_name,
+            category=EntityCategory.SYSTEM,
+        ).count()
+        == 1
+    )
+
+
+@pytest.mark.django_db
+def test_inline_editor_unlink_keeps_category(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="unlink@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    original_category = mention.category
+
+    response = client.post(
+        reverse("analysis:mention_action", args=[mention.id, "change"]),
+        {
+            "normalized_text": mention.normalized_text,
+            "category": original_category,
+            "entity_id": "",
+            "adjudication_status": EntityMention.AdjudicationStatus.CHANGED,
+        },
+    )
+
+    mention.refresh_from_db()
+    assert response.status_code == 302
+    assert mention.entity is None
+    assert mention.category == original_category
+
+
+@pytest.mark.django_db
+def test_inline_editor_invalid_entity_id_rejects_entire_change(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="bad-entity@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    original_entity_id = mention.entity_id
+    original_text = mention.normalized_text
+    original_status = mention.adjudication_status
+
+    response = client.post(
+        reverse("analysis:mention_action", args=[mention.id, "change"]),
+        {
+            "normalized_text": "should not apply",
+            "category": EntityCategory.SYSTEM,
+            "entity_id": "00000000-0000-0000-0000-000000000000",
+            "adjudication_status": EntityMention.AdjudicationStatus.APPROVED,
+        },
+    )
+
+    mention.refresh_from_db()
+    assert response.status_code == 400
+    assert mention.entity_id == original_entity_id
+    assert mention.normalized_text == original_text
+    assert mention.category == EntityCategory.DOCUMENT
+    assert mention.adjudication_status == original_status
+    assert mention.needs_human_review is True
+
+
+@pytest.mark.django_db
+def test_inline_editor_save_form_has_category_and_unused_entities(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="editor-form@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    unused = EntityDictionary.objects.create(
+        project=mention.meeting.project,
+        canonical_name="Unused CRM",
+        category=EntityCategory.SYSTEM,
+    )
+    global_entity = EntityDictionary.objects.create(
+        project=None,
+        canonical_name="Global role",
+        category=EntityCategory.ROLE,
+    )
+
+    editor_response = client.get(
+        reverse("analysis:inline_editor", args=[mention.meeting.id])
+    )
+    assert editor_response.status_code == 200
+    html = editor_response.content.decode()
+    form_start = html.index('id="mep-change-form"')
+    form_end = html.index("</form>", form_start)
+    change_form = html[form_start:form_end]
+    assert 'name="category"' in change_form
+    assert 'name="entity_id"' in change_form
+
+    entity_ids = {str(entity.id) for entity in editor_response.context["entities"]}
+    assert str(unused.id) in entity_ids
+    assert str(global_entity.id) in entity_ids
+    assert str(unused.id) in change_form
+    assert str(global_entity.id) in change_form
 
 
 @pytest.mark.django_db
@@ -2023,6 +2378,105 @@ def test_meeting_export_jsonl_and_csv(client) -> None:
 
 
 @pytest.mark.django_db
+def test_meeting_export_transcript_jsonl(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="export-transcript@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention(needs_review=False)
+    meeting_speaker = MeetingSpeaker.objects.create(
+        meeting=mention.meeting,
+        local_label="Speaker_1",
+    )
+    mention.speaker_turn.meeting_speaker = meeting_speaker
+    mention.speaker_turn.save(update_fields=["meeting_speaker"])
+
+    detail = client.get(reverse("meetings:detail", args=[mention.meeting.id]))
+    assert detail.status_code == 200
+    detail_html = detail.content.decode()
+    assert "kind=transcript" in detail_html
+    assert "scope=approved" in detail_html
+    assert "Export entities" in detail_html
+    assert "ep-export-entities" in detail_html
+    assert "meet-export-menu" in detail_html
+    assert detail_html.index("data-transcript-search") < detail_html.index("meet-export-menu")
+    assert "transcript-export-btn" in detail_html
+    assert "Export transcript JSONL" in detail_html
+    assert "Export transcript TXT" in detail_html
+    assert "format=txt" in detail_html
+    assert "Export JSONL" not in detail_html
+    assert "Export TXT" not in detail_html
+
+    list_response = client.get(reverse("meetings:list"))
+    assert list_response.status_code == 200
+    list_html = list_response.content.decode()
+    assert "scope=approved" in list_html
+    assert "kind=transcript" in list_html
+    assert "Export approved entities" in list_html
+    assert "Export transcript JSONL" in list_html
+    assert "Export transcript TXT" in list_html
+
+    response = client.get(
+        reverse("meetings:export", args=[mention.meeting.id]),
+        {"format": "jsonl", "kind": "transcript"},
+    )
+    assert response.status_code == 200
+    assert response["Content-Disposition"].endswith('-transcript.jsonl"')
+    body = response.content.decode()
+    assert '"text": "Нужно обновить отчет по закупкам"' in body
+    assert '"speaker": "Speaker_1"' in body
+    assert body.strip() != ""
+
+    txt_response = client.get(
+        reverse("meetings:export", args=[mention.meeting.id]),
+        {"format": "txt", "kind": "transcript"},
+    )
+    assert txt_response.status_code == 200
+    assert txt_response["Content-Type"].startswith("text/plain")
+    assert txt_response["Content-Disposition"].endswith('-transcript.txt"')
+    txt_body = txt_response.content.decode()
+    assert "Speaker_1:" in txt_body
+    assert "[00:00:00] Нужно обновить отчет по закупкам" in txt_body
+
+
+def test_render_transcript_txt_groups_turns_by_speaker() -> None:
+    from apps.meetings.transcript_export import render_transcript_export
+
+    text = render_transcript_export(
+        [
+            {"speaker": "A", "start_time": 0, "text": "hello"},
+            {"speaker": "A", "start_time": 5.4, "text": "again"},
+            {"speaker": "B", "start_time": 3661, "text": "later"},
+        ],
+        "txt",
+    )
+    assert text == (
+        "A:\n"
+        "[00:00:00] hello\n"
+        "[00:00:05] again\n"
+        "\n"
+        "B:\n"
+        "[01:01:01] later\n"
+    )
+
+
+@pytest.mark.django_db
+def test_meeting_export_approved_empty_redirects(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="export-empty@example.com", password="password"
+    )
+    client.force_login(user)
+    meeting = _meeting()
+
+    response = client.get(
+        reverse("meetings:export", args=[meeting.id]),
+        {"format": "jsonl", "scope": "approved"},
+    )
+    assert response.status_code == 302
+    assert response.url == reverse("meetings:detail", args=[meeting.id])
+
+
+@pytest.mark.django_db
 def test_bulk_export_only_selected_meetings(client) -> None:
     user = get_user_model().objects.create_user(email="bulk@example.com", password="password")
     client.force_login(user)
@@ -2177,3 +2631,335 @@ def test_bulk_review_creates_audit_events(client) -> None:
     assert EntityMentionEvent.objects.filter(
         event_type=EntityMentionEvent.EventType.BULK_REVIEWED
     ).count() == 2
+
+
+def _second_mention_same_entity(
+    first: EntityMention,
+    *,
+    linked: bool = True,
+    rejected: bool = False,
+    mention_text: str | None = None,
+    turn_suffix: str = "0001",
+) -> EntityMention:
+    turn = SpeakerTurn.objects.create(
+        meeting=first.meeting,
+        source_turn_id=f"turn_web_test_meeting_{turn_suffix}",
+        start_s=10.0,
+        end_s=15.0,
+        text="Повторно смотрим отчет по закупкам",
+    )
+    text = mention_text or first.mention_text
+    return EntityMention.objects.create(
+        meeting=first.meeting,
+        speaker_turn=turn,
+        entity=first.entity if linked else None,
+        mention_text=text,
+        normalized_text=first.normalized_text if not linked else first.normalized_text,
+        category=first.category,
+        pipeline_version="test-v1",
+        confidence=0.6,
+        needs_human_review=True,
+        adjudication_status=(
+            EntityMention.AdjudicationStatus.REJECTED
+            if rejected
+            else EntityMention.AdjudicationStatus.DRAFT
+        ),
+        context_evidence="Повторно смотрим",
+    )
+
+
+@pytest.mark.django_db
+def test_detail_shows_bulk_category_controls_for_editor(client) -> None:
+    user = get_user_model().objects.create_user(
+        email="bulk-ui@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    _second_mention_same_entity(mention)
+
+    response = client.get(reverse("meetings:detail", args=[mention.meeting.id]))
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "data-entity-bulk-category" in html
+    assert "data-bulk-category-modal" in html
+    assert "Change category for all occurrences" in html
+    assert "Apply to all" in html
+    assert reverse(
+        "analysis:bulk_recategorize_entity", args=[mention.meeting.id]
+    ) in html
+
+
+@pytest.mark.django_db
+def test_detail_hides_bulk_category_controls_for_readonly(client) -> None:
+    from apps.projects.models import ProjectMemberRole
+
+    mention = _mention()
+    viewer = get_user_model().objects.create_user(
+        email="bulk-viewer@example.com", password="password"
+    )
+    role = ProjectMemberRole.objects.get(
+        project=mention.meeting.project, code="viewer_full"
+    )
+    ProjectMembership.objects.create(
+        project=mention.meeting.project, user=viewer, role=role
+    )
+    client.force_login(viewer)
+
+    response = client.get(reverse("meetings:detail", args=[mention.meeting.id]))
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "data-entity-bulk-category" not in html
+    assert "data-bulk-category-modal" not in html
+
+
+@pytest.mark.django_db
+def test_bulk_recategorize_updates_all_active_occurrences(client) -> None:
+    from apps.meetings.views import _mention_entity_key
+
+    user = get_user_model().objects.create_user(
+        email="bulk-ok@example.com", password="password"
+    )
+    client.force_login(user)
+    linked = _mention()
+    unlinked = _second_mention_same_entity(linked, linked=False, turn_suffix="u1")
+    neighbor = EntityMention.objects.create(
+        meeting=linked.meeting,
+        speaker_turn=SpeakerTurn.objects.create(
+            meeting=linked.meeting,
+            source_turn_id="turn_neighbor",
+            start_s=20.0,
+            end_s=25.0,
+            text="CRM система",
+        ),
+        entity=EntityDictionary.objects.create(
+            project=linked.meeting.project,
+            canonical_name="CRM",
+            category=EntityCategory.SYSTEM,
+        ),
+        mention_text="CRM",
+        normalized_text="CRM",
+        category=EntityCategory.SYSTEM,
+        pipeline_version="test-v1",
+        confidence=0.9,
+        needs_human_review=True,
+    )
+    rejected = _second_mention_same_entity(
+        linked, rejected=True, turn_suffix="r1"
+    )
+    entity_key = _mention_entity_key(linked)
+    original_entity_id = linked.entity_id
+    original_name = linked.entity.canonical_name
+
+    response = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[linked.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": EntityCategory.SYSTEM,
+            "expected_count": "2",
+        },
+    )
+
+    assert response.status_code == 302
+    linked.refresh_from_db()
+    unlinked.refresh_from_db()
+    neighbor.refresh_from_db()
+    rejected.refresh_from_db()
+
+    assert linked.category == EntityCategory.SYSTEM
+    assert unlinked.category == EntityCategory.SYSTEM
+    assert linked.entity_id != original_entity_id
+    assert linked.entity.canonical_name == original_name
+    assert linked.entity.category == EntityCategory.SYSTEM
+    assert linked.entity.project_id == linked.meeting.project_id
+    assert linked.entity.source == "manual"
+    assert unlinked.entity_id == linked.entity_id
+    assert linked.adjudication_status == EntityMention.AdjudicationStatus.CHANGED
+    assert unlinked.adjudication_status == EntityMention.AdjudicationStatus.CHANGED
+    assert linked.needs_human_review is False
+    assert unlinked.needs_human_review is False
+
+    assert neighbor.category == EntityCategory.SYSTEM
+    assert neighbor.mention_text == "CRM"
+    assert neighbor.needs_human_review is True
+    assert rejected.category == EntityCategory.DOCUMENT
+    assert rejected.adjudication_status == EntityMention.AdjudicationStatus.REJECTED
+
+    events = EntityMentionEvent.objects.filter(
+        mention_id__in=[linked.id, unlinked.id],
+        event_type=EntityMentionEvent.EventType.CHANGED,
+    )
+    assert events.count() == 2
+    for event in events:
+        assert event.metadata.get("bulk_action") == "recategorize"
+        assert event.metadata.get("new_category") == EntityCategory.SYSTEM
+
+
+@pytest.mark.django_db
+def test_bulk_recategorize_reuses_existing_dictionary_entry(client) -> None:
+    from apps.meetings.views import _mention_entity_key
+
+    user = get_user_model().objects.create_user(
+        email="bulk-reuse@example.com", password="password"
+    )
+    client.force_login(user)
+    first = _mention()
+    second = _second_mention_same_entity(first, turn_suffix="reuse")
+    existing = EntityDictionary.objects.create(
+        project=first.meeting.project,
+        canonical_name=first.entity.canonical_name,
+        category=EntityCategory.SYSTEM,
+        source="manual",
+        canonicalization_method="manual",
+    )
+    entity_key = _mention_entity_key(first)
+
+    response = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[first.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": EntityCategory.SYSTEM,
+            "expected_count": "2",
+        },
+    )
+
+    assert response.status_code == 302
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.entity_id == existing.id
+    assert second.entity_id == existing.id
+    assert (
+        EntityDictionary.objects.filter(
+            project=first.meeting.project,
+            canonical_name=existing.canonical_name,
+            category=EntityCategory.SYSTEM,
+        ).count()
+        == 1
+    )
+
+
+@pytest.mark.django_db
+def test_bulk_recategorize_rejects_unknown_key_and_invalid_category(client) -> None:
+    from apps.meetings.views import _mention_entity_key
+
+    user = get_user_model().objects.create_user(
+        email="bulk-err@example.com", password="password"
+    )
+    client.force_login(user)
+    mention = _mention()
+    entity_key = _mention_entity_key(mention)
+    original_category = mention.category
+    original_entity_id = mention.entity_id
+
+    unknown = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[mention.meeting.id]),
+        {
+            "entity_key": "metric:does-not-exist",
+            "category": EntityCategory.SYSTEM,
+            "expected_count": "1",
+        },
+    )
+    bad_category = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[mention.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": "not-a-category",
+            "expected_count": "1",
+        },
+    )
+    stale = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[mention.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": EntityCategory.SYSTEM,
+            "expected_count": "99",
+        },
+    )
+
+    mention.refresh_from_db()
+    assert unknown.status_code == 302
+    assert bad_category.status_code == 400
+    assert stale.status_code == 302
+    assert mention.category == original_category
+    assert mention.entity_id == original_entity_id
+    assert mention.needs_human_review is True
+    assert not EntityMentionEvent.objects.filter(mention=mention).exists()
+
+
+@pytest.mark.django_db
+def test_bulk_recategorize_forbidden_without_review_rights(client) -> None:
+    from apps.meetings.views import _mention_entity_key
+    from apps.projects.models import ProjectMemberRole
+
+    analyst = get_user_model().objects.create_user(
+        email="bulk-analyst@example.com", password="password"
+    )
+    project = Project.objects.create(name="Bulk Analyst Scope")
+    role = ProjectMemberRole.objects.get(project=project, code="analyst")
+    ProjectMembership.objects.create(project=project, user=analyst, role=role)
+    mention = _mention()
+    mention.meeting.project = project
+    mention.meeting.save(update_fields=["project"])
+    entity_key = _mention_entity_key(mention)
+
+    client.force_login(analyst)
+    response = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[mention.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": EntityCategory.SYSTEM,
+            "expected_count": "1",
+        },
+    )
+    assert response.status_code == 403
+    mention.refresh_from_db()
+    assert mention.category == EntityCategory.DOCUMENT
+
+
+@pytest.mark.django_db
+def test_bulk_recategorize_repeat_after_success_is_stale(client) -> None:
+    from apps.meetings.views import _mention_entity_key
+
+    user = get_user_model().objects.create_user(
+        email="bulk-repeat@example.com", password="password"
+    )
+    client.force_login(user)
+    first = _mention()
+    second = _second_mention_same_entity(first, turn_suffix="rep")
+    entity_key = _mention_entity_key(first)
+
+    first_resp = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[first.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": EntityCategory.SYSTEM,
+            "expected_count": "2",
+        },
+    )
+    assert first_resp.status_code == 302
+
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert _mention_entity_key(first).startswith(f"{EntityCategory.SYSTEM}:")
+
+    # Old key no longer matches; stale expected_count on new key also blocked.
+    old_key_retry = client.post(
+        reverse("analysis:bulk_recategorize_entity", args=[first.meeting.id]),
+        {
+            "entity_key": entity_key,
+            "category": EntityCategory.METRIC,
+            "expected_count": "2",
+        },
+    )
+    assert old_key_retry.status_code == 302
+    first.refresh_from_db()
+    second.refresh_from_db()
+    assert first.category == EntityCategory.SYSTEM
+    assert second.category == EntityCategory.SYSTEM
+    assert (
+        EntityMentionEvent.objects.filter(
+            mention_id__in=[first.id, second.id],
+            event_type=EntityMentionEvent.EventType.CHANGED,
+            metadata__bulk_action="recategorize",
+        ).count()
+        == 2
+    )

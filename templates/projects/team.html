@@ -1,33 +1,41 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Team — {{ project.name }}{% endblock %}
+{% block title %}{% trans "Team" %} — {{ project.name }}{% endblock %}
 
 {% block breadcrumbs %}
-  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">Meetings</a>
+  <a href="{% url 'meetings:list' %}" style="color:var(--muted)">{% trans "Meetings" %}</a>
   <span class="bc-sep">›</span>
   {% if from_meeting %}
     <a href="{% url 'meetings:detail' from_meeting.id %}" style="color:var(--muted)" title="{{ from_meeting.title }}">{{ from_meeting.title }}</a>
     <span class="bc-sep">›</span>
-    <span class="bc-cur" title="{{ project.name }} team">Team</span>
+    <span class="bc-cur" title="{% blocktrans with name=project.name %}{{ name }} team{% endblocktrans %}">{% trans "Team" %}</span>
   {% else %}
-    <span class="bc-cur" title="{{ project.name }} team">{{ project.name }} team</span>
+    <span class="bc-cur" title="{% blocktrans with name=project.name %}{{ name }} team{% endblocktrans %}">{% blocktrans with name=project.name %}{{ name }} team{% endblocktrans %}</span>
   {% endif %}
 {% endblock %}
 
 {% block content %}
 <div class="page-hdr">
   <div>
-    <h1 class="page-title">Project Team</h1>
-    <p class="page-sub">{{ project.name }} · {{ meetings_count }} accessible meetings</p>
+    <h1 class="page-title">{% trans "Project Team" %}</h1>
+    <p class="page-sub">{{ project.name }} · {{ meetings_count }} {% trans "accessible meetings" %}</p>
   </div>
-  {% if from_meeting %}
-    <div class="hdr-acts">
+  <div class="hdr-acts">
+    <a
+      href="{% url 'projects:analytics_index' %}?project={{ project.id }}{% if from_meeting %}&amp;from_meeting={{ from_meeting.id }}{% endif %}"
+      class="btn btn-ghost"
+      data-testid="pa-link-from-team"
+    >
+      {% trans "Entity analytics" %}
+    </a>
+    {% if from_meeting %}
       <a href="{% url 'meetings:detail' from_meeting.id %}" class="btn btn-ghost">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-        Back to Meeting
+        {% trans "Back to Meeting" %}
       </a>
-    </div>
-  {% endif %}
+    {% endif %}
+  </div>
 </div>
 
 <div class="mtable-wrap team-layout">
@@ -35,11 +43,11 @@
   <table class="mtable">
     <thead>
       <tr>
-        <th>Member</th>
-        <th>Role</th>
-        <th>Type</th>
-        <th>Linked speaker</th>
-        <th>Meeting participation</th>
+        <th>{% trans "Member" %}</th>
+        <th>{% trans "Role" %}</th>
+        <th>{% trans "Type" %}</th>
+        <th>{% trans "Linked speaker" %}</th>
+        <th>{% trans "Meeting participation" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -51,15 +59,15 @@
           </td>
           <td>
             {% if membership.is_project_manager %}
-              <span class="ner ner-done"><span class="d"></span>Project manager</span>
+              <span class="ner ner-done"><span class="d"></span>{% trans "Project manager" %}</span>
             {% elif membership.role %}
               <span class="ner ner-pend"><span class="d"></span>{{ membership.role.name|default:membership.role.code }}</span>
             {% else %}
-              <span class="muted">No role</span>
+              <span class="muted">{% trans "No role" %}</span>
             {% endif %}
           </td>
-          <td>{% if membership.is_internal %}Internal{% else %}External{% endif %}</td>
-          <td>{{ membership.speaker.display_name|default:"Not linked" }}</td>
+          <td>{% if membership.is_internal %}{% trans "Internal" %}{% else %}{% trans "External" %}{% endif %}</td>
+          <td>{% if membership.speaker.display_name %}{{ membership.speaker.display_name }}{% else %}{% trans "Not linked" %}{% endif %}</td>
           <td
             class="team-meetings-cell{% if membership.meeting_count %} is-clickable{% endif %}"
             {% if membership.meeting_count %}
@@ -69,16 +77,16 @@
               hx-indicator="closest tr"
               role="button"
               tabindex="0"
-              aria-label="Show {{ membership.meeting_count }} meetings for {{ membership.display_name|default:membership.user.email }}"
+              aria-label="{% blocktrans with count=membership.meeting_count name=membership.display_name|default:membership.user.email %}Show {{ count }} meetings for {{ name }}{% endblocktrans %}"
             {% endif %}
           >
-            <span class="team-meetings-count">{{ membership.meeting_count }} meetings</span>
+            <span class="team-meetings-count">{{ membership.meeting_count }} {% trans "meetings" %}</span>
           </td>
         </tr>
       {% empty %}
         <tr>
           <td colspan="5" style="text-align:center;padding:var(--s8);color:var(--muted)">
-            No project members found.
+            {% trans "No project members found." %}
           </td>
         </tr>
       {% endfor %}

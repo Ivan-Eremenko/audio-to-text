@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from io import StringIO
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -22,7 +23,8 @@ from apps.meetings.models import Meeting, MeetingSpeaker
 from apps.projects.models import Project
 from src.contracts.entities import ChunkExtractionResult, EntityMentionCandidate
 from src.llm.providers.base import ChatMessage, CompletionResult
-from tests.fixture_paths import SAMPLE_PATH
+
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _call_command(name: str, *args: object, **options: object) -> None:

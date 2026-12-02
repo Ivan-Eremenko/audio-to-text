@@ -47,6 +47,20 @@ def claim_next_queued_job(*, meeting=None) -> NerRunJob | None:
     return NerRunJob.objects.select_related("meeting").get(pk=job.pk)
 
 
+def claim_queued_job(job: NerRunJob) -> NerRunJob | None:
+    """Atomically claim this queued job if it is still queued."""
+    with transaction.atomic():
+        locked = (
+            NerRunJob.objects.select_for_update()
+            .filter(pk=job.pk, status=NerRunJob.Status.QUEUED)
+            .first()
+        )
+        if locked is None:
+            return None
+        locked.mark_running()
+    return NerRunJob.objects.select_related("meeting").get(pk=locked.pk)
+
+
 def _metadata_from_executor(outcome: LiveNerExecutorResult) -> dict:
     meta = outcome.metadata
     payload: dict = {

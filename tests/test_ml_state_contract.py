@@ -30,7 +30,8 @@ from apps.analysis.services import (
 from apps.diarization.models import SpeakerTurn
 from apps.meetings.models import Meeting
 from apps.projects.models import Project
-from tests.fixture_paths import SAMPLE_PATH
+
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _call_command(name: str, *args: object, **options: object) -> None:
@@ -333,7 +334,7 @@ def test_recompute_moves_review_to_done_when_mentions_cleared() -> None:
 
 def test_sanitize_ner_error_message_redacts_paths_and_truncates() -> None:
     raw = (
-        "Failed reading /Users/example/secret/payload.json "
+        "Failed reading /home/user/secret/payload.json "
         "and C:\\data\\leak.jsonl\nwith nested details " + ("x" * 300)
     )
     safe = sanitize_ner_error_message(raw)
@@ -350,14 +351,14 @@ def test_mark_ner_failed_stores_sanitized_message_and_raw_metadata() -> None:
     meeting = _import_transcript()
     mark_ner_failed(
         meeting,
-        RuntimeError("boom at /Users/example/Projects/leak.json"),
+        RuntimeError("boom at /home/user/Projects/leak.json"),
     )
     meeting.analysis_state.refresh_from_db()
     assert meeting.analysis_state.ner_status == MeetingAnalysisState.NerStatus.ERROR
     assert meeting.analysis_state.error_code == "RuntimeError"
     assert "/Users/" not in meeting.analysis_state.error_message
     assert "[path]" in meeting.analysis_state.error_message
-    assert "/Users/example/Projects/leak.json" in (
+    assert "/home/user/Projects/leak.json" in (
         meeting.analysis_state.metadata.get("raw_error_message") or ""
     )
 
@@ -422,3 +423,24 @@ def test_cross_version_ner_import_supersedes_previous_active_run(tmp_path: Path)
     assert is_meeting_ready_for_review(meeting)
     assert is_meeting_ml_export_ready(meeting)
 
+
+def test_ml_state_contract_doc_covers_statuses_and_helpers() -> None:
+    doc = Path("docs/contracts/ml_state_contract.md").read_text(encoding="utf-8")
+    for value, _label in MeetingAnalysisState.NerStatus.choices:
+        assert f"`{value}`" in doc
+    for helper_name in (
+        "mark_ner_running",
+        "mark_ner_failed",
+        "recompute_meeting_ner_status",
+        "supersede_active_non_gold_mentions",
+        "sanitize_ner_error_message",
+        "NerRunHistory",
+        "prune_superseded_ner_history",
+    ):
+        assert helper_name in doc
+    runner_doc = Path("docs/contracts/ml_runner_interface.md").read_text(encoding="utf-8")
+    assert "start_ner_run" in runner_doc
+    assert "finish_ner_run" in runner_doc
+    assert "apps/analysis/ner_runner.py" in runner_doc
+    assert "run_local_ner_for_meeting" in runner_doc
+    assert "Celery" in runner_doc

@@ -5,10 +5,18 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q, Prefetch
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed, JsonResponse
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseNotAllowed,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 import json
 from uuid import UUID
 
@@ -23,20 +31,37 @@ from apps.analysis.models import (
 )
 from apps.analysis.ner_jobs import (
     create_queued_ner_job_for_meeting,
-    get_active_ner_job_for_meeting,
     set_queued_ner_job_model_id,
 )
-from apps.analysis.ner_job_runner import process_queued_ner_jobs
+from apps.analysis.ner_models import normalize_requested_model_id
 from apps.analysis.entity_summary_jobs import (
     create_queued_entity_summary_job_for_meeting,
     get_active_entity_summary_job_for_meeting,
     set_queued_job_model_id as set_queued_entity_summary_job_model_id,
 )
-from apps.analysis.entity_summary_job_runner import process_queued_entity_summary_jobs
+from apps.analysis.meeting_context_jobs import (
+    MeetingContextEnqueueDisabled,
+    create_queued_meeting_context_job_for_meeting,
+    enqueue_block_reason,
+    set_queued_job_model_id as set_queued_meeting_context_job_model_id,
+)
+from apps.analysis.meeting_context_models import (
+    load_meeting_context_model_catalog,
+    meeting_context_model_is_ready,
+)
+from apps.analysis.meeting_context_apply import (
+    current_meeting_summary,
+    delete_meeting_context,
+)
+from apps.analysis.meeting_context_ui import (
+    MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+    annotate_meeting_context_ui,
+    build_meeting_context_json_export,
+    meeting_context_jobs_prefetch,
+    meeting_context_panel_view,
+)
 from apps.analysis.entity_summary_export import normalize_entity_summary_categories
 from apps.analysis.entity_summary_report import (
-    ENTITY_SUMMARY_REPORT_SESSION_KEY,
-    ENTITY_SUMMARY_REPORT_TAG,
     build_entity_summary_json_export,
     ui_report_from_audit as entity_summary_ui_report_from_audit,
     with_live_entity_summary_items,
@@ -53,6 +78,8 @@ from apps.analysis.ner_ui import (
     ner_run_jobs_prefetch,
 )
 from apps.meetings.asr_ui import asr_run_jobs_prefetch
+from apps.core.i18n import category_chip
+from apps.core.job_status import maybe_hx_refresh
 from apps.analysis.services import (
     build_review_hygiene_stats,
     exclude_rejected_mentions,
@@ -88,6 +115,15 @@ _REVIEW_FILTER_KEYS = (
     "max_confidence",
 )
 _DEFAULT_MAX_CONFIDENCE = "1"
+
+
+def _parse_uuid_filter(raw) -> str:
+    if not raw:
+        return ""
+    try:
+        return str(UUID(str(raw)))
+    except (TypeError, ValueError, AttributeError):
+        return ""
 
 
 def _parse_max_confidence(raw) -> tuple[str, float]:
@@ -164,6 +200,21 @@ def _attach_pipeline_meeting_counts(meetings):
         meeting.turn_count = turn_rows.get(meeting.id, 0)
 
 
+def _annotate_pipeline_meeting(user, meeting) -> None:
+    meeting.can_review = can_review_meeting(user, meeting)
+    meeting.ml_review_ready = is_meeting_ready_for_review(meeting)
+    meeting.ml_export_ready = is_meeting_ml_export_ready(meeting)
+    annotate_meeting_ner_actions(user, meeting)
+    annotate_pipeline_next_step(user, meeting)
+
+
+def _pipeline_meeting_pollable(meeting) -> bool:
+    return bool(
+        getattr(meeting, "asr_job_pollable", False)
+        or getattr(meeting, "ner_job_pollable", False)
+    )
+
+
 @login_required
 def pipeline_status(request):
     meetings_qs = (
@@ -212,11 +263,7 @@ def pipeline_status(request):
     meetings = list(meetings_qs)
     _attach_pipeline_meeting_counts(meetings)
     for meeting in meetings:
-        meeting.can_review = can_review_meeting(request.user, meeting)
-        meeting.ml_review_ready = is_meeting_ready_for_review(meeting)
-        meeting.ml_export_ready = is_meeting_ml_export_ready(meeting)
-        annotate_meeting_ner_actions(request.user, meeting)
-        annotate_pipeline_next_step(request.user, meeting)
+        _annotate_pipeline_meeting(request.user, meeting)
 
     return render(
         request,
@@ -230,6 +277,28 @@ def pipeline_status(request):
             "projects": accessible_projects,
             "statuses": MeetingAnalysisState.NerStatus.choices,
         },
+    )
+
+
+@login_required
+def pipeline_meeting_status(request, meeting_id):
+    meeting = get_object_or_404(
+        get_accessible_meetings(request.user)
+        .select_related("project", "analysis_state")
+        .prefetch_related(ner_run_jobs_prefetch(), asr_run_jobs_prefetch()),
+        id=meeting_id,
+    )
+    _attach_pipeline_meeting_counts([meeting])
+    _annotate_pipeline_meeting(request.user, meeting)
+    response = render(
+        request,
+        "analysis/partials/pipeline_meeting_job_status.html",
+        {"meeting": meeting},
+    )
+    return maybe_hx_refresh(
+        request,
+        response,
+        pollable=_pipeline_meeting_pollable(meeting),
     )
 
 
@@ -252,11 +321,11 @@ def run_meeting_ner(request, meeting_id):
     form = NerPredictionRunForm(request.POST, request.FILES)
     if not form.is_valid():
         for field, errors in form.errors.items():
-            label = "form" if field == "__all__" else field
+            label = _("form") if field == "__all__" else field
             for error in errors:
                 messages.error(
                     request,
-                    f"NER run: {label}: {error}",
+                    _("NER run: {label}: {error}").format(label=label, error=error),
                     extra_tags=NER_CTRL_MESSAGE_TAG,
                 )
         return redirect(redirect_to)
@@ -278,7 +347,7 @@ def run_meeting_ner(request, meeting_id):
     except NerRunError as exc:
         messages.error(
             request,
-            f"NER run failed: {exc}",
+            _("NER run failed: {exc}").format(exc=exc),
             extra_tags=NER_CTRL_MESSAGE_TAG,
         )
         return redirect(redirect_to)
@@ -288,8 +357,11 @@ def run_meeting_ner(request, meeting_id):
     messages.success(
         request,
         (
-            f"NER import complete for {result.meeting.title}: "
-            f"{result.mentions_created} mentions created. Status: {status_label}."
+            _("NER import complete for {title}: {count} mentions created. Status: {status}.").format(
+                title=result.meeting.title,
+                count=result.mentions_created,
+                status=status_label,
+            ),
         ),
         extra_tags=NER_CTRL_MESSAGE_TAG,
     )
@@ -310,16 +382,25 @@ def start_live_meeting_ner(request, meeting_id):
 
     fallback = reverse("analysis:pipeline")
     redirect_to = _safe_redirect_target(request, fallback)
+    requested_model_id = normalize_requested_model_id(request.POST.get("model_id"))
+    if requested_model_id is None:
+        messages.error(
+            request,
+            _("Select a loaded model before starting live NER."),
+            extra_tags=NER_CTRL_MESSAGE_TAG,
+        )
+        return redirect(redirect_to)
+
     job, created = create_queued_ner_job_for_meeting(
         meeting,
         requested_by=request.user,
     )
     if created:
+        set_queued_ner_job_model_id(job, requested_model_id)
         messages.success(
             request,
-            (
-                f"Live NER job queued for {meeting.title}. "
-                "Click Process NER job to run it."
+            _("Live NER job queued for {title}. The background worker will run it.").format(
+                title=meeting.title
             ),
             extra_tags=NER_CTRL_MESSAGE_TAG,
         )
@@ -327,62 +408,29 @@ def start_live_meeting_ner(request, meeting_id):
         status_label = job.get_status_display().lower()
         messages.info(
             request,
-            f"Live NER is already {status_label} for this meeting.",
+            _("Live NER is already {status} for this meeting.").format(status=status_label),
             extra_tags=NER_CTRL_MESSAGE_TAG,
         )
     return redirect(redirect_to)
 
 
 @login_required
-def process_meeting_ner_job(request, meeting_id):
-    if request.method != "POST":
-        return HttpResponseNotAllowed(["POST"])
-
+def meeting_ner_status(request, meeting_id):
     meeting = get_object_or_404(
         get_accessible_meetings(request.user).select_related("project", "analysis_state"),
         id=meeting_id,
     )
-    if not can_run_ner_action(request.user, meeting):
-        raise PermissionDenied
-
-    fallback = reverse("analysis:pipeline")
-    redirect_to = _safe_redirect_target(request, fallback)
-
-    queued = get_active_ner_job_for_meeting(meeting)
-    if queued is not None and queued.status == queued.Status.QUEUED:
-        set_queued_ner_job_model_id(queued, request.POST.get("model_id"))
-
-    result = process_queued_ner_jobs(limit=1, meeting=meeting)
-    if result.claimed == 0:
-        messages.info(
-            request,
-            "No queued live NER job to process for this meeting.",
-            extra_tags=NER_CTRL_MESSAGE_TAG,
-        )
-        return redirect(redirect_to)
-
-    job = result.jobs[0]
-    if result.succeeded:
-        meeting.analysis_state.refresh_from_db()
-        status_label = meeting.analysis_state.get_ner_status_display()
-        messages.success(
-            request,
-            (
-                f"Live NER completed for {meeting.title}: "
-                f"{job.mentions_created} mentions created. Status: {status_label}."
-            ),
-            extra_tags=NER_CTRL_MESSAGE_TAG,
-        )
-    else:
-        messages.error(
-            request,
-            (
-                f"Live NER failed for {meeting.title}"
-                f"{': ' + job.error_message if job.error_message else '.'}"
-            ),
-            extra_tags=NER_CTRL_MESSAGE_TAG,
-        )
-    return redirect(redirect_to)
+    annotate_meeting_ner_actions(request.user, meeting)
+    response = render(
+        request,
+        "analysis/partials/ner_job_status.html",
+        {"meeting": meeting},
+    )
+    return maybe_hx_refresh(
+        request,
+        response,
+        pollable=bool(getattr(meeting, "ner_job_pollable", False)),
+    )
 
 
 @login_required
@@ -402,7 +450,7 @@ def start_entity_summary_job(request, meeting_id):
     if not categories:
         messages.error(
             request,
-            "Select at least one entity category to summarize.",
+            _("Select at least one entity category to summarize."),
         )
         return redirect(redirect_to)
 
@@ -412,24 +460,54 @@ def start_entity_summary_job(request, meeting_id):
         categories=categories,
     )
     if created:
+        set_queued_entity_summary_job_model_id(job, request.POST.get("model_id"))
         messages.success(
             request,
-            (
-                f"Entity summary job queued for {meeting.title}. "
-                "Click Process summaries to run it."
+            _("Entity summary job queued for {title}. The background worker will run it.").format(
+                title=meeting.title
             ),
         )
     else:
         status_label = job.get_status_display().lower()
         messages.info(
             request,
-            f"Entity summary is already {status_label} for this meeting.",
+            _("Entity summary is already {status} for this meeting.").format(status=status_label),
         )
     return redirect(redirect_to)
 
 
 @login_required
-def process_entity_summary_job(request, meeting_id):
+def meeting_entity_summary_status(request, meeting_id):
+    meeting = get_object_or_404(
+        get_accessible_meetings(request.user).select_related("project", "analysis_state"),
+        id=meeting_id,
+    )
+    active_entity_summary_job = get_active_entity_summary_job_for_meeting(meeting)
+    pollable = bool(
+        active_entity_summary_job is not None
+        and active_entity_summary_job.status
+        in {
+            active_entity_summary_job.Status.QUEUED,
+            active_entity_summary_job.Status.RUNNING,
+        }
+    )
+    response = render(
+        request,
+        "analysis/partials/entity_summary_job_status.html",
+        {
+            "meeting": meeting,
+            "active_entity_summary_job": active_entity_summary_job,
+            "entity_summary_job_pollable": pollable,
+            "entity_summary_job_categories": _entity_summary_job_category_chips(
+                active_entity_summary_job
+            ),
+        },
+    )
+    return maybe_hx_refresh(request, response, pollable=pollable)
+
+
+@login_required
+def start_meeting_context_job(request, meeting_id):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
@@ -440,60 +518,196 @@ def process_entity_summary_job(request, meeting_id):
     if not can_edit_meeting(request.user, meeting):
         raise PermissionDenied
 
-    redirect_to = reverse("meetings:detail", args=[meeting.id])
-
-    queued = get_active_entity_summary_job_for_meeting(meeting)
-    if queued is not None and queued.status == queued.Status.QUEUED:
-        set_queued_entity_summary_job_model_id(queued, request.POST.get("model_id"))
-
-    result = process_queued_entity_summary_jobs(limit=1, meeting=meeting)
-    if result.claimed == 0:
-        messages.info(request, "No queued entity summary job to process for this meeting.")
-        return redirect(redirect_to)
-
-    job = result.jobs[0]
-    if result.succeeded:
-        from apps.analysis.services import get_or_create_analysis_state
-
-        state = get_or_create_analysis_state(meeting)
-        report = entity_summary_ui_report_from_audit(
-            (state.metadata or {}).get("entity_summary")
-        )
-        report = with_live_entity_summary_items(meeting, report)
-        if isinstance(report, dict):
-            report = {
-                **report,
-                "delete_url": reverse(
-                    "analysis:delete_entity_summaries",
-                    args=[meeting.id],
-                ),
-            }
-            request.session[ENTITY_SUMMARY_REPORT_SESSION_KEY] = report
-            messages.success(
-                request,
-                (
-                    f"Entity summaries completed for {meeting.title}: "
-                    f"{job.summaries_created} created."
-                ),
-                extra_tags=ENTITY_SUMMARY_REPORT_TAG,
-            )
-        else:
-            messages.success(
-                request,
-                (
-                    f"Entity summaries completed for {meeting.title}: "
-                    f"{job.summaries_created} created."
-                ),
-            )
-    else:
+    redirect_to = (
+        reverse("meetings:detail", args=[meeting.id]) + "#meeting-context-ctrl"
+    )
+    if not SpeakerTurn.objects.filter(meeting=meeting).exists():
         messages.error(
             request,
-            (
-                f"Entity summaries failed for {meeting.title}"
-                f"{': ' + job.error_message if job.error_message else '.'}"
+            _("This meeting has no transcript to summarize."),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+        return redirect(redirect_to)
+
+    blocked = enqueue_block_reason(meeting)
+    if blocked:
+        messages.error(
+            request,
+            _("Meeting context is disabled for this project."),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+        return redirect(redirect_to)
+
+    requested_model_id = normalize_requested_model_id(request.POST.get("model_id"))
+    catalog = load_meeting_context_model_catalog()
+    if not meeting_context_model_is_ready(requested_model_id, catalog=catalog):
+        messages.error(
+            request,
+            _("Select a loaded model before generating meeting context."),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+        return redirect(redirect_to)
+
+    try:
+        job, created = create_queued_meeting_context_job_for_meeting(
+            meeting,
+            requested_by=request.user,
+            metadata={"reason": "web_start"},
+        )
+    except MeetingContextEnqueueDisabled:
+        messages.error(
+            request,
+            _("Meeting context is disabled for this project."),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+        return redirect(redirect_to)
+
+    if created:
+        set_queued_meeting_context_job_model_id(job, requested_model_id)
+        messages.success(
+            request,
+            _("Meeting context job queued for {title}. The background worker will run it.").format(
+                title=meeting.title
             ),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+    else:
+        status_label = job.get_status_display().lower()
+        messages.info(
+            request,
+            _("Meeting context is already {status} for this meeting.").format(
+                status=status_label
+            ),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
         )
     return redirect(redirect_to)
+
+
+@login_required
+def meeting_context_job_status(request, meeting_id):
+    meeting = get_object_or_404(
+        get_accessible_meetings(request.user)
+        .select_related("project", "analysis_state")
+        .prefetch_related(meeting_context_jobs_prefetch()),
+        id=meeting_id,
+    )
+    annotate_meeting_context_ui(
+        request.user,
+        meeting,
+        load_catalog=False,
+        include_summary=False,
+    )
+    ui = meeting.meeting_context_ui
+    response = render(
+        request,
+        "analysis/partials/meeting_context_job_status.html",
+        {
+            "meeting": meeting,
+            "meeting_context_ui": ui,
+            "status_chip_oob": True,
+        },
+    )
+    return maybe_hx_refresh(request, response, pollable=ui.pollable)
+
+
+@login_required
+def meeting_context_panel(request, meeting_id):
+    """Popup partial: stored MeetingSummary for this meeting."""
+    meeting = get_object_or_404(
+        get_accessible_meetings(request.user).select_related("project"),
+        id=meeting_id,
+    )
+    panel = meeting_context_panel_view(current_meeting_summary(meeting))
+    return render(
+        request,
+        "analysis/partials/meeting_context_panel.html",
+        {
+            "meeting": meeting,
+            "panel": panel,
+            "can_delete_meeting_context": bool(
+                panel is not None and can_edit_meeting(request.user, meeting)
+            ),
+        },
+    )
+
+
+@login_required
+def delete_meeting_context_view(request, meeting_id):
+    """POST: delete the stored MeetingSummary for this meeting."""
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    meeting = get_object_or_404(
+        get_accessible_meetings(request.user).select_related("project"),
+        id=meeting_id,
+    )
+    if not can_edit_meeting(request.user, meeting):
+        raise PermissionDenied
+
+    redirect_to = (
+        reverse("meetings:detail", args=[meeting.id]) + "#meeting-context-ctrl"
+    )
+    result = delete_meeting_context(meeting)
+    if result.deleted:
+        messages.success(
+            request,
+            _("Meeting context deleted."),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+    else:
+        messages.info(
+            request,
+            _("No meeting context to delete."),
+            extra_tags=MEETING_CONTEXT_CTRL_MESSAGE_TAG,
+        )
+    return redirect(redirect_to)
+
+
+@login_required
+def export_meeting_context_json(request, meeting_id):
+    """GET: download stored MeetingSummary as a JSON attachment."""
+    if request.method != "GET":
+        return HttpResponseNotAllowed(["GET"])
+
+    meeting = get_object_or_404(
+        get_accessible_meetings(request.user).select_related("project"),
+        id=meeting_id,
+    )
+    payload = build_meeting_context_json_export(
+        meeting, current_meeting_summary(meeting)
+    )
+    if payload is None:
+        raise Http404()
+    filename = f"{meeting.sample_id or meeting.id}-meeting-context.json"
+    response = HttpResponse(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+        content_type="application/json; charset=utf-8",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _entity_summary_job_category_chips(job) -> list[dict]:
+    if job is None:
+        return []
+    raw_job_cats = (job.metadata or {}).get("categories") or []
+    categories: list[dict] = []
+    if not isinstance(raw_job_cats, list):
+        return categories
+    for cat in raw_job_cats:
+        info = category_chip(str(cat))
+        try:
+            display = EntityCategory(str(cat)).label
+        except ValueError:
+            display = str(cat)
+        categories.append(
+            {
+                "category": str(cat),
+                "label": info["label"],
+                "display": display,
+            }
+        )
+    return categories
 
 
 def _refresh_entity_summary_report_metadata(meeting) -> dict:
@@ -552,15 +766,15 @@ def delete_entity_summaries(request, meeting_id):
         try:
             payload = json.loads(request.body.decode("utf-8") or "{}")
         except (UnicodeDecodeError, json.JSONDecodeError):
-            return JsonResponse({"ok": False, "error": "Invalid JSON."}, status=400)
+            return JsonResponse({"ok": False, "error": _("Invalid JSON.")}, status=400)
         if not isinstance(payload, dict):
-            return JsonResponse({"ok": False, "error": "Invalid payload."}, status=400)
+            return JsonResponse({"ok": False, "error": _("Invalid payload.")}, status=400)
         raw_ids = payload.get("summary_ids") or []
     else:
         raw_ids = request.POST.getlist("summary_ids")
 
     if not isinstance(raw_ids, list):
-        return JsonResponse({"ok": False, "error": "summary_ids must be a list."}, status=400)
+        return JsonResponse({"ok": False, "error": _("summary_ids must be a list.")}, status=400)
 
     summary_ids: list[UUID] = []
     for raw in raw_ids:
@@ -571,7 +785,7 @@ def delete_entity_summaries(request, meeting_id):
 
     if not summary_ids:
         return JsonResponse(
-            {"ok": False, "error": "No valid summaries selected."},
+            {"ok": False, "error": _("No valid summaries selected.")},
             status=400,
         )
 
@@ -608,7 +822,7 @@ def delete_entity_summaries_by_category(request, meeting_id):
     if not categories:
         messages.error(
             request,
-            "Select at least one entity category to delete from summaries.",
+            _("Select at least one entity category to delete from summaries."),
         )
         return redirect(redirect_to)
 
@@ -626,13 +840,16 @@ def delete_entity_summaries_by_category(request, meeting_id):
     if deleted:
         messages.success(
             request,
-            f"Deleted {deleted} entity summar{'y' if deleted == 1 else 'ies'} "
-            f"for categories: {labels}.",
+            ngettext(
+                "Deleted {count} entity summary for categories: {labels}.",
+                "Deleted {count} entity summaries for categories: {labels}.",
+                deleted,
+            ).format(count=deleted, labels=labels),
         )
     else:
         messages.info(
             request,
-            f"No entity summaries found for categories: {labels}.",
+            _("No entity summaries found for categories: {labels}.").format(labels=labels),
         )
     return redirect(redirect_to)
 
@@ -672,11 +889,17 @@ def review_queue(request):
     ).order_by("meeting__title", "speaker_turn__start_s", "mention_text")
 
     scope = request.GET.get("scope", "review")
+    if scope not in {"review", "all"}:
+        scope = "review"
     status = request.GET.get("status", "")
+    if status not in EntityMention.AdjudicationStatus.values:
+        status = ""
     category = request.GET.get("category", "")
+    if category not in EntityCategory.values:
+        category = ""
     pipeline_version = request.GET.get("pipeline_version", "")
-    project_id = request.GET.get("project", "")
-    meeting_id = request.GET.get("meeting", "")
+    project_id = _parse_uuid_filter(request.GET.get("project"))
+    meeting_id = _parse_uuid_filter(request.GET.get("meeting"))
     max_confidence, max_confidence_value = _parse_max_confidence(
         request.GET.get("max_confidence")
     )
@@ -702,11 +925,13 @@ def review_queue(request):
         mentions = mentions.filter(category=category)
     if pipeline_version:
         mentions = mentions.filter(pipeline_version=pipeline_version)
+    selected_meeting = None
     if meeting_id:
-        if meetings_for_filter.filter(id=meeting_id).exists():
-            mentions = mentions.filter(meeting_id=meeting_id)
-        else:
+        selected_meeting = meetings_for_filter.filter(id=meeting_id).first()
+        if selected_meeting is None:
             meeting_id = ""
+        else:
+            mentions = mentions.filter(meeting_id=meeting_id)
     if max_confidence_value < 1.0:
         mentions = mentions.filter(confidence__lte=max_confidence_value)
 
@@ -753,6 +978,7 @@ def review_queue(request):
             "pipeline_version": pipeline_version,
             "project_id": project_id,
             "meeting_id": meeting_id,
+            "selected_meeting": selected_meeting,
             "max_confidence": max_confidence,
             "scope_review_qs": _review_filter_qs(filters, scope="review"),
             "scope_all_qs": _review_filter_qs(filters, scope="all"),
@@ -763,7 +989,6 @@ def review_queue(request):
                 or category
                 or pipeline_version
                 or max_confidence_value < 1.0
-                or scope != "review"
             ),
             "statuses": ui_adjudication_status_choices(),
             "categories": EntityCategory.choices,
@@ -804,14 +1029,21 @@ def prune_superseded_ner_history(request):
         messages.success(
             request,
             (
-                f"Pruned NER history: {result['meetings_touched']} meetings, "
-                f"{result['history_rows']} history rows, "
-                f"{result['mentions_deleted']} superseded mentions deleted, "
-                f"{result['orphans_deleted']} orphan entities removed."
+            _(
+                "Pruned NER history: {meetings} meetings, "
+                "{history} history rows, "
+                "{mentions} superseded mentions deleted, "
+                "{orphans} orphan entities removed."
+            ).format(
+                meetings=result["meetings_touched"],
+                history=result["history_rows"],
+                mentions=result["mentions_deleted"],
+                orphans=result["orphans_deleted"],
+            ),
             ),
         )
     else:
-        messages.info(request, "No soft-superseded NER history to prune.")
+        messages.info(request, _("No soft-superseded NER history to prune."))
     return redirect(reverse("analysis:review_queue"))
 
 
@@ -912,10 +1144,10 @@ def _entity_column_filter_options(
     ).distinct():
         if project_id is None:
             value = _ENTITY_FILTER_GLOBAL_PROJECT
-            label = "Global"
+            label = _("Global")
         else:
             value = str(project_id)
-            label = project_name or "Untitled"
+            label = project_name or _("Untitled")
         if value in seen_projects:
             continue
         seen_projects.add(value)
@@ -948,7 +1180,7 @@ def _entity_column_filter_options(
         alias_options.append(
             {
                 "value": _ENTITY_FILTER_NONE_ALIAS,
-                "label": "No aliases",
+                "label": _("No aliases"),
                 "selected": _ENTITY_FILTER_NONE_ALIAS in selected_aliases,
             }
         )
@@ -1187,15 +1419,15 @@ def entity_dictionary(request):
     }
     sort_headers = []
     for field, label in (
-        ("canonical_name", "Canonical Name"),
-        ("category", "Category"),
-        ("project", "Project"),
-        ("aliases", "Aliases"),
-        ("mentions", "Mentions"),
+        ("canonical_name", _("Canonical Name")),
+        ("category", _("Category")),
+        ("project", _("Project")),
+        ("aliases", _("Aliases")),
+        ("mentions", _("Mentions")),
     ):
         help_text = {
-            "aliases": "Alternative names, spellings, or synonyms that map to the same canonical entity.",
-            "mentions": "How many extracted mentions across meetings are linked to this canonical entity.",
+            "aliases": _("Alternative names, spellings, or synonyms that map to the same canonical entity."),
+            "mentions": _("How many extracted mentions across meetings are linked to this canonical entity."),
         }.get(field, "")
         column_filter = column_filters.get(field)
         sort_headers.append(
@@ -1258,11 +1490,14 @@ def cleanup_orphan_entities(request):
         orphans.delete()
         messages.success(
             request,
-            f"Deleted {deleted_count} orphaned "
-            f"{'entity' if deleted_count == 1 else 'entities'} with no active mentions.",
+            ngettext(
+                "Deleted {count} orphaned entity with no active mentions.",
+                "Deleted {count} orphaned entities with no active mentions.",
+                deleted_count,
+            ).format(count=deleted_count),
         )
     else:
-        messages.info(request, "No orphaned entities to delete.")
+        messages.info(request, _("No orphaned entities to delete."))
     return redirect(reverse("analysis:entity_dictionary"))
 
 
@@ -1295,7 +1530,7 @@ def meeting_ner_runs(request, meeting_id):
         {
             "meeting": meeting,
             "runs": runs,
-            "empty_message": "No NER run history for this meeting.",
+            "empty_message": _("No NER run history for this meeting."),
         },
     )
 
@@ -1303,7 +1538,7 @@ def meeting_ner_runs(request, meeting_id):
 @login_required
 def entity_meetings(request, entity_id):
     """Popup partial: project meetings that mention an entity, with deep links."""
-    from apps.meetings.views import _unique_mentions_chrono
+    from apps.meetings.views import _mention_chrono_key
 
     entities = EntityDictionary.objects.select_related("project")
     access_q = accessible_project_filter(request.user)
@@ -1312,14 +1547,12 @@ def entity_meetings(request, entity_id):
     entity = get_object_or_404(entities, id=entity_id)
 
     accessible = get_accessible_meetings(request.user)
+    mention_meeting_ids = exclude_rejected_mentions(
+        EntityMention.objects.filter(entity=entity)
+    ).values("meeting_id")
+    meetings_qs = accessible.filter(id__in=mention_meeting_ids)
     if entity.project_id:
-        meetings_qs = accessible.filter(project_id=entity.project_id)
-    else:
-        meetings_qs = accessible.filter(
-            id__in=exclude_rejected_mentions(
-                EntityMention.objects.filter(entity=entity)
-            ).values("meeting_id")
-        )
+        meetings_qs = meetings_qs.filter(project_id=entity.project_id)
 
     mentions = exclude_rejected_mentions(
         EntityMention.objects.filter(entity=entity, meeting__in=meetings_qs)
@@ -1334,26 +1567,15 @@ def entity_meetings(request, entity_id):
     for meeting in meetings_qs.order_by("-meeting_date", "-created_at", "title"):
         meeting_mentions = mentions_by_meeting.get(meeting.id)
         if not meeting_mentions:
-            if not entity.project_id:
-                continue
-            meeting_rows.append(
-                {
-                    "title": meeting.title,
-                    "date_label": _meeting_date_label(meeting),
-                    "mention_count": 0,
-                    "mention_id": "",
-                    "href": reverse("meetings:detail", args=[meeting.id]),
-                }
-            )
             continue
 
-        unique = _unique_mentions_chrono(meeting_mentions)
-        first = unique[0]
+        ordered_mentions = sorted(meeting_mentions, key=_mention_chrono_key)
+        first = ordered_mentions[0]
         meeting_rows.append(
             {
                 "title": meeting.title,
                 "date_label": _meeting_date_label(meeting),
-                "mention_count": len(unique),
+                "mention_count": len(meeting_mentions),
                 "mention_id": str(first.id),
                 "href": _entity_first_occurrence_href(first),
             }
@@ -1362,7 +1584,7 @@ def entity_meetings(request, entity_id):
     # Highest mention counts first; date order from the queryset is the tie-breaker.
     meeting_rows.sort(key=lambda row: row["mention_count"], reverse=True)
 
-    project_label = entity.project.name if entity.project_id else "Global"
+    project_label = entity.project.name if entity.project_id else _("Global")
     return render(
         request,
         "analysis/partials/entity_meetings_panel.html",
@@ -1370,7 +1592,7 @@ def entity_meetings(request, entity_id):
             "entity_name": entity.canonical_name,
             "category_label": f"{entity.get_category_display()} · {project_label}",
             "meetings": meeting_rows,
-            "empty_message": "No meetings found for this entity in the project.",
+            "empty_message": _("No meetings found for this entity in the project."),
         },
     )
 
@@ -1381,13 +1603,13 @@ def mention_action(request, mention_id, action):
         return HttpResponseNotAllowed(["POST"])
 
     mention = get_object_or_404(
-        EntityMention.objects.select_related("meeting", "meeting__project"),
+        EntityMention.objects.select_related("meeting", "meeting__project", "entity"),
         id=mention_id,
     )
     if not can_review_meeting(request.user, mention.meeting):
         raise PermissionDenied
     if action not in {"approve", "reject", "change"}:
-        return HttpResponseBadRequest("Unsupported mention action")
+        return HttpResponseBadRequest(_("Unsupported mention action"))
 
     field_changes = {}
     if action == "approve":
@@ -1410,7 +1632,10 @@ def mention_action(request, mention_id, action):
         field_changes = _set_field(mention, "needs_human_review", False, field_changes)
     else:
         event_type = EntityMentionEvent.EventType.CHANGED
-        field_changes = _apply_change_fields(mention, request.POST, field_changes)
+        try:
+            field_changes = _apply_change_fields(mention, request.POST, field_changes)
+        except InvalidMentionChange as exc:
+            return HttpResponseBadRequest(str(exc))
         if "adjudication_status" not in request.POST:
             field_changes = _set_field(
                 mention,
@@ -1426,6 +1651,9 @@ def mention_action(request, mention_id, action):
     mark_analytics_stale_if_needed(mention.meeting)
 
     if getattr(request, "htmx", False):
+        scope = request.POST.get("scope", "")
+        if scope == "review" and not mention.needs_human_review:
+            return HttpResponse("")
         mention = EntityMention.objects.select_related(
             "meeting", "speaker_turn", "entity"
         ).get(id=mention.id)
@@ -1435,7 +1663,11 @@ def mention_action(request, mention_id, action):
         return render(
             request,
             "analysis/partials/mention_row.html",
-            {"mention": mention, "categories": EntityCategory.choices},
+            {
+                "mention": mention,
+                "categories": EntityCategory.choices,
+                "scope": scope if scope in {"review", "all"} else "",
+            },
         )
 
     # Check if we came from the inline editor
@@ -1463,7 +1695,7 @@ def create_and_link_entity(request, mention_id):
     if not canonical_name:
         return HttpResponseBadRequest("canonical_name is required")
     if category not in EntityCategory.values:
-        return HttpResponseBadRequest("Invalid category")
+        return HttpResponseBadRequest(_("Invalid category"))
 
     aliases = list(
         dict.fromkeys(
@@ -1514,9 +1746,9 @@ def bulk_review(request):
     action = request.POST.get("action")
     mention_ids = request.POST.getlist("mention_ids")
     if action not in {"approve", "reject"}:
-        return HttpResponseBadRequest("Unsupported bulk action")
+        return HttpResponseBadRequest(_("Unsupported bulk action"))
     if not mention_ids:
-        messages.warning(request, "Select at least one mention for bulk review.")
+        messages.warning(request, _("Select at least one mention for bulk review."))
         return redirect(_review_url(request.POST))
 
     target_status = (
@@ -1549,7 +1781,14 @@ def bulk_review(request):
         recompute_meeting_ner_status(mention.meeting)
         mark_analytics_stale_if_needed(mention.meeting)
 
-    messages.success(request, f"Reviewed {reviewed_count} mentions.")
+    messages.success(
+        request,
+        ngettext(
+            "Reviewed {count} mention.",
+            "Reviewed {count} mentions.",
+            reviewed_count,
+        ).format(count=reviewed_count),
+    )
     return redirect(_review_url(request.POST))
 
 
@@ -1582,7 +1821,7 @@ def inline_editor(request, meeting_id):
         ).order_by(*mention_order)
         sidebar_shows_all = True
         if not pending_mentions.exists():
-            messages.info(request, "No mentions to edit in this meeting.")
+            messages.info(request, _("No mentions to edit in this meeting."))
             return redirect(reverse("meetings:detail", args=[meeting_id]))
 
     if active_mention is None:
@@ -1734,21 +1973,9 @@ def inline_editor(request, meeting_id):
             "review_status_breakdown": review_status_breakdown,
             "editor_next_url": editor_next_url,
             "categories": categories_with_info,
-            "entities": EntityDictionary.objects.filter(
-                Q(project=meeting.project) | Q(project__isnull=True),
-            )
-            .annotate(
-                active_mention_count=Count(
-                    "mentions",
-                    filter=~Q(
-                        mentions__adjudication_status=EntityMention.AdjudicationStatus.REJECTED
-                    ),
-                )
-            )
-            .filter(
-                Q(active_mention_count__gt=0) | Q(id=active_mention.entity_id)
-            )
-            .order_by("category", "canonical_name"),
+            "entities": _project_or_global_entities(meeting).order_by(
+                "category", "canonical_name"
+            ),
             "statuses": ui_adjudication_status_choices(),
             "can_edit": can_edit_meeting(request.user, meeting),
         },
@@ -1781,10 +2008,166 @@ def mark_all_reviewed(request, meeting_id):
             metadata={"scope": "meeting_mark_all_reviewed"},
         )
         
-    messages.success(request, f"Marked {count} mentions as reviewed.")
+    messages.success(
+        request,
+        ngettext(
+            "Marked {count} mention as reviewed.",
+            "Marked {count} mentions as reviewed.",
+            count,
+        ).format(count=count),
+    )
     recompute_meeting_ner_status(meeting)
     mark_analytics_stale_if_needed(meeting)
     return redirect(reverse("meetings:detail", args=[meeting_id]))
+
+
+@login_required
+def bulk_recategorize_entity(request, meeting_id):
+    """Move all active Found Entities row occurrences into a new category."""
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    meeting = get_object_or_404(get_accessible_meetings(request.user), id=meeting_id)
+    if not can_review_meeting(request.user, meeting):
+        raise PermissionDenied
+
+    entity_key = (request.POST.get("entity_key") or "").strip()
+    new_category = (request.POST.get("category") or "").strip()
+    expected_raw = (request.POST.get("expected_count") or "").strip()
+    detail_url = reverse("meetings:detail", args=[meeting_id])
+
+    if not entity_key or ":" not in entity_key:
+        return HttpResponseBadRequest(_("Unknown entity group"))
+    if new_category not in EntityCategory.values:
+        return HttpResponseBadRequest(_("Invalid category"))
+
+    expected_count = None
+    if expected_raw:
+        try:
+            expected_count = int(expected_raw)
+        except (TypeError, ValueError):
+            return HttpResponseBadRequest(_("Invalid expected count"))
+        if expected_count < 0:
+            return HttpResponseBadRequest(_("Invalid expected count"))
+
+    from apps.meetings.views import _iter_unique_mentions, _mention_entity_key
+
+    stale_message = _(
+        "This entity group changed since the page was loaded. Refresh and try again."
+    )
+    changed_count = 0
+
+    with transaction.atomic():
+        active_qs = exclude_rejected_mentions(
+            EntityMention.objects.filter(meeting=meeting).select_related(
+                "entity", "meeting", "meeting__project"
+            )
+        )
+        matching_ids = [
+            mention.id
+            for mention in active_qs
+            if _mention_entity_key(mention) == entity_key
+        ]
+        if not matching_ids:
+            messages.error(request, stale_message)
+            return redirect(detail_url)
+
+        locked_ids = list(
+            EntityMention.objects.select_for_update()
+            .filter(id__in=matching_ids, meeting=meeting)
+            .order_by("id")
+            .values_list("id", flat=True)
+        )
+        locked = list(
+            EntityMention.objects.filter(id__in=locked_ids)
+            .select_related("entity", "meeting", "meeting__project")
+            .order_by("id")
+        )
+        mentions = [
+            mention
+            for mention in locked
+            if (
+                mention.adjudication_status
+                != EntityMention.AdjudicationStatus.REJECTED
+                and _mention_entity_key(mention) == entity_key
+            )
+        ]
+        unique_count = len(list(_iter_unique_mentions(mentions)))
+        if not mentions or (
+            expected_count is not None and unique_count != expected_count
+        ):
+            messages.error(request, stale_message)
+            return redirect(detail_url)
+
+        source_category = mentions[0].category
+        if source_category == new_category:
+            messages.info(
+                request,
+                _("All occurrences are already in this category."),
+            )
+            return redirect(detail_url)
+
+        event_metadata = {
+            "bulk_action": "recategorize",
+            "entity_key": entity_key,
+            "from_category": source_category,
+            "new_category": new_category,
+        }
+        for mention in mentions:
+            if mention.category == new_category:
+                continue
+            field_changes = {}
+            try:
+                field_changes, _entity = _relink_to_category(
+                    mention,
+                    {},
+                    field_changes,
+                    new_category,
+                    mention.entity,
+                )
+            except InvalidMentionChange as exc:
+                transaction.set_rollback(True)
+                return HttpResponseBadRequest(str(exc))
+            field_changes = _set_field(
+                mention,
+                "adjudication_status",
+                EntityMention.AdjudicationStatus.CHANGED,
+                field_changes,
+            )
+            field_changes = _set_field(
+                mention, "needs_human_review", False, field_changes
+            )
+            if not field_changes:
+                continue
+            mention.save(update_fields=[*field_changes.keys(), "updated_at"])
+            _create_event(
+                mention,
+                EntityMentionEvent.EventType.CHANGED,
+                request,
+                field_changes,
+                metadata=event_metadata,
+            )
+            changed_count += 1
+
+        if changed_count:
+            recompute_meeting_ner_status(meeting)
+            mark_analytics_stale_if_needed(meeting)
+
+    if changed_count:
+        messages.success(
+            request,
+            ngettext(
+                "Updated category for {count} occurrence.",
+                "Updated category for {count} occurrences.",
+                changed_count,
+            ).format(count=changed_count),
+        )
+    else:
+        messages.info(
+            request,
+            _("All occurrences are already in this category."),
+        )
+    return redirect(detail_url)
 
 
 def _set_field(mention, field_name, value, field_changes):
@@ -1828,26 +2211,129 @@ def get_or_create_manual_entity(meeting, canonical_name, category, aliases=None)
     return entity, created
 
 
+class InvalidMentionChange(ValueError):
+    """Raised when a mention change payload cannot be applied."""
+
+
+def _project_or_global_entities(meeting):
+    return EntityDictionary.objects.filter(
+        Q(project=meeting.project) | Q(project__isnull=True),
+    )
+
+
+def _lookup_scoped_entity(meeting, entity_id):
+    try:
+        parsed_id = UUID(str(entity_id))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return _project_or_global_entities(meeting).filter(id=parsed_id).first()
+
+
+def _canonical_name_for_relink(mention, data, entity):
+    posted = (data.get("normalized_text") or "").strip()
+    if posted:
+        return posted
+    if entity is not None and entity.canonical_name:
+        return entity.canonical_name
+    return (mention.normalized_text or mention.mention_text or "").strip()
+
+
+def _assign_entity(mention, entity, field_changes):
+    new_id = entity.id if entity is not None else None
+    if mention.entity_id != new_id:
+        field_changes["entity"] = {
+            "old": str(mention.entity_id) if mention.entity_id else None,
+            "new": str(new_id) if new_id else None,
+        }
+        mention.entity = entity
+    return field_changes
+
+
+def _relink_to_category(mention, data, field_changes, category, source_entity):
+    canonical_name = _canonical_name_for_relink(mention, data, source_entity)
+    if not canonical_name:
+        raise InvalidMentionChange(_("canonical_name is required"))
+    aliases = list(
+        dict.fromkeys(
+            value for value in (mention.mention_text, canonical_name) if value
+        )
+    )
+    entity, _created = get_or_create_manual_entity(
+        mention.meeting,
+        canonical_name,
+        category,
+        aliases=aliases,
+    )
+    field_changes = _assign_entity(mention, entity, field_changes)
+    field_changes = _set_field(mention, "category", entity.category, field_changes)
+    return field_changes, entity
+
+
 def _apply_change_fields(mention, data, field_changes):
-    if "entity_id" in data:
-        entity = None
-        entity_id = data.get("entity_id")
-        if entity_id:
-            entity = EntityDictionary.objects.filter(id=entity_id).first()
-            if not entity:
-                return field_changes
-        if mention.entity_id != (entity.id if entity else None):
-            field_changes["entity"] = {
-                "old": str(mention.entity_id) if mention.entity_id else None,
-                "new": str(entity.id) if entity else None,
-            }
-            mention.entity = entity
+    selected_entity = mention.entity
+    entity_posted = "entity_id" in data
+
+    if entity_posted:
+        raw_id = (data.get("entity_id") or "").strip()
+        if raw_id:
+            selected_entity = _lookup_scoped_entity(mention.meeting, raw_id)
+            if selected_entity is None:
+                raise InvalidMentionChange(_("Invalid linked entity"))
+        else:
+            selected_entity = None
+
+    posted_category = None
+    if "category" in data:
+        value = data.get("category")
+        if value in EntityCategory.values:
+            posted_category = value
+
+    if entity_posted:
+        if selected_entity is None:
+            field_changes = _assign_entity(mention, None, field_changes)
+            if posted_category:
+                field_changes = _set_field(
+                    mention, "category", posted_category, field_changes
+                )
+        else:
+            entity_changed = mention.entity_id != selected_entity.id
+            if (
+                posted_category
+                and posted_category != selected_entity.category
+                and not entity_changed
+            ):
+                field_changes, selected_entity = _relink_to_category(
+                    mention,
+                    data,
+                    field_changes,
+                    posted_category,
+                    selected_entity,
+                )
+            else:
+                # A newly selected entity wins over a stale Category field.
+                field_changes = _assign_entity(
+                    mention, selected_entity, field_changes
+                )
+                field_changes = _set_field(
+                    mention, "category", selected_entity.category, field_changes
+                )
+    elif posted_category:
+        if (
+            selected_entity is not None
+            and selected_entity.category != posted_category
+        ):
+            field_changes, selected_entity = _relink_to_category(
+                mention, data, field_changes, posted_category, selected_entity
+            )
+        else:
+            field_changes = _set_field(
+                mention, "category", posted_category, field_changes
+            )
 
     # mention_text is intentionally omitted: it must stay a verbatim transcript
     # substring so highlighting stays aligned with SpeakerTurn / segment text.
     allowed_fields = {
         "normalized_text",
-        "category",
         "adjudication_status",
         "canonical_name_hint",
         "context_evidence",
@@ -1857,10 +2343,7 @@ def _apply_change_fields(mention, data, field_changes):
             continue
 
         value = data[field_name]
-        if field_name == "category":
-            if value not in EntityCategory.values:
-                continue
-        elif field_name == "adjudication_status":
+        if field_name == "adjudication_status":
             writable = {v for v, _ in ui_adjudication_status_choices()}
             if value not in writable:
                 continue

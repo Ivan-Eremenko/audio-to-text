@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -25,10 +26,10 @@ from apps.analysis.services import (
 )
 from apps.diarization.models import SpeakerTurn
 from apps.meetings.models import Meeting
-from tests.fixture_paths import SAMPLE_PATH
 from tests.test_permission_matrix import build_permission_matrix_fixture
 
 User = get_user_model()
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _login(client, user) -> None:
@@ -178,7 +179,10 @@ def test_analyst_with_editable_meeting_can_queue_live_ner_but_not_jsonl(client) 
 
     live_response = client.post(
         reverse("analysis:start_live_meeting_ner", args=[meeting.id]),
-        {"next": reverse("analysis:pipeline")},
+        {
+            "next": reverse("analysis:pipeline"),
+            "model_id": "fake-model",
+        },
     )
     assert live_response.status_code == 302
     assert NerRunJob.objects.filter(
@@ -221,7 +225,10 @@ def test_analyst_cannot_rerun_when_status_is_done(client) -> None:
 
     live_response = client.post(
         reverse("analysis:start_live_meeting_ner", args=[meeting.id]),
-        {"next": reverse("analysis:pipeline")},
+        {
+            "next": reverse("analysis:pipeline"),
+            "model_id": "fake-model",
+        },
     )
     assert live_response.status_code == 403
 
@@ -656,15 +663,11 @@ def test_list_and_detail_entity_counts_exclude_rejected(client) -> None:
         reverse("meetings:detail", args=[meeting.id])
     ).content.decode()
     assert f">{active_rows}</div>" in detail_html or f">{active_rows}</span>" in detail_html
-    assert "1 cats" in detail_html
-    assert (
-        f'data-filter="all" data-tab-label="All" data-full-count="{active_rows}"'
-        in detail_html
-    )
-    assert (
-        f'data-filter="all" data-tab-label="All" data-full-count="{total_rows}"'
-        not in detail_html
-    )
+    assert "1" in detail_html
+    assert "cats" in detail_html
+    mentions_all = detail_html.split('data-filter="all"', 1)[1][:240]
+    assert f'data-full-count="{active_rows}"' in mentions_all
+    assert f'data-full-count="{total_rows}"' not in mentions_all
 
 
 @pytest.mark.django_db

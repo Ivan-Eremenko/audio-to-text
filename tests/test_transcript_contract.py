@@ -14,11 +14,13 @@ from src.contracts.transcript import (
     MeetingTranscript,
     TranscriptSegment,
 )
-from tests.fixture_paths import SAMPLE_PATH
 
-# Extend this list when new pipeline JSON samples are added under tests/fixtures/samples/.
+SAMPLES_DIR = Path("datasets/samples")
+
+# Extend this list when new pipeline JSON samples are added under datasets/samples/.
 PIPELINE_SAMPLE_PATHS = [
-    SAMPLE_PATH,
+    SAMPLES_DIR / "Purchase_meeting.json",
+    SAMPLES_DIR / "GenBI_020426.json",
 ]
 
 
@@ -43,14 +45,17 @@ def test_pipeline_sample_validates_from_pipeline_output(sample_path: Path) -> No
     assert transcript.diarization.speaker_count is not None
 
 
-def test_demo_meeting_sample_speaker_count() -> None:
-    if not SAMPLE_PATH.exists():
-        pytest.skip(f"Sample transcript not found: {SAMPLE_PATH}")
+def test_purchase_meeting_sample_speaker_count() -> None:
+    sample_path = SAMPLES_DIR / "Purchase_meeting.json"
+    if not sample_path.exists():
+        pytest.skip(f"Sample transcript not found: {sample_path}")
 
-    payload = json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))
+    payload = json.loads(sample_path.read_text(encoding="utf-8"))
     transcript = MeetingTranscript.from_pipeline_output(payload)
     assert transcript.diarization is not None
-    assert transcript.diarization.speaker_count == 2
+    assert transcript.diarization.speaker_count == 7
+    assert 6 <= transcript.diarization.speaker_count <= 10
+    assert transcript.diarization.speaker_count != 2
 
 
 def test_minimal_synthetic_meeting_transcript_validates() -> None:

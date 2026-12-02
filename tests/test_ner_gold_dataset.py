@@ -43,8 +43,8 @@ def _minimal_transcript() -> MeetingTranscript:
 
 def test_gold_entity_mention_validates_valid_data() -> None:
     mention = GoldEntityMention(
-        sample_id="demo_meeting",
-        transcript_id="Demo_meeting",
+        sample_id="purchase_meeting",
+        transcript_id="Purchase_meeting",
         segment_id="1",
         speaker_label="Speaker_2",
         start_time=5.0,
@@ -59,8 +59,8 @@ def test_gold_entity_mention_validates_valid_data() -> None:
 def test_gold_entity_mention_rejects_invalid_category() -> None:
     with pytest.raises(ValidationError):
         GoldEntityMention(
-            sample_id="demo_meeting",
-            transcript_id="Demo_meeting",
+            sample_id="purchase_meeting",
+            transcript_id="Purchase_meeting",
             segment_id="1",
             mention_text="акт сверки",
             normalized_name="Акт сверки",
@@ -87,8 +87,8 @@ def test_gold_jsonl_roundtrip(tmp_path: Path) -> None:
 
 
 def test_gold_path_for_sample() -> None:
-    assert gold_path_for_sample("demo_meeting") == Path(
-        "datasets/ner_gold/demo_meeting_mentions.jsonl"
+    assert gold_path_for_sample("purchase_meeting") == Path(
+        "datasets/ner_gold/purchase_meeting_mentions.jsonl"
     )
 
 

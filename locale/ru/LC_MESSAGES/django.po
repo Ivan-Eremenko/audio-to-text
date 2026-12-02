@@ -1,0 +1,4243 @@
+# AudioToText Russian UI chrome.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AudioToText\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-08-26 12:22+0000\n"
+"PO-Revision-Date: 2026-08-23 19:40+0300\n"
+"Last-Translator: AudioToText\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: apps/analysis/entity_summary_export.py:90
+#: apps/analysis/entity_summary_export.py:95
+#: apps/analysis/entity_summary_identity.py:23
+#: apps/analysis/entity_summary_identity.py:28
+#: apps/analysis/entity_summary_identity.py:43 apps/analysis/services.py:842
+#: apps/meetings/transcript_export.py:30 apps/meetings/transcript_export.py:35
+#: apps/meetings/transcript_export.py:79 apps/meetings/views.py:647
+#: apps/meetings/views.py:655 apps/meetings/views.py:870
+#: apps/meetings/views.py:1785 apps/projects/analytics.py:332
+#: apps/projects/analytics.py:347 templates/analysis/mention_editor.html:57
+#: templates/meetings/detail.html:411
+msgid "Unknown speaker"
+msgstr "Неизвестный спикер"
+
+#: apps/analysis/forms.py:63
+msgid "Pipeline version is required."
+msgstr "Укажите версию пайплайна."
+
+#: apps/analysis/forms.py:76
+msgid "Prediction file must be UTF-8 encoded JSONL."
+msgstr "Файл предсказаний должен быть JSONL в кодировке UTF-8."
+
+#: apps/analysis/forms.py:85
+msgid "Prediction file is empty."
+msgstr "Файл предсказаний пуст."
+
+#: apps/analysis/forms.py:96
+#, python-brace-format
+msgid "Failed to parse JSONL on line {line_no}: {error}"
+msgstr "Не удалось разобрать JSONL в строке {line_no}: {error}"
+
+#: apps/analysis/forms.py:102
+#, python-brace-format
+msgid "JSONL row on line {line_no} must be an object."
+msgstr "Строка JSONL {line_no} должна быть объектом."
+
+#: apps/analysis/forms.py:109
+msgid "No prediction rows found in JSONL."
+msgstr "В JSONL нет строк предсказаний."
+
+#: apps/analysis/models.py:17
+msgid "Business Process"
+msgstr "Бизнес-процесс"
+
+#: apps/analysis/models.py:18 templates/analysis/mention_editor.html:228
+msgid "System"
+msgstr "Система"
+
+#: apps/analysis/models.py:19
+msgid "Document"
+msgstr "Документ"
+
+#: apps/analysis/models.py:20 templates/base.html:214
+msgid "Requirement"
+msgstr "Требование"
+
+#: apps/analysis/models.py:21
+msgid "Constraint"
+msgstr "Ограничение"
+
+#: apps/analysis/models.py:22
+msgid "Metric"
+msgstr "Метрика"
+
+#: apps/analysis/models.py:23 templates/projects/team.html:54
+msgid "Role"
+msgstr "Роль"
+
+#: apps/analysis/models.py:24 templates/base.html:238
+msgid "Decision"
+msgstr "Решение"
+
+#: apps/analysis/models.py:25
+msgid "Product Group"
+msgstr "Группа продуктов"
+
+#: apps/analysis/models.py:73 apps/analysis/models.py:1118
+#: apps/analysis/models.py:1133 apps/projects/contradictions.py:1398
+#: apps/projects/contradictions.py:1406
+#: templates/analysis/partials/pipeline_meeting_job_status.html:45
+#: templates/analysis/pipeline.html:28 templates/meetings/detail.html:88
+#: templates/meetings/list.html:69 templates/meetings/list.html:299
+msgid "Pending"
+msgstr "Ожидает"
+
+#: apps/analysis/models.py:74 apps/analysis/models.py:129
+#: apps/analysis/models.py:330 apps/analysis/models.py:483
+#: apps/analysis/models.py:654 apps/meetings/models.py:97
+#: templates/analysis/partials/ner_job_status.html:19
+#: templates/analysis/partials/pipeline_meeting_job_status.html:99
+#: templates/analysis/partials/pipeline_meeting_job_status.html:119
+#: templates/analysis/partials/pipeline_meeting_job_status.html:124
+#: templates/analysis/partials/pipeline_meeting_job_status.html:143
+#: templates/analysis/pipeline.html:33 templates/meetings/detail.html:240
+#: templates/meetings/partials/asr_job_status.html:19
+msgid "Running"
+msgstr "Выполняется"
+
+#: apps/analysis/models.py:75 templates/analysis/pipeline.html:43
+msgid "Done"
+msgstr "Готово"
+
+#: apps/analysis/models.py:76 apps/projects/analytics.py:952
+#: templates/analysis/pipeline.html:38 templates/analysis/pipeline.html:96
+#: templates/meetings/detail.html:148 templates/meetings/detail.html:572
+#: templates/projects/analytics.html:76
+msgid "Review"
+msgstr "Ревью"
+
+#: apps/analysis/models.py:77 templates/analysis/pipeline.html:48
+#: templates/projects/partials/contradiction_detail.html:58
+msgid "Error"
+msgstr "Ошибка"
+
+#: apps/analysis/models.py:128 apps/analysis/models.py:329
+#: apps/analysis/models.py:482 apps/analysis/models.py:653
+#: apps/analysis/models.py:659 apps/meetings/models.py:96
+msgid "Queued"
+msgstr "В очереди"
+
+#: apps/analysis/models.py:130 apps/analysis/models.py:331
+#: apps/analysis/models.py:484 apps/analysis/models.py:655
+#: apps/meetings/models.py:98
+msgid "Succeeded"
+msgstr "Успешно"
+
+#: apps/analysis/models.py:131 apps/analysis/models.py:332
+#: apps/analysis/models.py:485 apps/analysis/models.py:656
+#: apps/analysis/models.py:1135 apps/meetings/models.py:99
+#: apps/projects/contradictions.py:1398
+msgid "Failed"
+msgstr "Сбой"
+
+#: apps/analysis/models.py:158
+msgid "Window"
+msgstr "Окно"
+
+#: apps/analysis/models.py:159
+msgid "History"
+msgstr "История"
+
+#: apps/analysis/models.py:660
+msgid "Embedding"
+msgstr "Эмбеддинги"
+
+#: apps/analysis/models.py:661
+msgid "Retrieval"
+msgstr "Retrieval"
+
+#: apps/analysis/models.py:662
+msgid "Verification"
+msgstr "Верификация"
+
+#: apps/analysis/models.py:912 apps/projects/models.py:10
+#: templates/analysis/mention_editor.html:180
+msgid "Draft"
+msgstr "Черновик"
+
+#: apps/analysis/models.py:913 apps/analysis/models.py:981
+#: templates/analysis/mention_editor.html:181
+msgid "Approved"
+msgstr "Одобрено"
+
+#: apps/analysis/models.py:914 apps/analysis/models.py:982
+#: templates/analysis/mention_editor.html:182
+msgid "Changed"
+msgstr "Изменено"
+
+#: apps/analysis/models.py:915 apps/analysis/models.py:983
+#: apps/analysis/models.py:1120 apps/projects/contradictions.py:1406
+#: templates/analysis/mention_editor.html:183
+#: templates/analysis/review_queue.html:78
+msgid "Rejected"
+msgstr "Отклонено"
+
+#: apps/analysis/models.py:916 apps/analysis/models.py:984
+#: apps/core/i18n.py:150
+msgid "Merged"
+msgstr "Объединено"
+
+#: apps/analysis/models.py:979
+msgid "Created by Model"
+msgstr "Создано моделью"
+
+#: apps/analysis/models.py:980
+msgid "Created by Gold"
+msgstr "Создано эталоном"
+
+#: apps/analysis/models.py:985
+msgid "Bulk Reviewed"
+msgstr "Массово проверено"
+
+#: apps/analysis/models.py:1103 apps/projects/contradictions.py:1390
+msgid "Cross speaker"
+msgstr "Разные спикеры"
+
+#: apps/analysis/models.py:1104 apps/projects/contradictions.py:1390
+msgid "Same speaker temporal"
+msgstr "Тот же спикер во времени"
+
+#: apps/analysis/models.py:1105 apps/projects/contradictions.py:1390
+msgid "Unresolved identity"
+msgstr "Неразрешённая идентичность"
+
+#: apps/analysis/models.py:1108
+msgid "Cross meeting"
+msgstr "Между встречами"
+
+#: apps/analysis/models.py:1109
+msgid "Intra meeting"
+msgstr "Внутри встречи"
+
+#: apps/analysis/models.py:1112
+msgid "Project membership"
+msgstr "Членство в проекте"
+
+#: apps/analysis/models.py:1113
+msgid "Identified speaker"
+msgstr "Идентифицированный спикер"
+
+#: apps/analysis/models.py:1114
+msgid "Meeting local"
+msgstr "Локально для встречи"
+
+#: apps/analysis/models.py:1115
+msgid "Insufficient"
+msgstr "Недостаточно"
+
+#: apps/analysis/models.py:1119 apps/projects/contradictions.py:1406
+msgid "Confirmed"
+msgstr "Подтверждено"
+
+#: apps/analysis/models.py:1123
+msgid "Verify"
+msgstr "Проверять"
+
+#: apps/analysis/models.py:1124
+msgid "Often compatible"
+msgstr "Часто совместимы"
+
+#: apps/analysis/models.py:1127
+msgid "Contradiction"
+msgstr "Противоречие"
+
+#: apps/analysis/models.py:1128
+msgid "View change"
+msgstr "Смена позиции"
+
+#: apps/analysis/models.py:1129
+msgid "Compatible"
+msgstr "Совместимо"
+
+#: apps/analysis/models.py:1130
+msgid "Uncertain"
+msgstr "Неопределённо"
+
+#: apps/analysis/models.py:1134 apps/projects/contradictions.py:1398
+msgid "Verified"
+msgstr "Проверено"
+
+#: apps/analysis/ner_ui.py:34
+msgid "Retry NER"
+msgstr "Повторить NER"
+
+#: apps/analysis/ner_ui.py:39
+msgid "Rerun NER"
+msgstr "Перезапустить NER"
+
+#: apps/analysis/ner_ui.py:40
+msgid "Run NER"
+msgstr "Запустить NER"
+
+#: apps/analysis/ner_ui.py:49 apps/analysis/ner_ui.py:319
+msgid "Retry live NER"
+msgstr "Повторить Live NER"
+
+#: apps/analysis/ner_ui.py:54
+msgid "Rerun live NER"
+msgstr "Перезапустить Live NER"
+
+#: apps/analysis/ner_ui.py:55 apps/analysis/ner_ui.py:332
+msgid "Run live NER"
+msgstr "Запустить Live NER"
+
+#: apps/analysis/ner_ui.py:232
+msgid "ASR queued"
+msgstr "ASR в очереди"
+
+#: apps/analysis/ner_ui.py:233
+msgid ""
+"The background worker will run this ASR job. Status updates automatically."
+msgstr ""
+"Фоновый процесс выполнит эту задачу ASR. Статус обновляется автоматически."
+
+#: apps/analysis/ner_ui.py:238
+msgid "ASR is running"
+msgstr "ASR выполняется"
+
+#: apps/analysis/ner_ui.py:239
+msgid "The background worker is running ASR. Status updates automatically."
+msgstr "Фоновый процесс выполняет ASR. Статус обновляется автоматически."
+
+#: apps/analysis/ner_ui.py:250
+msgid "Last ASR attempt failed."
+msgstr "Последняя попытка ASR завершилась с ошибкой."
+
+#: apps/analysis/ner_ui.py:254 apps/meetings/asr_ui.py:44
+msgid "Retry ASR"
+msgstr "Повторить ASR"
+
+#: apps/analysis/ner_ui.py:261 apps/meetings/asr_ui.py:45
+msgid "Run ASR"
+msgstr "Запустить ASR"
+
+#: apps/analysis/ner_ui.py:262
+msgid "Open the meeting ASR panel to queue ASR."
+msgstr "Откройте панель ASR встречи, чтобы поставить ASR в очередь."
+
+#: apps/analysis/ner_ui.py:268
+msgid "Upload audio first"
+msgstr "Сначала загрузите аудио"
+
+#: apps/analysis/ner_ui.py:269
+msgid "This meeting has no audio file for ASR."
+msgstr "У этой встречи нет аудиофайла для ASR."
+
+#: apps/analysis/ner_ui.py:274
+msgid "Waiting for ASR"
+msgstr "Ожидает ASR"
+
+#: apps/analysis/ner_ui.py:275
+msgid "An editor must run ASR before transcript and NER are available."
+msgstr ""
+"Редактор должен запустить ASR, прежде чем станут доступны транскрипт и NER."
+
+#: apps/analysis/ner_ui.py:292
+msgid "Live NER queued"
+msgstr "Live NER в очереди"
+
+#: apps/analysis/ner_ui.py:293
+msgid ""
+"The background worker will run this live NER job. Status updates "
+"automatically."
+msgstr ""
+"Фоновый процесс выполнит эту задачу Live NER. Статус обновляется "
+"автоматически."
+
+#: apps/analysis/ner_ui.py:298
+msgid "Live NER is running"
+msgstr "Live NER выполняется"
+
+#: apps/analysis/ner_ui.py:299
+msgid ""
+"The background worker is running live NER. Status updates automatically."
+msgstr "Фоновый процесс выполняет Live NER. Статус обновляется автоматически."
+
+#: apps/analysis/ner_ui.py:306
+msgid "NER is running"
+msgstr "NER выполняется"
+
+#: apps/analysis/ner_ui.py:307
+msgid "Wait for the current NER run to finish."
+msgstr "Дождитесь завершения текущего запуска NER."
+
+#: apps/analysis/ner_ui.py:311
+msgid "Last NER attempt failed."
+msgstr "Последняя попытка NER завершилась с ошибкой."
+
+#: apps/analysis/ner_ui.py:324
+msgid "NER failed"
+msgstr "Сбой NER"
+
+#: apps/analysis/ner_ui.py:333
+msgid "Open the meeting NER panel to queue live NER."
+msgstr "Откройте панель NER встречи, чтобы поставить Live NER в очередь."
+
+#: apps/analysis/ner_ui.py:337
+msgid "Waiting for NER"
+msgstr "Ожидает NER"
+
+#: apps/analysis/ner_ui.py:338
+msgid "An editor must run NER before review or export."
+msgstr "Редактор должен запустить NER перед ревью или экспортом."
+
+#: apps/analysis/ner_ui.py:345
+msgid "Review mentions"
+msgstr "Проверить упоминания"
+
+#: apps/analysis/ner_ui.py:346
+msgid "Mentions need human review before this meeting is done."
+msgstr ""
+"Упоминания нужно проверить вручную, прежде чем встреча будет завершена."
+
+#: apps/analysis/ner_ui.py:351
+msgid "Waiting for review"
+msgstr "Ожидает ревью"
+
+#: apps/analysis/ner_ui.py:352
+msgid "A reviewer must adjudicate pending mentions."
+msgstr "Ревьюер должен разобрать ожидающие упоминания."
+
+#: apps/analysis/ner_ui.py:359 templates/meetings/detail.html:169
+msgid "Export entities"
+msgstr "Экспортировать сущности"
+
+#: apps/analysis/ner_ui.py:360
+msgid "ML results are ready; export non-rejected mentions."
+msgstr "Результаты ML готовы; экспортируйте неотклонённые упоминания."
+
+#: apps/analysis/ner_ui.py:368 apps/analysis/ner_ui.py:375
+msgid "Open meeting"
+msgstr "Открыть встречу"
+
+#: apps/analysis/ner_ui.py:369
+msgid "Inspect meeting results on the detail page."
+msgstr "Посмотрите результаты встречи на странице подробностей."
+
+#: apps/analysis/ner_ui.py:376
+msgid "Inspect meeting status and results."
+msgstr "Просмотрите статус и результаты встречи."
+
+#: apps/analysis/services.py:149
+msgid "NER import failed."
+msgstr "Импорт NER не удался."
+
+#: apps/analysis/views.py:307
+msgid "form"
+msgstr "форма"
+
+#: apps/analysis/views.py:311
+#, python-brace-format
+msgid "NER run: {label}: {error}"
+msgstr "Запуск NER: {label}: {error}"
+
+#: apps/analysis/views.py:333
+#, python-brace-format
+msgid "NER run failed: {exc}"
+msgstr "Запуск NER завершился с ошибкой: {exc}"
+
+#: apps/analysis/views.py:343
+#, python-brace-format
+msgid ""
+"NER import complete for {title}: {count} mentions created. Status: {status}."
+msgstr ""
+"Импорт NER для {title} завершён: создано упоминаний: {count}. Статус: "
+"{status}."
+
+#: apps/analysis/views.py:372
+msgid "Select a loaded model before starting live NER."
+msgstr "Выберите загруженную модель перед запуском Live NER."
+
+#: apps/analysis/views.py:385
+#, python-brace-format
+msgid "Live NER job queued for {title}. The background worker will run it."
+msgstr ""
+"Задача Live NER для {title} поставлена в очередь. Фоновый процесс её "
+"выполнит."
+
+#: apps/analysis/views.py:394
+#, python-brace-format
+msgid "Live NER is already {status} for this meeting."
+msgstr "Live NER для этой встречи уже в статусе {status}."
+
+#: apps/analysis/views.py:436
+msgid "Select at least one entity category to summarize."
+msgstr "Выберите хотя бы одну категорию сущностей для сводки."
+
+#: apps/analysis/views.py:449 apps/meetings/views.py:1542
+#, python-brace-format
+msgid ""
+"Entity summary job queued for {title}. The background worker will run it."
+msgstr ""
+"Задача сводок сущностей для {title} поставлена в очередь. Фоновый процесс её "
+"выполнит."
+
+#: apps/analysis/views.py:457 apps/meetings/views.py:1550
+#, python-brace-format
+msgid "Entity summary is already {status} for this meeting."
+msgstr "Сводка сущностей для этой встречи уже в статусе {status}."
+
+#: apps/analysis/views.py:602
+msgid "Invalid JSON."
+msgstr "Некорректный JSON."
+
+#: apps/analysis/views.py:604
+msgid "Invalid payload."
+msgstr "Некорректные данные."
+
+#: apps/analysis/views.py:610
+msgid "summary_ids must be a list."
+msgstr "summary_ids должен быть списком."
+
+#: apps/analysis/views.py:621
+msgid "No valid summaries selected."
+msgstr "Не выбраны корректные сводки."
+
+#: apps/analysis/views.py:658
+msgid "Select at least one entity category to delete from summaries."
+msgstr "Выберите хотя бы одну категорию сущностей для удаления из сводок."
+
+#: apps/analysis/views.py:677
+#, python-brace-format
+msgid "Deleted {count} entity summary for categories: {labels}."
+msgid_plural "Deleted {count} entity summaries for categories: {labels}."
+msgstr[0] "Удалена {count} сводка сущности для категорий: {labels}."
+msgstr[1] "Удалены {count} сводки сущностей для категорий: {labels}."
+msgstr[2] "Удалено {count} сводок сущностей для категорий: {labels}."
+msgstr[3] "Удалено {count} сводок сущностей для категорий: {labels}."
+
+#: apps/analysis/views.py:685
+#, python-brace-format
+msgid "No entity summaries found for categories: {labels}."
+msgstr "Сводки сущностей для категорий не найдены: {labels}."
+
+#: apps/analysis/views.py:866
+#, python-brace-format
+msgid ""
+"Pruned NER history: {meetings} meetings, {history} history rows, {mentions} "
+"superseded mentions deleted, {orphans} orphan entities removed."
+msgstr ""
+"История NER очищена: встреч — {meetings}, строк истории — {history}, "
+"замещённых упоминаний удалено — {mentions}, сущностей-сирот удалено — "
+"{orphans}."
+
+#: apps/analysis/views.py:879
+msgid "No soft-superseded NER history to prune."
+msgstr "Нет мягко замещённой истории NER для очистки."
+
+#: apps/analysis/views.py:980 apps/analysis/views.py:1420
+#: templates/analysis/entity_dictionary.html:226
+msgid "Global"
+msgstr "Глобальные"
+
+#: apps/analysis/views.py:983 apps/meetings/views.py:210
+msgid "Untitled"
+msgstr "Без названия"
+
+#: apps/analysis/views.py:1016 templates/analysis/entity_dictionary.html:233
+msgid "No aliases"
+msgstr "Нет алиасов"
+
+#: apps/analysis/views.py:1255
+msgid "Canonical Name"
+msgstr "Каноническое имя"
+
+#: apps/analysis/views.py:1256 templates/analysis/mention_editor.html:115
+#: templates/analysis/review_queue.html:280 templates/meetings/detail.html:750
+msgid "Category"
+msgstr "Категория"
+
+#: apps/analysis/views.py:1257 templates/core/upload_meeting.html:35
+#: templates/core/upload_meeting.html:142 templates/meetings/list.html:264
+#: templates/projects/analytics.html:133 templates/projects/analytics.html:139
+#: templates/projects/contradictions.html:115
+#: templates/projects/contradictions.html:121
+msgid "Project"
+msgstr "Проект"
+
+#: apps/analysis/views.py:1258
+msgid "Aliases"
+msgstr "Алиасы"
+
+#: apps/analysis/views.py:1259 templates/projects/analytics.html:262
+msgid "Mentions"
+msgstr "Упоминания"
+
+#: apps/analysis/views.py:1262
+msgid ""
+"Alternative names, spellings, or synonyms that map to the same canonical "
+"entity."
+msgstr ""
+"Альтернативные имена, написания или синонимы той же канонической сущности."
+
+#: apps/analysis/views.py:1263
+msgid ""
+"How many extracted mentions across meetings are linked to this canonical "
+"entity."
+msgstr ""
+"Сколько извлечённых упоминаний во встречах связано с этой канонической "
+"сущностью."
+
+#: apps/analysis/views.py:1327
+#, python-brace-format
+msgid "Deleted {count} orphaned entity with no active mentions."
+msgid_plural "Deleted {count} orphaned entities with no active mentions."
+msgstr[0] "Удалена {count} сущность-сирота без активных упоминаний."
+msgstr[1] "Удалены {count} сущности-сироты без активных упоминаний."
+msgstr[2] "Удалено {count} сущностей-сирот без активных упоминаний."
+msgstr[3] "Удалено {count} сущностей-сирот без активных упоминаний."
+
+#: apps/analysis/views.py:1333
+msgid "No orphaned entities to delete."
+msgstr "Нет сущностей-сирот для удаления."
+
+#: apps/analysis/views.py:1366
+#: templates/analysis/partials/ner_runs_panel.html:39
+msgid "No NER run history for this meeting."
+msgstr "Нет истории запусков NER для этой встречи."
+
+#: apps/analysis/views.py:1428
+msgid "No meetings found for this entity in the project."
+msgstr "В проекте нет встреч с этой сущностью."
+
+#: apps/analysis/views.py:1445
+msgid "Unsupported mention action"
+msgstr "Неподдерживаемое действие с упоминанием"
+
+#: apps/analysis/views.py:1531 apps/analysis/views.py:1875
+msgid "Invalid category"
+msgstr "Некорректная категория"
+
+#: apps/analysis/views.py:1582
+msgid "Unsupported bulk action"
+msgstr "Неподдерживаемое массовое действие"
+
+#: apps/analysis/views.py:1584
+msgid "Select at least one mention for bulk review."
+msgstr "Выберите хотя бы одно упоминание для массового ревью."
+
+#: apps/analysis/views.py:1620
+#, python-brace-format
+msgid "Reviewed {count} mention."
+msgid_plural "Reviewed {count} mentions."
+msgstr[0] "Проверено {count} упоминание."
+msgstr[1] "Проверено {count} упоминания."
+msgstr[2] "Проверено {count} упоминаний."
+msgstr[3] "Проверено {count} упоминаний."
+
+#: apps/analysis/views.py:1657
+msgid "No mentions to edit in this meeting."
+msgstr "В этой встрече нет упоминаний для редактирования."
+
+#: apps/analysis/views.py:1847
+#, python-brace-format
+msgid "Marked {count} mention as reviewed."
+msgid_plural "Marked {count} mentions as reviewed."
+msgstr[0] "Отмечено как проверенное {count} упоминание."
+msgstr[1] "Отмечено как проверенные {count} упоминания."
+msgstr[2] "Отмечено как проверенные {count} упоминаний."
+msgstr[3] "Отмечено как проверенные {count} упоминаний."
+
+#: apps/analysis/views.py:1873
+msgid "Unknown entity group"
+msgstr "Неизвестная группа сущностей"
+
+#: apps/analysis/views.py:1882 apps/analysis/views.py:1884
+msgid "Invalid expected count"
+msgstr "Некорректное ожидаемое число вхождений"
+
+#: apps/analysis/views.py:1889
+msgid ""
+"This entity group changed since the page was loaded. Refresh and try again."
+msgstr ""
+"Группа сущностей изменилась с момента загрузки страницы. Обновите страницу и "
+"попробуйте снова."
+
+#: apps/analysis/views.py:1939 apps/analysis/views.py:2001
+msgid "All occurrences are already in this category."
+msgstr "Все вхождения уже относятся к этой категории."
+
+#: apps/analysis/views.py:1993
+#, python-brace-format
+msgid "Updated category for {count} occurrence."
+msgid_plural "Updated category for {count} occurrences."
+msgstr[0] "Категория обновлена для {count} вхождения."
+msgstr[1] "Категория обновлена для {count} вхождений."
+msgstr[2] "Категория обновлена для {count} вхождений."
+msgstr[3] "Категория обновлена для {count} вхождений."
+
+#: apps/analysis/views.py:2088
+#, fuzzy
+#| msgid "Project name is required."
+msgid "canonical_name is required"
+msgstr "Укажите название проекта."
+
+#: apps/analysis/views.py:2114
+#, fuzzy
+#| msgid "Unlinked Entity"
+msgid "Invalid linked entity"
+msgstr "Несвязанная сущность"
+
+#: apps/core/forms.py:53 apps/projects/services.py:30
+msgid "Project name is required."
+msgstr "Укажите название проекта."
+
+#: apps/core/forms.py:72
+msgid "You do not have permission to import meetings into this project."
+msgstr "У вас нет прав импортировать встречи в этот проект."
+
+#: apps/core/forms.py:79
+msgid "No importable projects. Ask for project_manager or analyst access."
+msgstr ""
+"Нет проектов для импорта. Запросите доступ project_manager или analyst."
+
+#: apps/core/forms.py:140 apps/core/i18n.py:158
+#: apps/meetings/audio_upload.py:148 apps/meetings/services.py:23
+msgid "Meeting title is required."
+msgstr "Укажите название встречи."
+
+#: apps/core/forms.py:149
+msgid "Unsupported file type. Allowed extensions: "
+msgstr "Неподдерживаемый тип файла. Допустимые расширения: "
+
+#: apps/core/forms.py:153
+msgid "Audio file is empty."
+msgstr "Аудиофайл пуст."
+
+#: apps/core/forms.py:178
+#, python-brace-format
+msgid ""
+"Unexpected content type {content_type}. Expected an audio file or a video "
+"file with an audio track."
+msgstr ""
+"Неожиданный тип содержимого {content_type}. Ожидается аудиофайл или "
+"видеофайл со звуковой дорожкой."
+
+#: apps/core/forms.py:270
+msgid "Telemost transcript must be a .txt file."
+msgstr "Транскрипт Telemost должен быть файлом .txt."
+
+#: apps/core/forms.py:281
+msgid "Telemost transcript must be UTF-8 encoded text."
+msgstr "Транскрипт Telemost должен быть текстом в кодировке UTF-8."
+
+#: apps/core/forms.py:290
+msgid "Telemost transcript file is empty."
+msgstr "Файл транскрипта Telemost пуст."
+
+#: apps/core/i18n.py:90 templates/meetings/speakers.html:61
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: apps/core/i18n.py:119
+msgid "Unknown category"
+msgstr "Неизвестная категория"
+
+#: apps/core/i18n.py:120
+msgid "just now"
+msgstr "только что"
+
+#: apps/core/i18n.py:121
+#, python-brace-format
+msgid "{n}m ago"
+msgstr "{n} мин. назад"
+
+#: apps/core/i18n.py:122
+#, python-brace-format
+msgid "{n}h ago"
+msgstr "{n} ч. назад"
+
+#: apps/core/i18n.py:123
+#, python-brace-format
+msgid "{n}d ago"
+msgstr "{n} дн. назад"
+
+#: apps/core/i18n.py:124
+msgid "Details"
+msgstr "Подробнее"
+
+#: apps/core/i18n.py:125
+msgid "success"
+msgstr "успех"
+
+#: apps/core/i18n.py:126
+msgid "error"
+msgstr "ошибка"
+
+#: apps/core/i18n.py:127
+msgid "warning"
+msgstr "предупреждение"
+
+#: apps/core/i18n.py:128
+msgid "info"
+msgstr "информация"
+
+#: apps/core/i18n.py:129
+msgid "1 match"
+msgstr "1 совпадение"
+
+#: apps/core/i18n.py:130
+#, python-brace-format
+msgid "{n} matches"
+msgstr "{n} совпадений"
+
+#: apps/core/i18n.py:131
+#, python-brace-format
+msgid "{n} total"
+msgstr "всего {n}"
+
+#: apps/core/i18n.py:132
+msgid "Expand quotes"
+msgstr "Развернуть цитаты"
+
+#: apps/core/i18n.py:133 templates/meetings/partials/quotes_panel.html:25
+msgid "Collapse quotes"
+msgstr "Свернуть цитаты"
+
+#: apps/core/i18n.py:134
+msgid "Expand"
+msgstr "Развернуть"
+
+#: apps/core/i18n.py:135 templates/analysis/mention_editor.html:77
+#: templates/meetings/partials/quotes_panel.html:26
+msgid "Collapse"
+msgstr "Свернуть"
+
+#: apps/core/i18n.py:136
+msgid "Expand history"
+msgstr "Развернуть историю"
+
+#: apps/core/i18n.py:137
+msgid "Collapse history"
+msgstr "Свернуть историю"
+
+#: apps/core/i18n.py:138
+msgid "Create project…"
+msgstr "Создать проект…"
+
+#: apps/core/i18n.py:139 templates/analysis/mention_editor.html:213
+#: templates/base.html:98
+msgid "Delete"
+msgstr "Удалить"
+
+#: apps/core/i18n.py:140
+#, python-brace-format
+msgid "Delete ({n})"
+msgstr "Удалить ({n})"
+
+#: apps/core/i18n.py:141
+msgid "1 summary"
+msgstr "1 сводка"
+
+#: apps/core/i18n.py:142 apps/core/i18n.py:155
+#, python-brace-format
+msgid "{n} summaries"
+msgstr "{n} сводок"
+
+#: apps/core/i18n.py:143
+#, python-brace-format
+msgid "Delete {label}? This cannot be undone."
+msgstr "Удалить {label}? Это действие нельзя отменить."
+
+#: apps/core/i18n.py:144
+#, python-brace-format
+msgid "Delete failed ({status})."
+msgstr "Не удалось удалить ({status})."
+
+#: apps/core/i18n.py:145
+msgid "Delete failed. Please try again."
+msgstr "Не удалось удалить. Попробуйте ещё раз."
+
+#: apps/core/i18n.py:146
+#, python-brace-format
+msgid "Select summary for {name}"
+msgstr "Выберите сводку для {name}"
+
+#: apps/core/i18n.py:147
+msgid "No summaries for this filter."
+msgstr "Нет сводок по этому фильтру."
+
+#: apps/core/i18n.py:148
+msgid "No summaries in this report."
+msgstr "В этом отчёте нет сводок."
+
+#: apps/core/i18n.py:149
+msgid "Renamed"
+msgstr "Переименовано"
+
+#: apps/core/i18n.py:151
+msgid "Unchanged"
+msgstr "Без изменений"
+
+#: apps/core/i18n.py:152
+#, python-brace-format
+msgid "{renamed} renamed · {merged} merged · {unchanged} unchanged"
+msgstr ""
+"{renamed} переименовано · {merged} объединено · {unchanged} без изменений"
+
+#: apps/core/i18n.py:153
+#, python-brace-format
+msgid "({n} checked)"
+msgstr "({n} проверено)"
+
+#: apps/core/i18n.py:154
+msgid "No entities in this report."
+msgstr "В этом отчёте нет сущностей."
+
+#: apps/core/i18n.py:156
+#, python-brace-format
+msgid "({n} triples)"
+msgstr "({n} троек)"
+
+#: apps/core/i18n.py:157 templates/meetings/detail.html:51
+#: templates/meetings/detail.html:53 templates/meetings/list.html:358
+msgid "Rename meeting"
+msgstr "Переименовать встречу"
+
+#: apps/core/i18n.py:159 templates/meetings/list.html:123
+#: templates/projects/analytics.html:235
+#: templates/projects/contradictions.html:226
+msgid "Select start, then end"
+msgstr "Сначала начало, затем конец"
+
+#: apps/core/i18n.py:160
+msgid "Select end date"
+msgstr "Выберите дату окончания"
+
+#: apps/core/i18n.py:161
+msgid "No meetings"
+msgstr "Нет встреч"
+
+#: apps/core/i18n.py:163
+#, python-brace-format
+msgid "{n} meeting"
+msgstr "{n} встреча"
+
+#: apps/core/i18n.py:164
+#, python-brace-format
+msgctxt "plural-few"
+msgid "{n} meetings"
+msgstr "{n} встречи"
+
+#: apps/core/i18n.py:165
+#, python-brace-format
+msgctxt "plural-many"
+msgid "{n} meetings"
+msgstr "{n} встреч"
+
+#: apps/core/i18n.py:166
+#, python-brace-format
+msgid "{n} meetings"
+msgstr "{n} встреч"
+
+#: apps/core/i18n.py:168 apps/projects/analytics.py:929
+#: templates/analysis/entity_dictionary.html:74
+#: templates/analysis/pipeline.html:61 templates/base.html:137
+#: templates/base.html:140 templates/base.html:178 templates/base.html:181
+#: templates/meetings/detail.html:370 templates/meetings/detail.html:562
+#: templates/meetings/list.html:52
+msgid "All"
+msgstr "Все"
+
+#: apps/core/i18n.py:169 templates/base.html:180
+msgid "All relation types"
+msgstr "Все типы отношений"
+
+#: apps/core/i18n.py:170 templates/base.html:139
+msgid "All entity categories"
+msgstr "Все категории сущностей"
+
+#: apps/core/i18n.py:172
+msgid "January"
+msgstr "Январь"
+
+#: apps/core/i18n.py:173
+msgid "February"
+msgstr "Февраль"
+
+#: apps/core/i18n.py:174
+msgid "March"
+msgstr "Март"
+
+#: apps/core/i18n.py:175
+msgid "April"
+msgstr "Апрель"
+
+#: apps/core/i18n.py:176
+msgid "May"
+msgstr "Май"
+
+#: apps/core/i18n.py:177
+msgid "June"
+msgstr "Июнь"
+
+#: apps/core/i18n.py:178
+msgid "July"
+msgstr "Июль"
+
+#: apps/core/i18n.py:179
+msgid "August"
+msgstr "Август"
+
+#: apps/core/i18n.py:180
+msgid "September"
+msgstr "Сентябрь"
+
+#: apps/core/i18n.py:181
+msgid "October"
+msgstr "Октябрь"
+
+#: apps/core/i18n.py:182
+msgid "November"
+msgstr "Ноябрь"
+
+#: apps/core/i18n.py:183
+msgid "December"
+msgstr "Декабрь"
+
+#: apps/core/i18n.py:186 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "Mo"
+msgstr "Пн"
+
+#: apps/core/i18n.py:187 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "Tu"
+msgstr "Вт"
+
+#: apps/core/i18n.py:188 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "We"
+msgstr "Ср"
+
+#: apps/core/i18n.py:189 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "Th"
+msgstr "Чт"
+
+#: apps/core/i18n.py:190 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "Fr"
+msgstr "Пт"
+
+#: apps/core/i18n.py:191 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "Sa"
+msgstr "Сб"
+
+#: apps/core/i18n.py:192 templates/meetings/list.html:119
+#: templates/projects/analytics.html:231
+#: templates/projects/contradictions.html:222
+msgid "Su"
+msgstr "Вс"
+
+#: apps/core/views.py:40
+#, python-brace-format
+msgid ""
+"Project created: {name}. You are the project manager and can upload audio or "
+"import transcripts."
+msgstr ""
+"Проект создан: {name}. Вы — менеджер проекта и можете загружать аудио или "
+"импортировать транскрипты."
+
+#: apps/core/views.py:70
+#, python-brace-format
+msgid ""
+"Meeting created: {title}. Audio stored. Next: Run ASR on the meeting page."
+msgstr ""
+"Встреча создана: {title}. Аудио сохранено. Далее: запустите ASR на странице "
+"встречи."
+
+#: apps/core/views.py:98
+msgid ""
+"Check Force reimport to replace the existing transcript and reject active "
+"review mentions."
+msgstr ""
+"Включите Force reimport, чтобы заменить существующий транскрипт и отклонить "
+"активные упоминания на ревью."
+
+#: apps/core/views.py:106
+msgid "created"
+msgstr "создан"
+
+#: apps/core/views.py:106
+msgid "updated"
+msgstr "обновлён"
+
+#: apps/core/views.py:110
+#, python-brace-format
+msgid ""
+"Transcript {action}: {title} ({segments} segments, {turns} turns, {speakers} "
+"speakers). NER status is pending — next step: Pipeline / Run NER."
+msgstr ""
+"Транскрипт {action}: {title} ({segments} сегм., {turns} реплик, {speakers} "
+"спикеров). Статус NER — ожидает; следующий шаг: Пайплайн / Запустить NER."
+
+#: apps/meetings/asr_ui.py:152
+#, python-brace-format
+msgid "ASR {status}"
+msgstr "ASR {status}"
+
+#: apps/meetings/asr_ui.py:157
+msgid "ASR pending"
+msgstr "ASR ожидает"
+
+#: apps/meetings/audio_upload.py:48
+#, python-brace-format
+msgid "Unsupported audio extension {ext}. Allowed: {allowed}."
+msgstr "Неподдерживаемое расширение аудио {ext}. Допустимо: {allowed}."
+
+#: apps/meetings/audio_upload.py:61
+msgid ""
+"ffmpeg is required to extract audio from video files. Install imageio-ffmpeg "
+"from requirements.txt."
+msgstr ""
+"Для извлечения аудио из видео нужен ffmpeg. Установите imageio-ffmpeg из "
+"requirements.txt."
+
+#: apps/meetings/audio_upload.py:104
+msgid ""
+"Timed out extracting the audio track. Try a shorter file or convert "
+"to .wav / .mp3 first."
+msgstr ""
+"Истекло время извлечения звуковой дорожки. Попробуйте более короткий файл "
+"или сначала конвертируйте в .wav / .mp3."
+
+#: apps/meetings/audio_upload.py:109
+#, python-brace-format
+msgid "Failed to run ffmpeg: {exc}"
+msgstr "Не удалось запустить ffmpeg: {exc}"
+
+#: apps/meetings/audio_upload.py:118
+msgid "Could not extract an audio track from this file."
+msgstr "Не удалось извлечь звуковую дорожку из этого файла."
+
+#: apps/meetings/audio_upload.py:189
+#, python-brace-format
+msgid "Failed to store audio file: {exc}"
+msgstr "Не удалось сохранить аудиофайл: {exc}"
+
+#: apps/meetings/importers.py:42
+msgid ""
+"Transcript re-import would detach existing mention review data. Reject/"
+"supersede mentions first or rerun with --force."
+msgstr ""
+"Повторный импорт транскрипта отвяжет данные ревью упоминаний. Сначала "
+"отклоните или заместите упоминания либо повторите запуск с --force."
+
+#: apps/meetings/views.py:541
+msgid "Unlinked Entity"
+msgstr "Несвязанная сущность"
+
+#: apps/meetings/views.py:1093
+#, python-brace-format
+msgid "Cursor CLI failed: {exc}"
+msgstr "Сбой Cursor CLI: {exc}"
+
+#: apps/meetings/views.py:1100
+#, python-brace-format
+msgid "Entity normalize rejected: {detail}"
+msgstr "Нормализация сущностей отклонена: {detail}"
+
+#: apps/meetings/views.py:1104
+msgid "No entities to normalize for this meeting."
+msgstr "Для этой встречи нет сущностей для нормализации."
+
+#: apps/meetings/views.py:1114
+#, python-brace-format
+msgid "{renamed} names updated, {merged} merged ({count} entities checked)."
+msgstr ""
+"Обновлено имён: {renamed}, объединено: {merged} (проверено сущностей: "
+"{count})."
+
+#: apps/meetings/views.py:1142
+msgid "Upload audio before running ASR."
+msgstr "Загрузите аудио перед запуском ASR."
+
+#: apps/meetings/views.py:1154
+#, python-brace-format
+msgid "ASR job queued for {title}. The background worker will run it."
+msgstr ""
+"Задача ASR для {title} поставлена в очередь. Фоновый процесс её выполнит."
+
+#: apps/meetings/views.py:1163
+#, python-brace-format
+msgid "ASR is already {status} for this meeting."
+msgstr "ASR для этой встречи уже в статусе {status}."
+
+#: apps/meetings/views.py:1217
+#, python-brace-format
+msgid "Cleared {label}."
+msgstr "{label} очищено."
+
+#: apps/meetings/views.py:1221
+msgid "Unsupported speaker action"
+msgstr "Неподдерживаемое действие со спикером"
+
+#: apps/meetings/views.py:1229
+msgid "Select a speaker, user, or enter a display name."
+msgstr "Выберите спикера, пользователя или введите отображаемое имя."
+
+#: apps/meetings/views.py:1258
+#, python-brace-format
+msgid "Renamed speaker “{old}” → “{new}” and identified {local}."
+msgstr "Спикер “{old}” переименован в “{new}”, идентифицирован {local}."
+
+#: apps/meetings/views.py:1269
+#, python-brace-format
+msgid "Identified {local} as {name}."
+msgstr "{local} идентифицирован как {name}."
+
+#: apps/meetings/views.py:1365
+msgid "No transcript to export. Run ASR first."
+msgstr "Нет транскрипта для экспорта. Сначала запустите ASR."
+
+#: apps/meetings/views.py:1385
+msgid ""
+"No mentions to export for this scope. Run NER first, approve mentions, or "
+"use Non rejected / All on the meetings list."
+msgstr ""
+"Нет упоминаний для экспорта в этой области. Сначала запустите NER, одобрите "
+"упоминания или выберите «Не отклонённые» / «Все» в списке встреч."
+
+#: apps/meetings/views.py:1402
+msgid "Select at least one meeting to export."
+msgstr "Выберите хотя бы одну встречу для экспорта."
+
+#: apps/meetings/views.py:1426
+msgid ""
+"No mentions to export for this scope. Run NER first, or choose Non "
+"rejected / All."
+msgstr ""
+"Нет упоминаний для экспорта в этой области. Сначала запустите NER или "
+"выберите «Не отклонённые» / «Все»."
+
+#: apps/meetings/views.py:1457
+#, python-brace-format
+msgid "Renamed meeting to \"{title}\"."
+msgstr "Встреча переименована в \"{title}\"."
+
+#: apps/meetings/views.py:1472 apps/meetings/views.py:1500
+#, python-brace-format
+msgid "Deleted meeting \"{title}\"."
+msgstr "Встреча \"{title}\" удалена."
+
+#: apps/meetings/views.py:1483
+msgid "Select at least one meeting to delete."
+msgstr "Выберите хотя бы одну встречу для удаления."
+
+#: apps/meetings/views.py:1505
+#, python-brace-format
+msgid "Deleted {count} meeting."
+msgid_plural "Deleted {count} meetings."
+msgstr[0] "Удалена {count} встреча."
+msgstr[1] "Удалены {count} встречи."
+msgstr[2] "Удалено {count} встреч."
+msgstr[3] "Удалено {count} встреч."
+
+#: apps/meetings/views.py:1527
+msgid ""
+"Meeting-level contradiction generation was removed. Use the operator command "
+"run_contradiction_retrieval for cross-meeting candidate retrieval."
+msgstr ""
+
+#: apps/meetings/views.py:1580
+msgid "Speaker name is required."
+msgstr "Укажите имя спикера."
+
+#: apps/meetings/views.py:1593
+#, python-brace-format
+msgid "A project speaker named “{name}” already exists."
+msgstr "Спикер проекта с именем “{name}” уже существует."
+
+#: apps/meetings/views.py:1684 apps/meetings/views.py:1699
+#: templates/projects/contradictions.html:141
+#: templates/projects/contradictions.html:142
+msgid "Entity"
+msgstr "Сущность"
+
+#: apps/meetings/views.py:1685 apps/meetings/views.py:1717
+#: templates/meetings/partials/quotes_panel.html:67
+msgid "No transcript quotes found for this entity."
+msgstr "Для этой сущности нет цитат из транскрипта."
+
+#: apps/meetings/views.py:1742
+msgid "Meeting audio is not available"
+msgstr "Аудио встречи недоступно"
+
+#: apps/meetings/views.py:1744
+msgid "Invalid audio sample window"
+msgstr "Некорректный интервал аудиофрагмента"
+
+#: apps/meetings/views.py:1794
+msgid "Named entities"
+msgstr "Именованные сущности"
+
+#: apps/meetings/views.py:1795
+msgid "No named-entity quotes found for this speaker."
+msgstr "Для этого спикера нет цитат именованных сущностей."
+
+#: apps/projects/analytics.py:958
+msgid ""
+"Entities with mentions that need review or summaries from stale meetings"
+msgstr "Сущности с упоминаниями на проверку или сводками из устаревших встреч"
+
+#: apps/projects/contradictions.py:78
+msgid "Cross-speaker conflict"
+msgstr "Конфликт разных спикеров"
+
+#: apps/projects/contradictions.py:79
+msgid "Same-speaker view change"
+msgstr "Смена позиции того же спикера"
+
+#: apps/projects/contradictions.py:82
+msgid "Retrieval score"
+msgstr "Скор retrieval"
+
+#: apps/projects/contradictions.py:83
+msgid "Cosine similarity"
+msgstr "Косинусное сходство"
+
+#: apps/projects/contradictions.py:84
+msgid "Cosine distance"
+msgstr "Косинусное расстояние"
+
+msgid "Topic compatible"
+msgstr "Тема совместима"
+
+msgid "Topic borderline"
+msgstr "Тема пограничная"
+
+msgid "Topic incompatible"
+msgstr "Тема несовместима"
+
+msgid "Topic unavailable"
+msgstr "Тема недоступна"
+
+msgid "Two different people. Their statements can contradict each other."
+msgstr "Два разных человека. Их высказывания могут противоречить друг другу."
+
+msgid "One person speaking at different times. This is a view change, not a two-person contradiction."
+msgstr ""
+"Один человек в разные моменты. Это смена позиции, а не противоречие двух "
+"людей."
+
+msgid "Speaker not identified"
+msgstr "Спикер не опознан"
+
+msgid ""
+"Transcripts and summaries can already exist. This happens when a speaker "
+"is not linked to a project member, or when only a meeting-local label is "
+"known. Those labels are not reused across meetings, so the pair stays "
+"uncertain, not a contradiction."
+msgstr ""
+"Реплики и сводки могут быть уже готовы. Так бывает, если спикер не привязан "
+"к участнику проекта или известна только метка внутри встречи. Между "
+"встречами такие метки не считаются одним человеком, поэтому пара остаётся "
+"неопределённой, а не противоречием."
+
+msgid "No boxes checked includes every value. Check one or more to show only those."
+msgstr ""
+"Пустой набор включает все значения. Отметьте один или несколько пунктов, "
+"чтобы показать только их."
+
+msgid "The two meetings look like the same task for this entity."
+msgstr "Две встречи выглядят как одна задача для этой сущности."
+
+msgid "Uncertain topic match. The pair may be ranked lower, but it is still checked."
+msgstr ""
+"Неясное совпадение темы. Пара может быть ниже в списке, но её всё равно "
+"проверяют."
+
+msgid "The meetings look like different tasks. Strong mismatches may be dropped before analysis."
+msgstr ""
+"Встречи выглядят как разные задачи. Сильные несовпадения могут быть отсеяны "
+"до анализа."
+
+msgid "Meeting context is missing, hidden, or stale. This is not a score of zero."
+msgstr ""
+"Контекст встречи отсутствует, скрыт или устарел. Это не нулевой скор."
+
+msgid "The automatic model check has not run yet."
+msgstr "Автоматическая проверка моделью ещё не запускалась."
+
+msgid "The model saved a verdict. That does not mean the pair is a contradiction."
+msgstr ""
+"Модель сохранила вердикт. Это не значит, что пара является противоречием."
+
+msgid "The automatic check did not complete."
+msgstr "Автоматическая проверка не завершилась."
+
+msgid "Not yet reviewed by a person."
+msgstr "Ещё не просмотрено человеком."
+
+msgid "The analyst agrees this is a real issue."
+msgstr "Аналитик согласен, что это реальная проблема."
+
+msgid "The analyst dismissed this pair. Running analysis again does not change this."
+msgstr "Аналитик снял эту пару. Повторный запуск анализа это не меняет."
+
+msgid "Topic compatibility"
+msgstr "Совместимость темы"
+
+msgid "Topic score is a retrieval signal, not a probability."
+msgstr "Скор темы — сигнал retrieval, не вероятность."
+
+msgid "Meeting context"
+msgstr "Контекст встречи"
+
+msgid "Left meeting"
+msgstr "Левая встреча"
+
+msgid "Right meeting"
+msgstr "Правая встреча"
+
+msgid "Context unavailable"
+msgstr "Контекст недоступен"
+
+msgid "Context hidden"
+msgstr "Контекст скрыт"
+
+msgid "Topic gate (last run)"
+msgstr "Topic gate (последний прогон)"
+
+msgid "evaluated"
+msgstr "оценено"
+
+msgid "excluded"
+msgstr "исключено"
+
+msgid "penalized"
+msgstr "оштрафовано"
+
+msgid "unavailable"
+msgstr "недоступно"
+
+msgid "penalty"
+msgstr "штраф"
+
+msgid "Unavailable"
+msgstr "Недоступно"
+
+#: apps/projects/contradictions.py:838 templates/analysis/review_queue.html:282
+#: templates/base.html:250 templates/meetings/speakers.html:37
+msgid "Evidence"
+msgstr "Доказательство"
+
+#: apps/projects/contradictions.py:991
+#: templates/projects/partials/contradiction_heatmap.html:5
+msgid "Select an entity to render the position heatmap."
+msgstr "Выберите сущность, чтобы построить тепловую карту позиций."
+
+#: apps/projects/contradictions.py:1062
+msgid "Same position"
+msgstr "Та же позиция"
+
+#: apps/projects/contradictions.py:1070
+msgid "Same meeting — not compared"
+msgstr "Та же встреча — не сравнивается"
+
+#: apps/projects/contradictions.py:1079
+msgid "No candidate for this pair"
+msgstr "Нет кандидата для этой пары"
+
+#: apps/projects/contradictions.py:1106
+#, python-brace-format
+msgid "{left} versus {right}: {verdict}, {metric} {score}"
+msgstr "{left} против {right}: {verdict}, {metric} {score}"
+
+#: apps/projects/contradictions.py:1110
+msgid "unverified"
+msgstr "не проверено"
+
+#: apps/projects/contradictions.py:1131
+msgid "Need at least two accessible positions for a heatmap."
+msgstr "Для тепловой карты нужны хотя бы две доступные позиции."
+
+#: apps/projects/contradictions.py:1161
+msgid "Select a project to run contradiction analysis."
+msgstr "Выберите проект, чтобы запустить анализ противоречий."
+
+#: apps/projects/contradictions.py:1174
+msgid "You do not have permission to start contradiction analysis."
+msgstr "У вас нет прав запускать анализ противоречий."
+
+#: apps/projects/contradictions.py apps/projects/views.py
+msgid "Verifier top-K must be configured on the server."
+msgstr "top-K верификатора должен быть задан на сервере."
+
+#: apps/projects/views.py
+msgid "Select a loaded model before starting contradiction analysis."
+msgstr "Выберите загруженную модель, чтобы запустить анализ противоречий."
+
+#: apps/projects/contradictions.py:1180 apps/projects/views.py:478
+msgid "Contradiction analysis is disabled for this project."
+msgstr "Анализ противоречий отключён для этого проекта."
+
+#: apps/projects/contradictions.py:1183 apps/projects/views.py:483
+msgid ""
+"Embeddings are already running for this project. Wait until they finish."
+msgstr "Для этого проекта уже считаются эмбеддинги. Дождитесь их завершения."
+
+#: apps/projects/contradictions.py:1186
+msgid "A contradiction job is already running for this project."
+msgstr "Для этого проекта уже выполняется задача анализа противоречий."
+
+#: apps/projects/contradictions.py apps/projects/views.py
+msgid "Contradiction web enqueue is disabled in shadow rollout."
+msgstr "Веб-запуск анализа противоречий отключён на этапе shadow."
+
+#: apps/projects/models.py:11
+msgid "Active"
+msgstr "Активный"
+
+#: apps/projects/models.py:12
+msgid "Paused"
+msgstr "Приостановлен"
+
+#: apps/projects/models.py:13
+msgid "Stopped"
+msgstr "Остановлен"
+
+#: apps/projects/models.py:14
+msgid "Finished"
+msgstr "Завершён"
+
+#: apps/projects/models.py:15
+msgid "Archived"
+msgstr "В архиве"
+
+#: apps/projects/services.py:32
+msgid "Authentication required to create a project."
+msgstr "Для создания проекта требуется вход."
+
+#: apps/projects/views.py:129 templates/meetings/speakers.html:160
+msgid "Speaker"
+msgstr "Спикер"
+
+#: apps/projects/views.py:131
+msgid "Organizer"
+msgstr "Организатор"
+
+#: apps/projects/views.py:149
+#: templates/projects/partials/member_meetings_panel.html:26
+msgid "No meetings found for this member."
+msgstr "Для этого участника встреч не найдено."
+
+#: apps/projects/views.py:423
+msgid "Review saved."
+msgstr "Ревью сохранено."
+
+#: apps/projects/views.py:492
+msgid "Could not start contradiction analysis."
+msgstr "Не удалось запустить анализ противоречий."
+
+#: apps/projects/views.py:503
+msgid "Contradiction analysis queued. The background worker will run it."
+msgstr "Анализ противоречий поставлен в очередь. Фоновый процесс его выполнит."
+
+#: apps/projects/views.py:508
+#, python-brace-format
+msgid "Contradiction analysis is already {status} for this project."
+msgstr "Анализ противоречий для этого проекта уже в статусе {status}."
+
+#: audiototext/settings/base.py:139
+msgid "English"
+msgstr "Английский"
+
+#: audiototext/settings/base.py:140
+msgid "Russian"
+msgstr "Русский"
+
+#: audiototext/views.py:6
+msgid "Page not found"
+msgstr "Страница не найдена"
+
+#: templates/analysis/entity_dictionary.html:4
+#: templates/analysis/entity_dictionary.html:9
+#: templates/analysis/partials/ner_runs_panel.html:35
+#: templates/includes/sidebar.html:34 templates/meetings/detail.html:127
+#: templates/meetings/detail.html:536 templates/meetings/list.html:268
+#: templates/projects/analytics.html:61
+msgid "Entities"
+msgstr "Сущности"
+
+#: templates/analysis/entity_dictionary.html:9
+#: templates/analysis/pipeline.html:7 templates/analysis/review_queue.html:9
+#: templates/base.html:26 templates/core/upload_meeting.html:7
+#: templates/meetings/list.html:10
+msgid "Workspace"
+msgstr "Рабочая область"
+
+#: templates/analysis/entity_dictionary.html:15
+msgid "Entity Dictionary"
+msgstr "Словарь сущностей"
+
+#: templates/analysis/entity_dictionary.html:16
+msgid "Canonical list of all entities identified across meetings"
+msgstr "Канонический список всех сущностей, найденных во встречах"
+
+#: templates/analysis/entity_dictionary.html:23
+#, python-format
+msgid ""
+"Delete %(counter)s orphaned entity with no active mentions? This cannot be "
+"undone."
+msgid_plural ""
+"Delete %(counter)s orphaned entities with no active mentions? This cannot be "
+"undone."
+msgstr[0] ""
+"Удалить %(counter)s сущность-сироту без активных упоминаний? Это действие "
+"нельзя отменить."
+msgstr[1] ""
+"Удалить %(counter)s сущности-сироты без активных упоминаний? Это действие "
+"нельзя отменить."
+msgstr[2] ""
+"Удалить %(counter)s сущностей-сирот без активных упоминаний? Это действие "
+"нельзя отменить."
+msgstr[3] ""
+"Удалить %(counter)s сущностей-сирот без активных упоминаний? Это действие "
+"нельзя отменить."
+
+#: templates/analysis/entity_dictionary.html:30
+msgid "Remove entities with 0 active mentions"
+msgstr "Удалить сущности без активных упоминаний"
+
+#: templates/analysis/entity_dictionary.html:30
+msgid "No orphaned entities"
+msgstr "Нет сущностей-сирот"
+
+#: templates/analysis/entity_dictionary.html:36
+msgid "Delete orphans"
+msgstr "Удалить сирот"
+
+#: templates/analysis/entity_dictionary.html:62
+#: templates/meetings/detail.html:543
+msgid "Search entities…"
+msgstr "Поиск сущностей…"
+
+#: templates/analysis/entity_dictionary.html:67
+#: templates/analysis/entity_dictionary.html:68
+#: templates/meetings/detail.html:361 templates/meetings/detail.html:362
+#: templates/meetings/detail.html:554 templates/meetings/detail.html:555
+#: templates/projects/analytics.html:126
+msgid "Clear search"
+msgstr "Очистить поиск"
+
+#: templates/analysis/entity_dictionary.html:85
+#: templates/meetings/list.html:311
+msgid "entities"
+msgstr "сущности"
+
+#: templates/analysis/entity_dictionary.html:108
+#, python-format
+msgid "Filter %(label)s"
+msgstr "Фильтр: %(label)s"
+
+#: templates/analysis/entity_dictionary.html:120
+#, python-format
+msgid "Clear %(label)s filter"
+msgstr "Сбросить фильтр «%(label)s»"
+
+#: templates/analysis/entity_dictionary.html:121
+#: templates/meetings/list.html:232
+msgid "Clear filter"
+msgstr "Сбросить фильтр"
+
+#: templates/analysis/entity_dictionary.html:160
+#: templates/meetings/list.html:244
+msgid "Select all"
+msgstr "Выбрать все"
+
+#: templates/analysis/entity_dictionary.html:170
+#: templates/meetings/list.html:254
+msgid "No values"
+msgstr "Нет значений"
+
+#: templates/analysis/entity_dictionary.html:173
+#: templates/analysis/review_queue.html:241 templates/meetings/list.html:257
+#: templates/projects/analytics.html:278
+#: templates/projects/contradictions.html:310
+msgid "Apply"
+msgstr "Применить"
+
+#: templates/analysis/entity_dictionary.html:175
+#: templates/analysis/pipeline.html:78 templates/analysis/review_queue.html:110
+#: templates/analysis/review_queue.html:127
+#: templates/analysis/review_queue.html:151
+#: templates/analysis/review_queue.html:169
+#: templates/analysis/review_queue.html:236
+#: templates/analysis/review_queue.html:243 templates/meetings/list.html:125
+#: templates/meetings/list.html:188 templates/meetings/list.html:259
+#: templates/meetings/speakers.html:225 templates/projects/analytics.html:127
+#: templates/projects/analytics.html:153 templates/projects/analytics.html:236
+#: templates/projects/analytics.html:286
+#: templates/projects/contradictions.html:135
+#: templates/projects/contradictions.html:227
+#: templates/projects/contradictions.html:318
+msgid "Clear"
+msgstr "Сбросить"
+
+#: templates/analysis/entity_dictionary.html:187
+#: templates/analysis/review_queue.html:210 templates/meetings/list.html:160
+msgid "More info"
+msgstr "Справка"
+
+#: templates/analysis/entity_dictionary.html:244
+msgid "No entities found in the dictionary."
+msgstr "В словаре нет сущностей."
+
+#: templates/analysis/mention_editor.html:5
+msgid "Edit Mentions"
+msgstr "Редактировать упоминания"
+
+#: templates/analysis/mention_editor.html:10
+#: templates/analysis/partials/entity_meetings_panel.html:5
+#: templates/base.html:26 templates/core/upload_meeting.html:17
+#: templates/includes/sidebar.html:7 templates/meetings/detail.html:31
+#: templates/meetings/list.html:5 templates/meetings/list.html:10
+#: templates/meetings/list.html:16 templates/meetings/speakers.html:9
+#: templates/projects/analytics.html:9 templates/projects/analytics.html:56
+#: templates/projects/contradictions.html:9
+#: templates/projects/partials/member_meetings_panel.html:5
+#: templates/projects/team.html:7
+msgid "Meetings"
+msgstr "Встречи"
+
+#: templates/analysis/mention_editor.html:14
+#, python-format
+msgid "Edit: %(text)s"
+msgstr "Редактировать: %(text)s"
+
+#: templates/analysis/mention_editor.html:14
+#, python-format
+msgid "Edit: \"%(text)s\""
+msgstr "Редактировать: \"%(text)s\""
+
+#: templates/analysis/mention_editor.html:21
+msgid "Back to Meeting Detail"
+msgstr "К карточке встречи"
+
+#: templates/analysis/mention_editor.html:25
+msgid "Inline mention editor"
+msgstr "Встроенный редактор упоминаний"
+
+#: templates/analysis/mention_editor.html:27
+msgid "Reviewing low-confidence mentions"
+msgstr "Ревью упоминаний с низкой уверенностью"
+
+#: templates/analysis/mention_editor.html:27
+#: templates/analysis/mention_editor.html:263
+msgid "remaining"
+msgstr "осталось"
+
+#: templates/analysis/mention_editor.html:31
+#: templates/analysis/pipeline.html:17
+#: templates/projects/partials/contradictions_results.html:17
+msgid "pending"
+msgstr "ожидает"
+
+#: templates/analysis/mention_editor.html:36
+msgid "Mark all reviewed"
+msgstr "Отметить все как проверенные"
+
+#: templates/analysis/mention_editor.html:64
+#: templates/analysis/partials/mention_row.html:35
+msgid "needs review"
+msgstr "нужно ревью"
+
+#: templates/analysis/mention_editor.html:74
+msgid "Drag to move"
+msgstr "Перетащите, чтобы переместить"
+
+#: templates/analysis/mention_editor.html:75
+msgid "Edit mention"
+msgstr "Редактировать упоминание"
+
+#: templates/analysis/mention_editor.html:80 templates/base.html:52
+#: templates/base.html:99 templates/core/upload_meeting.html:222
+#: templates/meetings/detail.html:738
+msgid "Close"
+msgstr "Закрыть"
+
+#: templates/analysis/mention_editor.html:97
+msgid "Surface text"
+msgstr "Исходный текст"
+
+#: templates/analysis/mention_editor.html:102
+msgid "Verbatim from transcript — not editable"
+msgstr "Дословно из транскрипта — нельзя изменить"
+
+#: templates/analysis/mention_editor.html:105
+msgid ""
+"Locked to transcript text. Edit Normalized text if the canonical spelling "
+"differs."
+msgstr ""
+"Зафиксировано текстом транскрипта. Измените нормализованный текст, если "
+"каноническое написание другое."
+
+#: templates/analysis/mention_editor.html:110
+msgid "Normalized text"
+msgstr "Нормализованный текст"
+
+#: templates/analysis/mention_editor.html:126
+msgid "Linked entity"
+msgstr "Связанная сущность"
+
+#: templates/analysis/mention_editor.html:128
+msgid "Unlinked"
+msgstr "Не связано"
+
+#: templates/analysis/mention_editor.html:144
+msgid "Create new dictionary link"
+msgstr "Создать новую связь в словаре"
+
+#: templates/analysis/mention_editor.html:146
+msgid "New entity category"
+msgstr "Категория новой сущности"
+
+#: templates/analysis/mention_editor.html:157
+#: templates/projects/analytics.html:263
+msgid "Name"
+msgstr "Имя"
+
+#: templates/analysis/mention_editor.html:159
+msgid "New entity name"
+msgstr "Имя новой сущности"
+
+#: templates/analysis/mention_editor.html:162
+msgid "Create &amp; link"
+msgstr "Создать и связать"
+
+#: templates/analysis/mention_editor.html:171
+msgid "Adjudication status"
+msgstr "Статус ревью"
+
+#: templates/analysis/mention_editor.html:172
+msgid "Status meanings"
+msgstr "Значения статусов"
+
+#: templates/analysis/mention_editor.html:180
+msgid "model output, not reviewed yet."
+msgstr "выход модели, ещё не проверено."
+
+#: templates/analysis/mention_editor.html:181
+msgid "confirmed without edits."
+msgstr "подтверждено без правок."
+
+#: templates/analysis/mention_editor.html:182
+msgid "reviewed and corrected (normalized text, category, or linked entity)."
+msgstr ""
+"проверено и исправлено (нормализованный текст, категория или связанная "
+"сущность)."
+
+#: templates/analysis/mention_editor.html:183
+msgid "discarded; excluded from analytics and approved export."
+msgstr "отброшено; не входит в аналитику и одобренный экспорт."
+
+#: templates/analysis/mention_editor.html:194
+msgid "Model confidence"
+msgstr "Уверенность модели"
+
+#: templates/analysis/mention_editor.html:204
+#, python-format
+msgid "Below threshold (70%%) — flagged for review"
+msgstr "Ниже порога (70%%) — отмечено для ревью"
+
+#: templates/analysis/mention_editor.html:211
+msgid "Save &amp; Next"
+msgstr "Сохранить и далее"
+
+#: templates/analysis/mention_editor.html:215
+msgid "Drag header to move · Collapse to peek · Esc to close"
+msgstr "Перетащите заголовок · сверните, чтобы подсмотреть · Esc — закрыть"
+
+#: templates/analysis/mention_editor.html:220
+msgid "Edit history"
+msgstr "История правок"
+
+#: templates/analysis/mention_editor.html:227
+msgid "by"
+msgstr "от"
+
+#: templates/analysis/mention_editor.html:229 templates/meetings/list.html:18
+msgid "ago"
+msgstr "назад"
+
+#: templates/analysis/mention_editor.html:247
+msgid "Review Progress"
+msgstr "Прогресс ревью"
+
+#: templates/analysis/mention_editor.html:248
+msgid "of"
+msgstr "из"
+
+#: templates/analysis/mention_editor.html:262
+msgid "reviewed"
+msgstr "проверено"
+
+#: templates/analysis/mention_editor.html:267
+msgid "Review outcomes by status"
+msgstr "Итоги ревью по статусам"
+
+#: templates/analysis/mention_editor.html:281 templates/meetings/list.html:180
+msgid "All mentions"
+msgstr "Все упоминания"
+
+#: templates/analysis/mention_editor.html:281
+msgid "Pending review"
+msgstr "Ожидает ревью"
+
+#: templates/analysis/mention_editor.html:299
+msgid "No pending mentions"
+msgstr "Нет ожидающих упоминаний"
+
+#: templates/analysis/mention_editor.html:303
+msgid "Recently reviewed"
+msgstr "Недавно проверенные"
+
+#: templates/analysis/mention_editor.html:321
+msgid "No reviewed mentions yet"
+msgstr "Проверенных упоминаний пока нет"
+
+#: templates/analysis/partials/contradiction_job_status.html:24
+#: templates/analysis/partials/entity_summary_job_status.html:30
+msgid "Running…"
+msgstr "Выполняется…"
+
+#: templates/analysis/partials/contradiction_job_status.html:45
+#: templates/analysis/partials/entity_summary_job_status.html:34
+#: templates/analysis/partials/ner_job_status.html:23
+#: templates/meetings/partials/asr_job_status.html:23
+msgid "Status updates automatically."
+msgstr "Статус обновляется автоматически."
+
+#: templates/analysis/partials/entity_meetings_panel.html:8
+#: templates/meetings/list.html:18
+#: templates/projects/partials/member_meetings_panel.html:7
+#, python-format
+msgid "%(counter)s meeting"
+msgid_plural "%(counter)s meetings"
+msgstr[0] "%(counter)s встреча"
+msgstr[1] "%(counter)s встречи"
+msgstr[2] "%(counter)s встреч"
+msgstr[3] "%(counter)s встреч"
+
+#: templates/analysis/partials/entity_meetings_panel.html:12
+#: templates/projects/partials/member_meetings_panel.html:10
+msgid "Close meetings"
+msgstr "Закрыть встречи"
+
+#: templates/analysis/partials/entity_meetings_panel.html:32
+msgid "No meetings found for this entity."
+msgstr "Для этой сущности встреч не найдено."
+
+#: templates/analysis/partials/mention_row.html:14
+msgid "Entity:"
+msgstr "Сущность:"
+
+#: templates/analysis/partials/mention_row.html:20
+#: templates/meetings/speakers.html:66
+msgid "confidence"
+msgstr "уверенность"
+
+#: templates/analysis/partials/mention_row.html:38
+msgid "Gold annotation"
+msgstr "Эталонная разметка"
+
+#: templates/analysis/partials/mention_row.html:38
+msgid "Gold"
+msgstr "Эталон"
+
+#: templates/analysis/partials/mention_row.html:62
+msgid "Approve"
+msgstr "Одобрить"
+
+#: templates/analysis/partials/mention_row.html:74
+#: templates/projects/partials/contradiction_detail.html:94
+#: templates/projects/partials/contradiction_detail.html:97
+msgid "Reject"
+msgstr "Отклонить"
+
+#: templates/analysis/partials/mention_row.html:78
+#: templates/meetings/detail.html:649 templates/meetings/detail.html:650
+msgid "Edit Inline"
+msgstr "Править здесь"
+
+#: templates/analysis/partials/mention_row.html:83
+#: templates/meetings/speakers.html:236
+msgid "Read only"
+msgstr "Только чтение"
+
+#: templates/analysis/partials/ner_runs_panel.html:5
+msgid "NER runs"
+msgstr "Запуски NER"
+
+#: templates/analysis/partials/ner_runs_panel.html:7
+#, python-format
+msgid "%(counter)s run"
+msgid_plural "%(counter)s runs"
+msgstr[0] "%(counter)s запуск"
+msgstr[1] "%(counter)s запуска"
+msgstr[2] "%(counter)s запусков"
+msgstr[3] "%(counter)s запусков"
+
+#: templates/analysis/partials/ner_runs_panel.html:10
+msgid "Close NER runs"
+msgstr "Закрыть запуски NER"
+
+#: templates/analysis/partials/ner_runs_panel.html:30
+msgid "NER pipeline duration"
+msgstr "Длительность пайплайна NER"
+
+#: templates/analysis/partials/ner_runs_panel.html:34
+msgid "Named entities in this run"
+msgstr "Именованные сущности в этом запуске"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:15
+#: templates/meetings/list.html:286
+msgid "no sample_id"
+msgstr "нет sample_id"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:18
+msgid "ASR job:"
+msgstr "Задача ASR:"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:23
+#: templates/meetings/detail.html:105 templates/meetings/detail.html:109
+msgid "Live job:"
+msgstr "Live-задача:"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:28
+#: templates/meetings/detail.html:230
+msgid "Last ASR error"
+msgstr "Последняя ошибка ASR"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:32
+#: templates/meetings/detail.html:330
+msgid "Last NER error"
+msgstr "Последняя ошибка NER"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:37
+#: templates/meetings/detail.html:335
+msgid "Last live job error"
+msgstr "Последняя ошибка Live-задачи"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:55
+msgid "start"
+msgstr "начало"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:58
+msgid "done"
+msgstr "готово"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:60
+msgid "last"
+msgstr "посл."
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:84
+msgid "Review ready"
+msgstr "Готово к ревью"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:87
+msgid "Export ready"
+msgstr "Готово к экспорту"
+
+#: templates/analysis/partials/pipeline_meeting_job_status.html:108
+#: templates/analysis/partials/pipeline_meeting_job_status.html:133
+msgid "Go to"
+msgstr "Перейти"
+
+#: templates/analysis/pipeline.html:4 templates/analysis/pipeline.html:7
+#: templates/analysis/pipeline.html:13 templates/core/upload_meeting.html:18
+#: templates/includes/sidebar.html:30
+msgid "NER Pipeline"
+msgstr "Пайплайн NER"
+
+#: templates/analysis/pipeline.html:15 templates/analysis/pipeline.html:85
+#: templates/projects/partials/analytics_results.html:70
+#: templates/projects/team.html:90
+msgid "meetings"
+msgstr "встречи"
+
+#: templates/analysis/pipeline.html:16
+msgid "in review"
+msgstr "на ревью"
+
+#: templates/analysis/pipeline.html:18
+msgid "running"
+msgstr "выполняется"
+
+#: templates/analysis/pipeline.html:22 templates/analysis/review_queue.html:4
+#: templates/analysis/review_queue.html:9
+#: templates/analysis/review_queue.html:15 templates/includes/sidebar.html:11
+msgid "Review Queue"
+msgstr "Очередь ревью"
+
+#: templates/analysis/pipeline.html:30
+msgid "Awaiting live NER"
+msgstr "Ожидает Live NER"
+
+#: templates/analysis/pipeline.html:35
+msgid "Job in progress"
+msgstr "Задача выполняется"
+
+#: templates/analysis/pipeline.html:40
+msgid "ML-ready · review &amp; export"
+msgstr "Готово к ML · ревью и экспорт"
+
+#: templates/analysis/pipeline.html:45
+msgid "ML-ready · export"
+msgstr "Готово к ML · экспорт"
+
+#: templates/analysis/pipeline.html:50
+msgid "Needs retry"
+msgstr "Нужен повтор"
+
+#: templates/analysis/pipeline.html:58 templates/meetings/list.html:48
+msgid "Search meetings…"
+msgstr "Поиск встреч…"
+
+#: templates/analysis/pipeline.html:68 templates/projects/analytics.html:26
+#: templates/projects/analytics.html:143
+#: templates/projects/contradictions.html:28
+#: templates/projects/contradictions.html:125
+msgid "All projects"
+msgstr "Все проекты"
+
+#: templates/analysis/pipeline.html:77 templates/analysis/review_queue.html:109
+#: templates/projects/analytics.html:152
+#: templates/projects/contradictions.html:134
+msgid "Clear project filter"
+msgstr "Сбросить фильтр проекта"
+
+#: templates/analysis/pipeline.html:92 templates/analysis/review_queue.html:279
+#: templates/meetings/list.html:212 templates/projects/analytics.html:168
+#: templates/projects/analytics.html:169
+#: templates/projects/contradictions.html:159
+#: templates/projects/contradictions.html:160
+msgid "Meeting"
+msgstr "Встреча"
+
+#: templates/analysis/pipeline.html:93 templates/analysis/review_queue.html:281
+#: templates/projects/analytics.html:267
+msgid "Status"
+msgstr "Статус"
+
+#: templates/analysis/pipeline.html:94
+#: templates/projects/partials/contradiction_detail.html:54
+msgid "Pipeline"
+msgstr "Пайплайн"
+
+#: templates/analysis/pipeline.html:95
+msgid "Timing"
+msgstr "Время"
+
+#: templates/analysis/pipeline.html:97
+msgid "Next step"
+msgstr "Следующий шаг"
+
+#: templates/analysis/pipeline.html:98
+msgid "NER action"
+msgstr "Действие NER"
+
+#: templates/analysis/pipeline.html:107
+msgid "No meetings match these filters."
+msgstr "Нет встреч по этим фильтрам."
+
+#: templates/analysis/pipeline.html:109 templates/core/upload_meeting.html:4
+#: templates/core/upload_meeting.html:7 templates/core/upload_meeting.html:13
+#: templates/meetings/list.html:24
+msgid "Upload Meeting"
+msgstr "Загрузить встречу"
+
+#: templates/analysis/review_queue.html:18
+msgid "Filtering mentions for meeting:"
+msgstr "Фильтр упоминаний по встрече:"
+
+#: templates/analysis/review_queue.html:20
+msgid "Mentions filtered by selected project"
+msgstr "Упоминания отфильтрованы по выбранному проекту"
+
+#: templates/analysis/review_queue.html:22
+msgid "Mentions matching the selected filters"
+msgstr "Упоминания, соответствующие выбранным фильтрам"
+
+#: templates/analysis/review_queue.html:24
+msgid "All mentions across all projects"
+msgstr "Все упоминания во всех проектах"
+
+#: templates/analysis/review_queue.html:26
+msgid "All pending mentions across all projects"
+msgstr "Все ожидающие упоминания во всех проектах"
+
+#: templates/analysis/review_queue.html:35
+#, python-format
+msgid ""
+"Prune soft-superseded NER history? This materializes compact run summaries, "
+"deletes %(counter)s superseded mention, and removes orphan dictionary rows. "
+"This cannot be undone."
+msgid_plural ""
+"Prune soft-superseded NER history? This materializes compact run summaries, "
+"deletes %(counter)s superseded mentions, and removes orphan dictionary rows. "
+"This cannot be undone."
+msgstr[0] ""
+"Очистить мягко замещённую историю NER? Будут сохранены компактные сводки "
+"запусков, удалено %(counter)s замещённое упоминание и строки-сироты словаря. "
+"Это действие нельзя отменить."
+msgstr[1] ""
+"Очистить мягко замещённую историю NER? Будут сохранены компактные сводки "
+"запусков, удалено %(counter)s замещённых упоминания и строки-сироты словаря. "
+"Это действие нельзя отменить."
+msgstr[2] ""
+"Очистить мягко замещённую историю NER? Будут сохранены компактные сводки "
+"запусков, удалено %(counter)s замещённых упоминаний и строки-сироты словаря. "
+"Это действие нельзя отменить."
+msgstr[3] ""
+"Очистить мягко замещённую историю NER? Будут сохранены компактные сводки "
+"запусков, удалено %(counter)s замещённых упоминаний и строки-сироты словаря. "
+"Это действие нельзя отменить."
+
+#: templates/analysis/review_queue.html:42
+msgid ""
+"Materialize NerRunHistory, delete soft-superseded mentions, clean orphans"
+msgstr ""
+"Материализовать NerRunHistory, удалить мягко замещённые упоминания, очистить "
+"сирот"
+
+#: templates/analysis/review_queue.html:42
+msgid "No soft-superseded NER history to prune"
+msgstr "Нет мягко замещённой истории NER для очистки"
+
+#: templates/analysis/review_queue.html:48
+msgid "Prune NER history"
+msgstr "Очистить историю NER"
+
+#: templates/analysis/review_queue.html:55 templates/meetings/speakers.html:25
+#: templates/projects/analytics.html:48
+#: templates/projects/contradictions.html:85 templates/projects/team.html:42
+msgid "Back to Meeting"
+msgstr "К встрече"
+
+#: templates/analysis/review_queue.html:63
+msgid "Dictionary"
+msgstr "Словарь"
+
+#: templates/analysis/review_queue.html:65
+msgid "project"
+msgstr "проект"
+
+#: templates/analysis/review_queue.html:65
+msgid "global"
+msgstr "глобально"
+
+#: templates/analysis/review_queue.html:68
+msgid "Orphans"
+msgstr "Сироты"
+
+#: templates/analysis/review_queue.html:70
+msgid "0 active mentions"
+msgstr "0 активных упоминаний"
+
+#: templates/analysis/review_queue.html:73
+msgid "Active mentions"
+msgstr "Активные упоминания"
+
+#: templates/analysis/review_queue.html:75
+msgid "Not rejected"
+msgstr "Не отклонённые"
+
+#: templates/analysis/review_queue.html:80
+msgid "Human / manual"
+msgstr "Вручную"
+
+#: templates/analysis/review_queue.html:83
+msgid "Soft-superseded"
+msgstr "Мягко замещено"
+
+#: templates/analysis/review_queue.html:85
+msgid "Prune backlog"
+msgstr "Очистить накопившиеся"
+
+#: templates/analysis/review_queue.html:88
+msgid "Run history"
+msgstr "История запусков"
+
+#: templates/analysis/review_queue.html:90
+msgid "Compact summaries"
+msgstr "Компактные сводки"
+
+#: templates/analysis/review_queue.html:100
+msgid "All Projects"
+msgstr "Все проекты"
+
+#: templates/analysis/review_queue.html:117
+msgid "All Meetings"
+msgstr "Все встречи"
+
+#: templates/analysis/review_queue.html:126
+msgid "Clear meeting filter"
+msgstr "Сбросить фильтр встречи"
+
+#: templates/analysis/review_queue.html:134 templates/meetings/list.html:57
+msgid "Needs Review"
+msgstr "Нужно ревью"
+
+#: templates/analysis/review_queue.html:135
+msgid "All Mentions"
+msgstr "Все упоминания"
+
+#: templates/analysis/review_queue.html:141
+msgid "Any Status"
+msgstr "Любой статус"
+
+#: templates/analysis/review_queue.html:150
+msgid "Clear status filter"
+msgstr "Сбросить фильтр статуса"
+
+#: templates/analysis/review_queue.html:159
+msgid "Any Category"
+msgstr "Любая категория"
+
+#: templates/analysis/review_queue.html:168
+msgid "Clear category filter"
+msgstr "Сбросить фильтр категории"
+
+#: templates/analysis/review_queue.html:195
+msgid "Reset to 1"
+msgstr "Сбросить на 1"
+
+#: templates/analysis/review_queue.html:196
+msgid "Reset max confidence to 1"
+msgstr "Сбросить макс. уверенность на 1"
+
+#: templates/analysis/review_queue.html:200
+msgid "Increase"
+msgstr "Увеличить"
+
+#: templates/analysis/review_queue.html:203
+msgid "Decrease"
+msgstr "Уменьшить"
+
+#: templates/analysis/review_queue.html:209
+msgid "Max confidence"
+msgstr "Макс. уверенность"
+
+#: templates/analysis/review_queue.html:218
+msgid ""
+"Model confidence for the extracted mention (0–1), including its category. "
+"Shows mentions at or below this value — lower means more uncertain "
+"extractions. Mentions without a confidence score are excluded."
+msgstr ""
+"Уверенность модели для извлечённого упоминания (0–1), включая категорию. "
+"Показывает упоминания с уверенностью не выше этого значения — чем ниже, тем "
+"менее уверенное извлечение. Упоминания без оценки уверенности исключаются."
+
+#: templates/analysis/review_queue.html:226
+msgid "Any Pipeline"
+msgstr "Любой пайплайн"
+
+#: templates/analysis/review_queue.html:235
+msgid "Clear pipeline filter"
+msgstr "Сбросить фильтр пайплайна"
+
+#: templates/analysis/review_queue.html:246 templates/meetings/speakers.html:63
+#: templates/projects/partials/analytics_results.html:68
+msgid "mentions"
+msgstr "упоминания"
+
+#: templates/analysis/review_queue.html:263
+msgid "Bulk Approve"
+msgstr "Одобрить выбранные"
+
+#: templates/analysis/review_queue.html:267
+msgid "Bulk Reject"
+msgstr "Отклонить выбранные"
+
+#: templates/analysis/review_queue.html:278 templates/meetings/detail.html:795
+msgid "Mention"
+msgstr "Упоминание"
+
+#: templates/analysis/review_queue.html:283
+msgid "Actions"
+msgstr "Действия"
+
+#: templates/analysis/review_queue.html:292
+msgid "No mentions match the selected filters."
+msgstr "Нет упоминаний по выбранным фильтрам."
+
+#: templates/base.html:49
+msgid "Fix names report"
+msgstr "Отчёт об исправлении имён"
+
+#: templates/base.html:67
+msgid "Entity summaries report"
+msgstr "Отчёт по сводкам сущностей"
+
+#: templates/base.html:73
+msgid "About summaries and triples"
+msgstr "О сводках и тройках"
+
+#: templates/base.html:85
+msgid ""
+"Triple = one Meeting–Speaker–Entity group prepared for the LLM. Summaries "
+"created = EntitySummary rows written. Matching counts mean every group got a "
+"summary; the name after · is the model used."
+msgstr ""
+"Тройка = группа «Встреча–Спикер–Сущность», подготовленная для LLM. Созданные "
+"сводки = записанные строки EntitySummary. Совпадение чисел значит, что "
+"сводка есть у каждой группы; имя после · — использованная модель."
+
+#: templates/base.html:105
+msgid "Entity category"
+msgstr "Категория сущности"
+
+#: templates/base.html:109
+msgid "About entity categories"
+msgstr "О категориях сущностей"
+
+#: templates/base.html:121
+msgid ""
+"Entity category from the NER taxonomy (same labels and colors as the entity "
+"panel legend). Chips show only categories present in this report; All shows "
+"every summary."
+msgstr ""
+"Категория сущности из таксономии NER (те же подписи и цвета, что в легенде "
+"панели сущностей). Чипы показывают только категории из этого отчёта; «Все» "
+"показывает все сводки."
+
+#: templates/base.html:128
+msgid "Filter by entity category"
+msgstr "Фильтр по категории сущности"
+
+#: templates/base.html:146
+msgid "Relation type"
+msgstr "Тип отношения"
+
+#: templates/base.html:150
+msgid "About relation types"
+msgstr "О типах отношений"
+
+#: templates/base.html:162
+msgid ""
+"Relation type classifies how the speaker talks about the entity in this "
+"summary. Use the chips to show only one type; All shows every summary in the "
+"report."
+msgstr ""
+"Тип отношения описывает, как спикер говорит о сущности в этой сводке. Чипы "
+"показывают один тип; «Все» — все сводки в отчёте."
+
+#: templates/base.html:169
+msgid "Filter by relation type"
+msgstr "Фильтр по типу отношения"
+
+#: templates/base.html:190
+msgid "Current state"
+msgstr "Текущее состояние"
+
+#: templates/base.html:192
+msgid "Current state — describes the current state of affairs"
+msgstr "Текущее состояние — описывает текущее положение дел"
+
+#: templates/base.html:202
+msgid "Proposal"
+msgstr "Предложение"
+
+#: templates/base.html:204
+msgid "Proposal — suggests a change or option"
+msgstr "Предложение — предлагает изменение или вариант"
+
+#: templates/base.html:216
+msgid "Requirement — states a requirement"
+msgstr "Требование — формулирует требование"
+
+#: templates/base.html:226
+msgid "Problem"
+msgstr "Проблема"
+
+#: templates/base.html:228
+msgid "Problem — points out a problem"
+msgstr "Проблема — указывает на проблему"
+
+#: templates/base.html:240
+msgid "Decision — records a decision made"
+msgstr "Решение — фиксирует принятое решение"
+
+#: templates/base.html:252
+msgid "Evidence — provides a fact or evidence"
+msgstr "Доказательство — приводит факт или доказательство"
+
+#: templates/core/upload_meeting.html:14
+msgid ""
+"Upload audio into a project, or import a ready Telemost transcript with "
+"diarization."
+msgstr ""
+"Загрузите аудио в проект или импортируйте готовый транскрипт Telemost с "
+"диаризацией."
+
+#: templates/core/upload_meeting.html:24 templates/core/upload_meeting.html:117
+msgid "Upload audio"
+msgstr "Загрузить аудио"
+
+#: templates/core/upload_meeting.html:49
+msgid "Stored under"
+msgstr "Сохраняется в"
+
+#: templates/core/upload_meeting.html:50
+msgid "Video uploads have the audio track extracted first."
+msgstr "Из видео сначала извлекается звуковая дорожка."
+
+#: templates/core/upload_meeting.html:51
+msgid "ASR Process requires the ML Python env."
+msgstr "Обработка ASR требует ML-окружение Python."
+
+#: templates/core/upload_meeting.html:78
+msgid ""
+"Stable slug for this meeting used in turn IDs, datasets, and NER artifacts. "
+"Optional — if empty, derived from the meeting title (normalized to lowercase "
+"snake_case)."
+msgstr ""
+"Стабильный слаг встречи для ID реплик, датасетов и артефактов NER. "
+"Необязательно — если пусто, берётся из названия встречи (в нижнем регистре "
+"snake_case)."
+
+#: templates/core/upload_meeting.html:96
+msgid "About speaker diarization"
+msgstr "О диаризации спикеров"
+
+#: templates/core/upload_meeting.html:107
+msgid ""
+"When on, ASR splits the audio by speaker so each turn is attributed to a "
+"different person. Leave on for multi-speaker meetings; turn off for "
+"monologues to skip that step."
+msgstr ""
+"Если включено, ASR разделяет аудио по спикерам, и каждая реплика "
+"приписывается разному человеку. Оставьте включённым для встреч с несколькими "
+"спикерами; выключите для монологов, чтобы пропустить этот шаг."
+
+#: templates/core/upload_meeting.html:127
+#: templates/core/upload_meeting.html:184
+msgid "Import Telemost transcript"
+msgstr "Импорт транскрипта Telemost"
+
+#: templates/core/upload_meeting.html:130
+msgid ""
+"Import a ready Yandex Telemost <code>.txt</code> with speaker labels "
+"(<code>Name:</code> + <code>[HH:MM:SS] text</code>). Speakers become local "
+"meeting speakers. Meetings enter <code>pending</code>; next step is "
+"Pipeline / Run NER."
+msgstr ""
+"Импортируйте готовый Yandex Telemost <code>.txt</code> с метками спикеров "
+"(<code>Name:</code> + <code>[HH:MM:SS] text</code>). Спикеры станут "
+"локальными спикерами встречи. Встречи получат статус <code>pending</code>; "
+"следующий шаг — Пайплайн / Запустить NER."
+
+#: templates/core/upload_meeting.html:186
+#: templates/core/upload_meeting.html:198
+msgid "Check NER status"
+msgstr "Проверить статус NER"
+
+#: templates/core/upload_meeting.html:192
+msgid "You have no importable projects yet."
+msgstr "У вас пока нет проектов для импорта."
+
+#: templates/core/upload_meeting.html:193
+msgid ""
+"Create one to become its <code>project_manager</code> and upload audio or "
+"import transcripts."
+msgstr ""
+"Создайте проект, чтобы стать его <code>project_manager</code> и загружать "
+"аудио или импортировать транскрипты."
+
+#: templates/core/upload_meeting.html:196
+#: templates/core/upload_meeting.html:217
+#: templates/core/upload_meeting.html:245
+msgid "Create project"
+msgstr "Создать проект"
+
+#: templates/core/upload_meeting.html:197
+msgid "Go to Meetings"
+msgstr "К встречам"
+
+#: templates/core/upload_meeting.html:219
+msgid ""
+"You become its <code>project_manager</code> and can upload audio or import "
+"transcripts."
+msgstr ""
+"Вы станете его <code>project_manager</code> и сможете загружать аудио или "
+"импортировать транскрипты."
+
+#: templates/core/upload_meeting.html:244 templates/meetings/detail.html:80
+#: templates/meetings/detail.html:764
+msgid "Cancel"
+msgstr "Отмена"
+
+#: templates/includes/language_switcher.html:6
+msgid "Language"
+msgstr "Язык"
+
+#: templates/includes/sidebar.html:4
+msgid "Main"
+msgstr "Основное"
+
+#: templates/includes/sidebar.html:19 templates/meetings/detail.html:137
+#: templates/meetings/list.html:269 templates/meetings/speakers.html:4
+#: templates/meetings/speakers.html:13 templates/projects/analytics.html:71
+msgid "Speakers"
+msgstr "Спикеры"
+
+#: templates/includes/sidebar.html:27
+msgid "Analysis"
+msgstr "Анализ"
+
+#: templates/includes/sidebar.html:38 templates/meetings/detail.html:158
+#: templates/projects/analytics.html:4 templates/projects/analytics.html:19
+#: templates/projects/analytics.html:25
+#: templates/projects/contradictions.html:18
+#: templates/projects/contradictions.html:72 templates/projects/team.html:30
+msgid "Entity analytics"
+msgstr "Аналитика сущностей"
+
+#: templates/includes/sidebar.html:42 templates/meetings/detail.html:161
+#: templates/projects/analytics.html:42
+#: templates/projects/contradictions.html:4
+#: templates/projects/contradictions.html:21
+#: templates/projects/contradictions.html:27 templates/projects/team.html:37
+msgid "Contradictions"
+msgstr "Противоречия"
+
+#: templates/includes/sidebar.html:49
+msgid "Admin"
+msgstr "Админка"
+
+#: templates/includes/sidebar.html:52
+msgid "Django Admin"
+msgstr "Админка Django"
+
+#: templates/includes/sidebar.html:58
+msgid "Developed by Ivan Eremenko"
+msgstr "Разработано: Ivan Eremenko"
+
+#: templates/includes/topbar_actions.html:4
+msgid "Search"
+msgstr "Поиск"
+
+#: templates/includes/topbar_actions.html:11
+#: templates/includes/topbar_actions.html:12
+#: templates/includes/topbar_actions.html:20
+#: templates/includes/topbar_actions.html:22
+msgid "Notifications"
+msgstr "Уведомления"
+
+#: templates/includes/topbar_actions.html:23
+msgid "Clear all"
+msgstr "Очистить все"
+
+#: templates/includes/topbar_actions.html:26
+msgid "No notifications yet"
+msgstr "Пока нет уведомлений"
+
+#: templates/includes/topbar_actions.html:30
+msgid "Toggle theme"
+msgstr "Переключить тему"
+
+#: templates/includes/topbar_actions.html:37
+msgid "Logout"
+msgstr "Выйти"
+
+#: templates/meetings/detail.html:42
+msgid "Back to Meetings"
+msgstr "К встречам"
+
+#: templates/meetings/detail.html:76
+msgid "Meeting title"
+msgstr "Название встречи"
+
+#: templates/meetings/detail.html:79
+msgid "Save"
+msgstr "Сохранить"
+
+#: templates/meetings/detail.html:118
+msgid "ASR transcription time"
+msgstr "Время транскрибации ASR"
+
+#: templates/meetings/detail.html:129
+msgid "cats"
+msgstr "кат."
+
+#: templates/meetings/detail.html:132
+msgid "Turns"
+msgstr "Реплики"
+
+#: templates/meetings/detail.html:134
+msgid "avg"
+msgstr "ср."
+
+#: templates/meetings/detail.html:141
+msgid "all ID'd"
+msgstr "все определены"
+
+#: templates/meetings/detail.html:143
+msgid "open"
+msgstr "открыто"
+
+#: templates/meetings/detail.html:150
+msgid "low conf."
+msgstr "низк. уверен."
+
+#: templates/meetings/detail.html:155
+msgid "Project team"
+msgstr "Команда проекта"
+
+#: templates/meetings/detail.html:165 templates/meetings/list.html:339
+msgid "Identify speakers"
+msgstr "Идентифицировать спикеров"
+
+#: templates/meetings/detail.html:165 templates/meetings/list.html:339
+msgid "View speakers"
+msgstr "Спикеры"
+
+#: templates/meetings/detail.html:167 templates/meetings/list.html:342
+msgid "Export approved entities"
+msgstr "Экспорт одобренных сущностей"
+
+#: templates/meetings/detail.html:171 templates/meetings/list.html:345
+msgid "Export transcript JSONL"
+msgstr "Экспорт транскрипта JSONL"
+
+#: templates/meetings/detail.html:173
+msgid "Export JSONL"
+msgstr "Экспорт JSONL"
+
+#: templates/meetings/detail.html:175 templates/meetings/list.html:348
+msgid "Export transcript TXT"
+msgstr "Экспорт транскрипта TXT"
+
+#: templates/meetings/detail.html:177
+msgid "Export TXT"
+msgstr "Экспорт TXT"
+
+#: templates/meetings/detail.html:182
+msgid "Edit mentions"
+msgstr "Редактировать упоминания"
+
+#: templates/meetings/detail.html:248
+#: templates/projects/partials/contradiction_detail.html:52
+msgid "Model"
+msgstr "Модель"
+
+#: templates/meetings/detail.html:256
+msgid "Select loaded model"
+msgstr "Выберите загруженную модель"
+
+#: templates/meetings/detail.html:266
+msgid "Loaded model list unavailable. Start is disabled."
+msgstr "Список загруженных моделей недоступен. Запуск отключён."
+
+#: templates/meetings/detail.html:273
+msgid "No loaded models. Load a model in the local LLM server before starting."
+msgstr ""
+"Нет загруженных моделей. Перед запуском загрузите модель в локальный LLM-"
+"сервер."
+
+#: templates/meetings/detail.html:299
+msgid "Active and superseded NER run history for this meeting"
+msgstr "Активная и замещённая история запусков NER этой встречи"
+
+#: templates/meetings/detail.html:301
+msgid "NER runs:"
+msgstr "Запуски NER:"
+
+#: templates/meetings/detail.html:316
+msgid "Dismiss message"
+msgstr "Скрыть сообщение"
+
+#: templates/meetings/detail.html:317
+msgid "Dismiss"
+msgstr "Скрыть"
+
+#: templates/meetings/detail.html:350
+msgid "Search transcript…"
+msgstr "Поиск по транскрипту…"
+
+#: templates/meetings/detail.html:355
+msgid "Search transcript"
+msgstr "Поиск по транскрипту"
+
+#: templates/meetings/detail.html:369
+msgid "Filter transcript by speaker"
+msgstr "Фильтр транскрипта по спикеру"
+
+#: templates/meetings/detail.html:397 templates/meetings/speakers.html:51
+msgid "Show named-entity quotes"
+msgstr "Показать цитаты именованных сущностей"
+
+#: templates/meetings/detail.html:416
+msgid "Alternative speaker candidate"
+msgstr "Альтернативный кандидат-спикер"
+
+#: templates/meetings/detail.html:417
+msgid "ambiguous:"
+msgstr "неоднозначно:"
+
+#: templates/meetings/detail.html:429
+msgid "No transcript yet — run ASR."
+msgstr "Транскрипта пока нет — запустите ASR."
+
+#: templates/meetings/detail.html:431
+msgid "No transcript available for this meeting."
+msgstr "Для этой встречи нет транскрипта."
+
+#: templates/meetings/detail.html:442
+msgid "Entity summaries"
+msgstr "Сводки сущностей"
+
+#: templates/meetings/detail.html:470
+msgid "Entity summary model"
+msgstr "Модель сводок сущностей"
+
+#: templates/meetings/detail.html:476
+msgid "Model list unavailable"
+msgstr "Список моделей недоступен"
+
+#: templates/meetings/detail.html:482
+msgid "Queue entity summaries (Meeting–Speaker–Entity) via the local LLM"
+msgstr ""
+"Поставить в очередь сводки сущностей (Встреча–Спикер–Сущность) через "
+"локальный LLM"
+
+#: templates/meetings/detail.html:483
+msgid "Summarize"
+msgstr "Составить сводки"
+
+#: templates/meetings/detail.html:490
+msgid "Delete existing summaries for the checked categories"
+msgstr "Удалить существующие сводки для отмеченных категорий"
+
+#: templates/meetings/detail.html:491
+msgid "Delete all entity summaries for the selected categories?"
+msgstr "Удалить все сводки сущностей для выбранных категорий?"
+
+#: templates/meetings/detail.html:492
+msgid "Delete selected categories"
+msgstr "Удалить выбранные категории"
+
+#: templates/meetings/detail.html:496
+msgid "Meeting–Speaker–Entity"
+msgstr "Встреча–Спикер–Сущность"
+
+#: templates/meetings/detail.html:500
+msgid "About entity summaries"
+msgstr "О сводках сущностей"
+
+#: templates/meetings/detail.html:512
+msgid ""
+"Builds one summary per speaker for each entity in this meeting, limited to "
+"the categories you select above. Unchecked categories are skipped and "
+"existing summaries for them are kept."
+msgstr ""
+"Строит одну сводку на спикера для каждой сущности этой встречи, только по "
+"выбранным выше категориям. Неотмеченные категории пропускаются, существующие "
+"сводки по ним сохраняются."
+
+#: templates/meetings/detail.html:524
+msgid "Summaries report"
+msgstr "Отчёт по сводкам"
+
+#: templates/meetings/detail.html:529
+msgid "Download JSON"
+msgstr "Скачать JSON"
+
+#: templates/meetings/detail.html:548
+msgid "Search entities"
+msgstr "Поиск сущностей"
+
+#: templates/meetings/detail.html:559
+msgid "total"
+msgstr "всего"
+
+#: templates/meetings/detail.html:572
+msgid "Needs human review"
+msgstr "Нужна ручная проверка"
+
+#: templates/meetings/detail.html:576
+msgid "Found Entities"
+msgstr "Найденные сущности"
+
+#: templates/meetings/detail.html:584
+msgid "Last report"
+msgstr "Последний отчёт"
+
+#: templates/meetings/detail.html:599
+msgid "Normalize entity names with Cursor"
+msgstr "Нормализовать имена сущностей через Cursor"
+
+#: templates/meetings/detail.html:600
+msgid "Fix names"
+msgstr "Исправить имена"
+
+#: templates/meetings/detail.html:605
+msgid "About Fix names"
+msgstr "Об исправлении имён"
+
+#: templates/meetings/detail.html:617
+msgid ""
+"Uses Cursor Agent to fix entity name spelling and merge duplicates in the "
+"dictionary for this meeting. Transcript text is not changed."
+msgstr ""
+"Использует Cursor Agent, чтобы исправить написание имён сущностей и "
+"объединить дубликаты в словаре этой встречи. Текст транскрипта не меняется."
+
+#: templates/meetings/detail.html:660 templates/meetings/detail.html:661
+#: templates/meetings/detail.html:735
+msgid "Change category for all occurrences"
+msgstr "Сменить категорию для всех вхождений"
+
+#: templates/meetings/detail.html:696
+#, python-format
+msgid "Open summaries for %(name)s"
+msgstr "Открыть сводки для %(name)s"
+
+#: templates/meetings/detail.html:708
+msgid "No entities extracted."
+msgstr "Сущности не извлечены."
+
+#: templates/meetings/detail.html:765
+msgid "Apply to all"
+msgstr "Применить ко всем"
+
+#: templates/meetings/detail.html:781
+msgid "Recent mention history"
+msgstr "Недавняя история упоминаний"
+
+#: templates/meetings/detail.html:794
+msgid "Event"
+msgstr "Событие"
+
+#: templates/meetings/detail.html:796
+msgid "Actor"
+msgstr "Автор"
+
+#: templates/meetings/detail.html:797
+msgid "Time"
+msgstr "Время"
+
+#: templates/meetings/list.html:18
+msgid "last processed"
+msgstr "последняя обработка"
+
+#: templates/meetings/list.html:22
+msgid "Import canonical transcript JSON"
+msgstr "Импорт канонического транскрипта JSON"
+
+#: templates/meetings/list.html:63
+msgid "NER Done"
+msgstr "NER выполнен"
+
+#: templates/meetings/list.html:87 templates/projects/analytics.html:193
+#: templates/projects/contradictions.html:184
+msgid "Filter by date range"
+msgstr "Фильтр по диапазону дат"
+
+#: templates/meetings/list.html:100 templates/projects/analytics.html:184
+#: templates/projects/analytics.html:212
+#: templates/projects/contradictions.html:175
+#: templates/projects/contradictions.html:203
+msgid "Any date"
+msgstr "Любая дата"
+
+#: templates/meetings/list.html:108 templates/projects/analytics.html:220
+#: templates/projects/contradictions.html:211
+msgid "Clear date filter"
+msgstr "Сбросить фильтр даты"
+
+#: templates/meetings/list.html:109 templates/projects/analytics.html:221
+#: templates/projects/contradictions.html:212
+msgid "Clear date"
+msgstr "Сбросить дату"
+
+#: templates/meetings/list.html:112 templates/projects/analytics.html:224
+#: templates/projects/contradictions.html:215
+msgid "Meeting date range"
+msgstr "Диапазон дат встреч"
+
+#: templates/meetings/list.html:114 templates/projects/analytics.html:226
+#: templates/projects/contradictions.html:217
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+#: templates/meetings/list.html:116 templates/projects/analytics.html:228
+#: templates/projects/contradictions.html:219
+msgid "Next month"
+msgstr "Следующий месяц"
+
+#: templates/meetings/list.html:133
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(start)s–%(end)s из %(total)s"
+
+#: templates/meetings/list.html:159
+msgid "Export"
+msgstr "Экспорт"
+
+#: templates/meetings/list.html:168
+msgid ""
+"Applies only to Export selected — not the meetings list. Scope chooses which "
+"mentions go into the file (approved / non-rejected / all / gold); format is "
+"JSONL or CSV. Select meetings with checkboxes, then export."
+msgstr ""
+"Применяется только к «Экспортировать выбранные» — не к списку встреч. "
+"Область задаёт, какие упоминания попадут в файл (одобренные / "
+"неотклонённые / все / эталон); формат — JSONL или CSV. Отметьте встречи "
+"флажками и экспортируйте."
+
+#: templates/meetings/list.html:178
+msgid "Approved only"
+msgstr "Только одобренные"
+
+#: templates/meetings/list.html:179
+msgid "Non rejected"
+msgstr "Не отклонённые"
+
+#: templates/meetings/list.html:181
+msgid "Gold only"
+msgstr "Только эталон"
+
+#: templates/meetings/list.html:187
+msgid "Reset export scope"
+msgstr "Сбросить область экспорта"
+
+#: templates/meetings/list.html:196
+msgid "Export selected"
+msgstr "Экспортировать выбранные"
+
+#: templates/meetings/list.html:203
+msgid "Delete selected meetings? This cannot be undone."
+msgstr "Удалить выбранные встречи? Это действие нельзя отменить."
+
+#: templates/meetings/list.html:204
+#: templates/projects/partials/contradiction_list.html
+msgid "Delete selected"
+msgstr "Удалить выбранные"
+
+#: templates/meetings/list.html:219
+msgid "Filter Project"
+msgstr "Фильтр проекта"
+
+#: templates/meetings/list.html:231
+msgid "Clear Project filter"
+msgstr "Сбросить фильтр проекта"
+
+#: templates/meetings/list.html:267
+msgid "NER Status"
+msgstr "Статус NER"
+
+#: templates/meetings/list.html
+msgid "Context Status"
+msgstr "Статус контекста"
+
+#: templates/meetings/list.html:272
+msgid "Date"
+msgstr "Дата"
+
+#: templates/meetings/list.html:288
+msgid "review"
+msgstr "ревью"
+
+#: templates/meetings/list.html:327
+msgid "All identified"
+msgstr "Все идентифицированы"
+
+#: templates/meetings/list.html:329
+#, python-format
+msgid "%(count)s unidentified"
+msgstr "%(count)s не идентифицировано"
+
+#: templates/meetings/list.html:370
+msgid "Delete meeting"
+msgstr "Удалить встречу"
+
+#: templates/meetings/list.html:373
+#, python-format
+msgid "Delete meeting «%(title)s»? This cannot be undone."
+msgstr "Удалить встречу «%(title)s»? Это действие нельзя отменить."
+
+#: templates/meetings/list.html:384
+msgid "No meetings found matching your criteria."
+msgstr "Встреч по заданным условиям не найдено."
+
+#: templates/meetings/list.html:395
+#, python-format
+msgid "Showing %(start)s–%(end)s of %(total)s meetings"
+msgstr "Показаны %(start)s–%(end)s из %(total)s встреч"
+
+#: templates/meetings/list.html:398 templates/meetings/list.html:400
+#: templates/projects/partials/analytics_results.html:134
+#: templates/projects/partials/analytics_results.html:141
+#: templates/projects/partials/contradiction_list.html:60
+#: templates/projects/partials/contradiction_list.html:67
+msgid "Previous"
+msgstr "Назад"
+
+#: templates/meetings/list.html:412 templates/meetings/list.html:414
+#: templates/projects/partials/analytics_results.html:161
+#: templates/projects/partials/analytics_results.html:168
+#: templates/projects/partials/contradiction_list.html:87
+#: templates/projects/partials/contradiction_list.html:94
+msgid "Next"
+msgstr "Далее"
+
+#: templates/meetings/partials/quotes_panel.html:5
+msgid "Quotes"
+msgstr "Цитаты"
+
+#: templates/meetings/partials/quotes_panel.html:8
+#, python-format
+msgid "%(counter)s occurrence"
+msgid_plural "%(counter)s occurrences"
+msgstr[0] "%(counter)s вхождение"
+msgstr[1] "%(counter)s вхождения"
+msgstr[2] "%(counter)s вхождений"
+msgstr[3] "%(counter)s вхождений"
+
+#: templates/meetings/partials/quotes_panel.html:13
+msgid "Previous quote"
+msgstr "Предыдущая цитата"
+
+#: templates/meetings/partials/quotes_panel.html:17
+msgid "Next quote"
+msgstr "Следующая цитата"
+
+#: templates/meetings/partials/quotes_panel.html:31
+msgid "Close quotes"
+msgstr "Закрыть цитаты"
+
+#: templates/meetings/partials/quotes_panel.html:35
+msgid "Go to quote in transcript"
+msgstr "Перейти к цитате в транскрипте"
+
+#: templates/meetings/speakers.html:19
+msgid "Speaker Identification"
+msgstr "Идентификация спикеров"
+
+#: templates/meetings/speakers.html:20
+#, python-format
+msgid "Map diarization labels from %(title)s to project speakers and users."
+msgstr ""
+"Сопоставьте метки диаризации из «%(title)s» со спикерами проекта и "
+"пользователями."
+
+#: templates/meetings/speakers.html:35
+msgid "Local Speaker"
+msgstr "Локальный спикер"
+
+#: templates/meetings/speakers.html:36
+msgid "Current Identity"
+msgstr "Текущая идентичность"
+
+#: templates/meetings/speakers.html:38
+msgid "Ambiguity"
+msgstr "Неоднозначность"
+
+#: templates/meetings/speakers.html:39
+msgid "Assign"
+msgstr "Назначить"
+
+#: templates/meetings/speakers.html:63
+msgid "turns"
+msgstr "реплик"
+
+#: templates/meetings/speakers.html:73
+msgid "Identified"
+msgstr "Идентифицирован"
+
+#: templates/meetings/speakers.html:79
+msgid "Needs ID"
+msgstr "Нужна идентификация"
+
+#: templates/meetings/speakers.html:82
+msgid "Provisional — confirm identity to the right."
+msgstr "Предварительно — подтвердите личность справа."
+
+#: templates/meetings/speakers.html:84
+msgid "No project speaker confirmed yet."
+msgstr "Спикер проекта ещё не подтверждён."
+
+#: templates/meetings/speakers.html:98
+#, python-format
+msgid "Play sample %(start)s to %(end)s"
+msgstr "Воспроизвести фрагмент %(start)s–%(end)s"
+
+#: templates/meetings/speakers.html:104 templates/meetings/speakers.html:110
+msgid "centroid"
+msgstr "центроид"
+
+#: templates/meetings/speakers.html:116
+msgid "No audio samples yet"
+msgstr "Пока нет аудиофрагментов"
+
+#: templates/meetings/speakers.html:123
+msgid "ambiguous"
+msgstr "неоднозначно"
+
+#: templates/meetings/speakers.html:125
+msgid "Ambiguous segment switcher"
+msgstr "Переключатель неоднозначных сегментов"
+
+#: templates/meetings/speakers.html:126
+msgid "Previous ambiguous segment"
+msgstr "Предыдущий неоднозначный сегмент"
+
+#: templates/meetings/speakers.html:128
+msgid "Next ambiguous segment"
+msgstr "Следующий неоднозначный сегмент"
+
+#: templates/meetings/speakers.html:139
+msgid "Open this segment on the meeting page"
+msgstr "Открыть этот сегмент на странице встречи"
+
+#: templates/meetings/speakers.html:142
+msgid "second"
+msgstr "второй"
+
+#: templates/meetings/speakers.html:149
+msgid "No ambiguity"
+msgstr "Нет неоднозначности"
+
+#: templates/meetings/speakers.html:168
+msgid "Existing speaker..."
+msgstr "Существующий спикер..."
+
+#: templates/meetings/speakers.html:182
+msgid "Project member"
+msgstr "Участник проекта"
+
+#: templates/meetings/speakers.html:184
+msgid "Project member..."
+msgstr "Участник проекта..."
+
+#: templates/meetings/speakers.html:194
+msgid "Name (rename if speaker selected)"
+msgstr "Имя (переименуйте, если выбран спикер)"
+
+#: templates/meetings/speakers.html:200
+msgid "Type to create, or edit selected name"
+msgstr "Введите имя, чтобы создать, или измените выбранное"
+
+#: templates/meetings/speakers.html:207
+msgid "Link user"
+msgstr "Привязать пользователя"
+
+#: templates/meetings/speakers.html:209
+msgid "Link user..."
+msgstr "Привязать пользователя..."
+
+#: templates/meetings/speakers.html:219
+msgid ""
+"Select an existing speaker and edit the name to rename that directory entry. "
+"Enter a name without selecting a speaker to create a new one. Empty Project "
+"member / Link user + Save removes those links; Clear resets the whole "
+"identity."
+msgstr ""
+"Выберите существующего спикера и измените имя, чтобы переименовать запись в "
+"справочнике. Введите имя без выбора спикера, чтобы создать нового. Пустые "
+"«Участник проекта» / «Привязать пользователя» и «Сохранить» снимают эти "
+"связи; «Сбросить» очищает всю идентификацию."
+
+#: templates/meetings/speakers.html:223
+msgid "Save identity"
+msgstr "Сохранить идентификацию"
+
+#: templates/meetings/speakers.html:234
+msgid "Unidentified"
+msgstr "Не идентифицирован"
+
+#: templates/meetings/speakers.html:244
+msgid "No diarized speakers found for this meeting."
+msgstr "Для этой встречи нет спикеров после диаризации."
+
+#: templates/projects/analytics.html:16 templates/projects/analytics.html:35
+#: templates/projects/contradictions.html:16
+#: templates/projects/contradictions.html:79 templates/projects/team.html:4
+#: templates/projects/team.html:12
+msgid "Team"
+msgstr "Команда"
+
+#: templates/projects/analytics.html:58 templates/projects/team.html:22
+msgid "accessible meetings"
+msgstr "доступные встречи"
+
+#: templates/projects/analytics.html:63
+msgid "in scope"
+msgstr "в области доступа"
+
+#: templates/projects/analytics.html:66
+msgid "Summaries"
+msgstr "Сводки"
+
+#: templates/projects/analytics.html:68
+msgid "speaker rows"
+msgstr "строки спикеров"
+
+#: templates/projects/analytics.html:73
+msgid "identified / local unknown"
+msgstr "опознанные / локальные неизвестные"
+
+#: templates/projects/analytics.html:78
+msgid "unresolved mentions"
+msgstr "неразрешённые упоминания"
+
+#: templates/projects/analytics.html:81 templates/projects/analytics.html:274
+#: templates/projects/partials/analytics_results.html:50
+#: templates/projects/partials/analytics_results.html:54
+#: templates/projects/partials/analytics_results.html:87
+#: templates/projects/partials/contradiction_detail.html:28
+#: templates/projects/partials/contradiction_list.html:35
+msgid "Stale"
+msgstr "Устарело"
+
+#: templates/projects/analytics.html:83
+msgid "stale meetings"
+msgstr "устаревшие встречи"
+
+#: templates/projects/analytics.html:117 templates/projects/analytics.html:118
+msgid "Search entities, aliases, summaries, meetings, speakers…"
+msgstr "Поиск по сущностям, алиасам, сводкам, встречам, спикерам…"
+
+#: templates/projects/analytics.html:159 templates/projects/analytics.html:160
+#: templates/projects/contradictions.html:150
+#: templates/projects/contradictions.html:151
+msgid "Participant"
+msgstr "Участник"
+
+#: templates/projects/analytics.html:161
+#: templates/projects/contradictions.html:152
+msgid "All participants"
+msgstr "Все участники"
+
+#: templates/projects/analytics.html:170
+#: templates/projects/contradictions.html:161
+msgid "All meetings"
+msgstr "Все встречи"
+
+#: templates/projects/analytics.html:242 templates/projects/analytics.html:243
+#: templates/projects/contradictions.html:233
+#: templates/projects/contradictions.html:234
+msgid "Relation"
+msgstr "Отношение"
+
+#: templates/projects/analytics.html:244
+#: templates/projects/contradictions.html:235
+msgid "All relations"
+msgstr "Все отношения"
+
+#: templates/projects/analytics.html:251 templates/projects/analytics.html:252
+msgid "Summary"
+msgstr "Сводка"
+
+#: templates/projects/analytics.html:253
+msgid "Any"
+msgstr "Любая"
+
+#: templates/projects/analytics.html:254
+msgid "Has summary"
+msgstr "Есть сводка"
+
+#: templates/projects/analytics.html:255
+msgid "No summary"
+msgstr "Нет сводки"
+
+#: templates/projects/analytics.html:259 templates/projects/analytics.html:260
+#: templates/projects/contradictions.html:266
+#: templates/projects/contradictions.html:267
+msgid "Sort"
+msgstr "Сортировка"
+
+#: templates/projects/analytics.html:261
+msgid "Last meeting"
+msgstr "Последняя встреча"
+
+#: templates/projects/analytics.html:270
+#: templates/projects/partials/analytics_results.html:45
+#: templates/projects/partials/analytics_results.html:103
+msgid "Needs review"
+msgstr "Нужна проверка"
+
+#: templates/projects/contradictions.html:35
+msgid "Server settings"
+msgstr "Настройки сервера"
+
+#: templates/projects/contradictions.html:36
+msgid "not configured"
+msgstr "не задано"
+
+#: templates/projects/contradictions.html:58
+msgid "Run analysis"
+msgstr "Запустить анализ"
+
+#: templates/projects/contradictions.html:143
+msgid "Select entity"
+msgstr "Выберите сущность"
+
+#: templates/projects/contradictions.html:242
+#: templates/projects/contradictions.html:243
+msgid "Freshness"
+msgstr "Актуальность"
+
+#: templates/projects/contradictions.html:244
+msgid "Current only"
+msgstr "Только актуальные"
+
+#: templates/projects/contradictions.html:245
+msgid "Stale history"
+msgstr "Устаревшая история"
+
+#: templates/projects/contradictions.html:246
+msgid "Current and stale"
+msgstr "Актуальные и устаревшие"
+
+#: templates/projects/contradictions.html:250
+#: templates/projects/contradictions.html:268
+msgid "Score"
+msgstr "Скор"
+
+#: templates/projects/contradictions.html:251
+msgid "Score metric"
+msgstr "Метрика скора"
+
+#: templates/projects/contradictions.html:258
+msgid "Min score"
+msgstr "Мин. скор"
+
+#: templates/projects/contradictions.html:259
+msgid "Minimum score"
+msgstr "Минимальный скор"
+
+#: templates/projects/contradictions.html:262
+msgid "Max score"
+msgstr "Макс. скор"
+
+#: templates/projects/contradictions.html:263
+msgid "Maximum score"
+msgstr "Максимальный скор"
+
+#: templates/projects/contradictions.html:269
+msgid "Rank"
+msgstr "Ранг"
+
+#: templates/projects/contradictions.html:270
+msgid "Meeting date"
+msgstr "Дата встречи"
+
+#: templates/projects/contradictions.html:271
+msgid "Updated"
+msgstr "Обновлено"
+
+#: templates/projects/contradictions.html:275
+#: templates/projects/contradictions.html:276
+msgid "Heatmap size"
+msgstr "Размер тепловой карты"
+
+#: templates/projects/contradictions.html:283
+msgid "Pair kind"
+msgstr "Тип пары"
+
+#: templates/projects/contradictions.html:349
+msgid "How the two statements are compared by speaker."
+msgstr "Как сравниваются два высказывания по спикеру."
+
+#: templates/projects/contradictions.html:371
+msgid "Whether the two meetings look like the same task for this entity."
+msgstr "Насколько две встречи похожи как задача для этой сущности."
+
+#: templates/projects/contradictions.html:360
+#: templates/projects/partials/contradictions_results.html:15
+msgid "Machine"
+msgstr "Машина"
+
+#: templates/projects/contradictions.html:371
+msgid "Status of the automatic model check."
+msgstr "Статус автоматической проверки моделью."
+
+#: templates/projects/contradictions.html:382
+#: templates/projects/partials/contradictions_results.html:20
+msgid "Analyst"
+msgstr "Аналитик"
+
+#: templates/projects/contradictions.html:393
+msgid "Human review of the pair."
+msgstr "Ручная проверка пары."
+
+#: templates/projects/partials/analytics_results.html:6
+msgid "Entity categories"
+msgstr "Категории сущностей"
+
+#: templates/projects/partials/analytics_results.html:29
+#: templates/projects/partials/analytics_results.html:34
+msgid "Collapse all"
+msgstr "Свернуть все"
+
+#: templates/projects/partials/analytics_results.html:30
+msgid "Expand all"
+msgstr "Развернуть все"
+
+#: templates/projects/partials/analytics_results.html:63
+msgid ""
+"Mentions or entity links changed after these summaries were generated. "
+"Rebuild summaries to refresh this status."
+msgstr ""
+"Упоминания или связи сущностей менялись после генерации этих сводок. "
+"Пересоберите сводки, чтобы обновить статус."
+
+#: templates/projects/partials/analytics_results.html:69
+msgid "summaries"
+msgstr "сводок"
+
+#: templates/projects/partials/analytics_results.html:108
+msgid "Summary not available"
+msgstr "Сводка недоступна"
+
+#: templates/projects/partials/analytics_results.html:110
+msgid "Open source"
+msgstr "Открыть источник"
+
+#: templates/projects/partials/analytics_results.html:119
+msgid "No entities match the current filters."
+msgstr "Нет сущностей, подходящих под текущие фильтры."
+
+#: templates/projects/partials/analytics_results.html:127
+#, python-format
+msgid "Showing %(start)s–%(end)s of %(total)s entities"
+msgstr "Показаны %(start)s–%(end)s из %(total)s сущностей"
+
+#: templates/projects/partials/contradiction_detail.html:13
+msgid "Close detail"
+msgstr "Закрыть подробности"
+
+#: templates/projects/partials/contradiction_detail.html:33
+msgid ""
+"This candidate is historical. Confirm and reject are blocked until a fresh "
+"retrieval result exists."
+msgstr ""
+"Это историческая запись. Подтверждение и отклонение недоступны, пока нет "
+"свежего результата retrieval."
+
+#: templates/projects/partials/contradiction_detail.html:40
+msgid "Left position"
+msgstr "Левая позиция"
+
+#: templates/projects/partials/contradiction_detail.html:41
+msgid "Right position"
+msgstr "Правая позиция"
+
+#: templates/projects/partials/contradiction_detail.html:47
+msgid "Machine verification"
+msgstr "Машинная проверка"
+
+#: templates/projects/partials/contradiction_detail.html:53
+msgid "Prompt"
+msgstr "Промпт"
+
+#: templates/projects/partials/contradiction_detail.html:55
+msgid "Confidence"
+msgstr "Уверенность"
+
+#: templates/projects/partials/contradiction_detail.html:56
+msgid "Abstained"
+msgstr "Отказ"
+
+#: templates/projects/partials/contradiction_detail.html:56
+msgid "Yes"
+msgstr "Да"
+
+#: templates/projects/partials/contradiction_detail.html:56
+msgid "No"
+msgstr "Нет"
+
+#: templates/projects/partials/contradiction_detail.html:64
+msgid "Analyst review"
+msgstr "Ревью аналитика"
+
+#: templates/projects/partials/contradiction_detail.html:89
+msgid "Comment"
+msgstr "Комментарий"
+
+#: templates/projects/partials/contradiction_detail.html:93
+#: templates/projects/partials/contradiction_detail.html:96
+msgid "Confirm"
+msgstr "Подтвердить"
+
+#: templates/projects/partials/contradiction_detail.html:96
+#: templates/projects/partials/contradiction_detail.html:97
+msgid "Confirm and reject require a current retrieval result."
+msgstr "Подтверждение и отклонение требуют актуального результата retrieval."
+
+#: templates/projects/partials/contradiction_detail.html:99
+msgid "Save comment"
+msgstr "Сохранить комментарий"
+
+#: templates/projects/partials/contradiction_detail.html:107
+msgid "Select a pair from the timeline or list."
+msgstr "Выберите пару в хронологии или списке."
+
+#: templates/projects/partials/contradiction_heatmap.html:16
+msgid "range"
+msgstr "диапазон"
+
+#: templates/projects/partials/contradiction_heatmap.html:19
+msgid "Color is a raw ranking signal, not a verdict."
+msgstr "Цвет — сырой сигнал ранжирования, а не вердикт."
+
+#: templates/projects/partials/contradiction_heatmap.html:21
+msgid "Other scoring or calibration versions are hidden from this matrix."
+msgstr "Другие версии скоринга или калибровки скрыты из этой матрицы."
+
+#: templates/projects/partials/contradiction_heatmap.html:34
+msgid "Previous window"
+msgstr "Предыдущее окно"
+
+#: templates/projects/partials/contradiction_heatmap.html:45
+msgid "Next window"
+msgstr "Следующее окно"
+
+#: templates/projects/partials/contradiction_heatmap.html:52
+msgid "Entity summary comparison heatmap for"
+msgstr "Тепловая карта сравнения сводок сущности"
+
+#: templates/projects/partials/contradiction_heatmap.html:56
+msgid "Position"
+msgstr "Позиция"
+
+#: templates/projects/partials/contradiction_list.html:4
+msgid "Candidate pairs"
+msgstr "Пары кандидатов"
+
+msgid "Delete candidate pair"
+msgstr "Удалить пару-кандидат"
+
+msgid "Delete this candidate pair? This cannot be undone. A later analysis run can recreate it."
+msgstr "Удалить эту пару-кандидат? Это нельзя отменить. Повторный запуск анализа может создать её снова."
+
+msgid "Delete all candidate pairs for this project? This cannot be undone, including analyst reviews."
+msgstr "Удалить все пары-кандидаты этого проекта? Это нельзя отменить, включая ручные ревью."
+
+msgid "Select all candidate pairs on this page"
+msgstr "Выбрать все пары-кандидаты на этой странице"
+
+msgid "Select candidate pair"
+msgstr "Выбрать пару-кандидат"
+
+msgid "Delete the selected candidate pairs? This cannot be undone, including analyst reviews."
+msgstr "Удалить выбранные пары-кандидаты? Это нельзя отменить, включая ручные ревью."
+
+#, python-brace-format
+msgid "Deleted {count} candidate pair."
+msgid_plural "Deleted {count} candidate pairs."
+msgstr[0] "Удалена {count} пара-кандидат."
+msgstr[1] "Удалены {count} пары-кандидата."
+msgstr[2] "Удалено {count} пар-кандидатов."
+msgstr[3] "Удалено {count} пар-кандидатов."
+
+msgid "Select at least one candidate pair."
+msgstr "Выберите хотя бы одну пару-кандидат."
+
+msgid "No matching candidate pairs to delete."
+msgstr "Нет подходящих пар-кандидатов для удаления."
+
+msgid "Wait until the running contradiction job finishes before deleting candidates."
+msgstr "Дождитесь окончания текущей задачи анализа, прежде чем удалять пары."
+
+msgid "Candidate pair deleted."
+msgstr "Пара-кандидат удалена."
+
+msgid "That candidate pair was already removed."
+msgstr "Эта пара-кандидат уже удалена."
+
+msgid "No candidate pairs to delete."
+msgstr "Нет пар-кандидатов для удаления."
+
+msgid "All candidate pairs for this project were deleted."
+msgstr "Все пары-кандидаты этого проекта удалены."
+
+#: templates/projects/partials/contradiction_list.html:6
+msgid "No contradiction candidates match these filters."
+msgstr "Нет кандидатов противоречий по этим фильтрам."
+
+#: templates/projects/partials/contradiction_list.html:53
+msgid "Page"
+msgstr "Страница"
+
+#: templates/projects/partials/contradictions_results.html:5
+msgid "Pairs"
+msgstr "Пары"
+
+#: templates/projects/partials/contradictions_results.html:7
+msgid "in current filters"
+msgstr "в текущих фильтрах"
+
+#: templates/projects/partials/contradictions_results.html:10
+msgid "Current"
+msgstr "Актуальные"
+
+#: templates/projects/partials/contradictions_results.html:12
+msgid "stale"
+msgstr "устарело"
+
+#: templates/projects/partials/contradictions_results.html:17
+msgid "failed"
+msgstr "сбой"
+
+#: templates/projects/partials/contradictions_results.html:22
+msgid "confirmed"
+msgstr "подтверждено"
+
+#: templates/projects/partials/contradictions_results.html:22
+msgid "rejected"
+msgstr "отклонено"
+
+#: templates/projects/partials/contradictions_results.html:25
+msgid "Conflicts"
+msgstr "Конфликты"
+
+#: templates/projects/partials/contradictions_results.html:27
+msgid "verified cross-speaker"
+msgstr "проверенные межспикерные"
+
+#: templates/projects/partials/contradictions_results.html:30
+msgid "View changes"
+msgstr "Смены позиции"
+
+#: templates/projects/partials/contradictions_results.html:32
+msgid "verified same speaker"
+msgstr "проверенные того же спикера"
+
+#: templates/projects/team.html:12 templates/projects/team.html:14
+#, python-format
+msgid "%(name)s team"
+msgstr "Команда %(name)s"
+
+#: templates/projects/team.html:21
+msgid "Project Team"
+msgstr "Команда проекта"
+
+#: templates/projects/team.html:53
+msgid "Member"
+msgstr "Участник"
+
+#: templates/projects/team.html:55
+msgid "Type"
+msgstr "Тип"
+
+#: templates/projects/team.html:56
+msgid "Linked speaker"
+msgstr "Связанный спикер"
+
+#: templates/projects/team.html:57
+msgid "Meeting participation"
+msgstr "Участие во встречах"
+
+#: templates/projects/team.html:69
+msgid "Project manager"
+msgstr "Менеджер проекта"
+
+#: templates/projects/team.html:73
+msgid "No role"
+msgstr "Нет роли"
+
+#: templates/projects/team.html:76
+msgid "Internal"
+msgstr "Внутренний"
+
+#: templates/projects/team.html:76
+msgid "External"
+msgstr "Внешний"
+
+#: templates/projects/team.html:77
+msgid "Not linked"
+msgstr "Не связан"
+
+#: templates/projects/team.html:87
+#, python-format
+msgid "Show %(count)s meetings for %(name)s"
+msgstr "Показать %(count)s встреч для %(name)s"
+
+#: templates/projects/team.html:96
+msgid "No project members found."
+msgstr "Участники проекта не найдены."
+
+#: templates/registration/login.html:4
+msgid "Login"
+msgstr "Вход"
+
+#: templates/registration/login.html:12
+msgid "Sign in to your account"
+msgstr "Войдите в свой аккаунт"
+
+#: templates/registration/login.html:26
+msgid "Email"
+msgstr "Эл. почта"
+
+#: templates/registration/login.html:34
+msgid "Password"
+msgstr "Пароль"
+
+#: templates/registration/login.html:42
+msgid "Sign In"
+msgstr "Войти"
+
+#: templates/registration/login.html:48
+msgid "NLP Pipeline"
+msgstr "Пайплайн NLP"
+
+#, python-brace-format
+#~ msgid "Analytics ran on unreviewed mentions: {status}."
+#~ msgstr "Аналитика выполнена по непроверенным упоминаниям: {status}."
+
+#, python-brace-format
+#~ msgid "Analytics completed: {status}."
+#~ msgstr "Аналитика завершена: {status}."
+
+#~ msgid "Model list unavailable — using experiment default."
+#~ msgstr ""
+#~ "Список моделей недоступен — используется модель эксперимента по умолчанию."
+
+#~ msgid "No loaded models — using experiment default."
+#~ msgstr ""
+#~ "Нет загруженных моделей — используется модель эксперимента по умолчанию."
+
+#~ msgid "Open the meeting ASR panel to Process ASR job."
+#~ msgstr "Откройте панель ASR встречи, чтобы обработать задачу ASR."
+
+#~ msgid "Wait for the current ASR job to finish, then refresh."
+#~ msgstr "Дождитесь завершения текущей задачи ASR и обновите страницу."
+
+#~ msgid "Open the meeting NER panel to Process NER job."
+#~ msgstr "Откройте панель NER встречи, чтобы обработать задачу NER."
+
+msgid "Generate meeting context for this meeting? Click Cancel if this was accidental."
+msgstr "Сформировать контекст этой встречи? Нажмите «Отмена», если это было случайно."
+
+msgid "Retry meeting context for this meeting? Click Cancel if this was accidental."
+msgstr "Повторить формирование контекста встречи? Нажмите «Отмена», если это было случайно."
+
+msgid "Refresh meeting context? The current context stays available until the new one succeeds. Click Cancel to abort."
+msgstr "Обновить контекст встречи? Текущий контекст останется доступен, пока новый не будет успешно сформирован. Нажмите «Отмена», чтобы прервать."
+
+msgid "Map"
+msgstr "Map"
+
+msgid "Reduce"
+msgstr "Reduce"
+
+msgid "Validate"
+msgstr "Проверка"
+
+msgid "Embed"
+msgstr "Эмбеддинг"
+
+msgid "Missing"
+msgstr "Отсутствует"
+
+msgid "Generating…"
+msgstr "Формируется…"
+
+msgid "Ready"
+msgstr "Готов"
+
+msgid "No embedding"
+msgstr "Нет embedding"
+
+msgid "Retry"
+msgstr "Повторить"
+
+msgid "Refresh context"
+msgstr "Обновить контекст"
+
+msgid "Generate context"
+msgstr "Сформировать контекст"
+
+msgid "This meeting has no transcript to summarize."
+msgstr "У этой встречи нет транскрипта для формирования контекста."
+
+msgid "Meeting context is disabled for this project."
+msgstr "Формирование контекста встречи отключено для этого проекта."
+
+msgid "Select a loaded model before generating meeting context."
+msgstr "Выберите загруженную модель, прежде чем формировать контекст встречи."
+
+#, python-brace-format
+msgid "Meeting context job queued for {title}. The background worker will run it."
+msgstr "Задача контекста встречи для {title} поставлена в очередь. Её выполнит фоновый процесс."
+
+#, python-brace-format
+msgid "Meeting context is already {status} for this meeting."
+msgstr "Контекст встречи для этой встречи уже {status}."
+
+msgid "Whole-meeting overview for topic compatibility. Separate from entity summaries."
+msgstr "Обзор всей встречи для совместимости тематики. Это не сводка сущности."
+
+msgid "read speaker turns and split the transcript into chunks"
+msgstr "взять реплики встречи и нарезать транскрипт на чанки"
+
+msgid "the model writes a short summary of each chunk"
+msgstr "модель кратко суммирует каждый чанк"
+
+msgid "merge chunk summaries into one meeting overview"
+msgstr "склеить сводки чанков в один обзор встречи"
+
+msgid "check that the overview has the required structure"
+msgstr "проверить, что обзор имеет нужную структуру"
+
+msgid "save the meeting context"
+msgstr "записать контекст встречи"
+
+msgid "compute the topic vector for compatibility"
+msgstr "посчитать тематический вектор для совместимости"
+
+msgid "Waiting for a worker. First step is Export: read the transcript and split it into chunks."
+msgstr "Ожидание фонового процесса. Первый шаг — Export: прочитать транскрипт и нарезать его на чанки."
+
+#, python-format
+msgid "%(processed)s/%(total)s is chunks processed / total. On Export the counter stays 0; during Map it counts up; after Map it usually stays still."
+msgstr "%(processed)s/%(total)s — обработано чанков / всего. На этапе Export счётчик остаётся 0; во время Map растёт; после Map обычно не меняется."
+
+msgid "Last meeting context error"
+msgstr "Последняя ошибка контекста встречи"
+
+msgid "View summary"
+msgstr "Показать сводку"
+
+msgid "Generated meeting context for this meeting"
+msgstr "Сформированный контекст этой встречи"
+
+msgid "Download meeting context as JSON"
+msgstr "Скачать контекст встречи в JSON"
+
+msgid "Close meeting context"
+msgstr "Закрыть контекст встречи"
+
+msgid "No meeting context for this meeting."
+msgstr "Для этой встречи нет контекста."
+
+msgid "Purpose"
+msgstr "Цель"
+
+msgid "Workstreams"
+msgstr "Направления работы"
+
+msgid "Decisions and outcomes"
+msgstr "Решения и итоги"
+
+msgid "Central terms"
+msgstr "Ключевые термины"
+
+msgid "Incidental terms"
+msgstr "Побочные термины"
+
+msgid "Delete meeting context"
+msgstr "Удалить контекст встречи"
+
+msgid "Delete meeting context for this meeting? This cannot be undone."
+msgstr "Удалить контекст этой встречи? Это действие нельзя отменить."
+
+msgid "Meeting context deleted."
+msgstr "Контекст встречи удалён."
+
+msgid "No meeting context to delete."
+msgstr "Нет контекста встречи для удаления."
+
+#~ msgid "Wait for the current job to finish, then refresh."
+#~ msgstr "Дождитесь завершения текущей задачи и обновите страницу."
+
+#~ msgid "No queued live NER job to process for this meeting."
+#~ msgstr "Нет задачи Live NER в очереди для этой встречи."
+
+#, python-brace-format
+#~ msgid ""
+#~ "Live NER completed for {title}: {count} mentions created. Status: "
+#~ "{status}."
+#~ msgstr ""
+#~ "Live NER для {title} завершён: создано упоминаний: {count}. Статус: "
+#~ "{status}."
+
+#, python-brace-format
+#~ msgid "Live NER failed for {title}{suffix}"
+#~ msgstr "Live NER для {title} завершился с ошибкой{suffix}"
+
+#~ msgid "No queued entity summary job to process for this meeting."
+#~ msgstr "Нет задачи сводки сущностей в очереди для этой встречи."
+
+#~ msgid "No queued ASR job to process for this meeting."
+#~ msgstr "Нет задачи ASR в очереди для этой встречи."
+
+#, python-brace-format
+#~ msgid ""
+#~ "ASR completed for {title}. Transcript is ready — you can run live NER."
+#~ msgstr ""
+#~ "ASR для {title} завершён. Транскрипт готов — можно запустить Live NER."
+
+#, python-brace-format
+#~ msgid "ASR failed for {title}{suffix}"
+#~ msgstr "ASR для {title} завершился с ошибкой{suffix}"
+
+#~ msgid "Go to Process ASR job"
+#~ msgstr "К обработке задачи ASR"
+
+#~ msgid "Go to Process NER job"
+#~ msgstr "К обработке задачи NER"
+
+#~ msgid "Selected Meeting"
+#~ msgstr "Выбранная встреча"
+
+#~ msgid "Process ASR job"
+#~ msgstr "Обработать задачу ASR"
+
+#~ msgid "Runs the queued ASR job now. May take several minutes; or use"
+#~ msgstr ""
+#~ "Запускает задачу ASR из очереди. Может занять несколько минут; либо "
+#~ "используйте"
+
+#~ msgid "ASR is running. Refresh when it finishes."
+#~ msgstr "ASR выполняется. Обновите страницу, когда завершится."
+
+#~ msgid "Process NER job"
+#~ msgstr "Обработать задачу NER"
+
+#~ msgid "Runs the queued live NER job now. May take a few minutes."
+#~ msgstr "Запускает задачу Live NER из очереди. Может занять несколько минут."
+
+#~ msgid "Live NER is running. Refresh when it finishes."
+#~ msgstr "Live NER выполняется. Обновите страницу, когда завершится."
+
+#~ msgid "Run queued entity summary job (may take several minutes)"
+#~ msgstr ""
+#~ "Запустить задачу сводок сущностей из очереди (может занять несколько "
+#~ "минут)"
+
+#~ msgid "Process summaries"
+#~ msgstr "Обработать сводки"
+
+#~ msgid "May take several minutes"
+#~ msgstr "Может занять несколько минут"
+
+#~ msgid "Refresh when it finishes"
+#~ msgstr "Обновите, когда завершится"
+
+#~ msgid "Date from"
+#~ msgstr "Дата с"
+
+#~ msgid "Date to"
+#~ msgstr "Дата по"
+
+#~ msgid "Apply filters"
+#~ msgstr "Применить фильтры"
+
+msgid "Summary matrix"
+msgstr "Сводная матрица"
+
+msgid "Position comparison"
+msgstr "Сравнение позиций"
+
+msgid "Pair list"
+msgstr "Список"
+
+msgid "Participants"
+msgstr "Участники"
+
+msgid "Entity × meeting"
+msgstr "Сущность × встреча"
+
+msgid "Meeting × meeting"
+msgstr "Встреча × встреча"
+
+msgid "Pair count"
+msgstr "Число пар"
+
+msgid "Select a project to render the summary matrix."
+msgstr "Выберите проект, чтобы построить сводную матрицу."
+
+msgid "No pairs match the current filters."
+msgstr "Нет пар по текущим фильтрам."
+
+msgid "Pairs without a project member are hidden from this matrix: %(count)s."
+msgstr "Пары без участника проекта скрыты из этой матрицы: %(count)s."
+
+msgid "Each pair is counted in both meetings it touches."
+msgstr "Каждая пара учитывается в обеих встречах, которых она касается."
+
+msgid "The diagonal is empty because pairs are not compared inside one meeting."
+msgstr "Диагональ пустая: внутри одной встречи пары не сравниваются."
+
+msgid "Color follows this count."
+msgstr "Цвет соответствует этому числу."
+
+msgid "{row} versus {column}: {count}"
+msgstr "{row} и {column}: {count}"
+
+msgid "Contradiction views"
+msgstr "Режимы противоречий"
+
+msgid "Matrix axes"
+msgstr "Оси матрицы"
+
+msgid "Matrix count"
+msgstr "Величина матрицы"
+
+msgid "Summary count matrix"
+msgstr "Сводная матрица счётчиков"
+
+msgid "%(kind)s · %(metric)s %(score)s"
+msgstr "%(kind)s · %(metric)s %(score)s"
+
+msgid "Confirmed view change"
+msgstr "Подтверждённое изменение позиции"
+
+msgid "Confirmed conflict"
+msgstr "Подтверждённое противоречие"
+
+msgid "Outdated"
+msgstr "Устарело"
+
+msgid "Conflict"
+msgstr "Противоречие"
+
+msgid "Check failed"
+msgstr "Ошибка проверки"
+
+msgid "Not checked yet"
+msgstr "Ещё не проверено"
+
+msgid "Overview"
+msgstr "Обзор"
+
+msgid "Awaiting review"
+msgstr "Ожидают проверки"
+
+msgid "Advanced filters"
+msgstr "Расширенные фильтры"
+
+msgid "Technical details"
+msgstr "Технические детали"
+
+msgid "Who and what was said"
+msgstr "Кто и что сказал"
+
+msgid "Contradicting position"
+msgstr "Противоречащая позиция"
+
+msgid "Show pairs"
+msgstr "Показать пары"
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "pairs"
+msgstr "пар"
+
+msgid "conflicts"
+msgstr "противоречий"
+
+msgid "view changes"
+msgstr "изменений позиции"
+
+msgid "awaiting review"
+msgstr "ожидают проверки"
+
+msgid "Contradictions by entity"
+msgstr "Противоречия по сущностям"
+
+msgid "%(count)s meetings"
+msgstr "Встреч: %(count)s"
+
+msgid "%(names)s +%(count)s"
+msgstr "%(names)s +%(count)s"
+
+msgid "Show all %(count)s pair"
+msgid_plural "Show all %(count)s pairs"
+msgstr[0] "Показать всю %(count)s пару"
+msgstr[1] "Показать все %(count)s пары"
+msgstr[2] "Показать все %(count)s пар"
+msgstr[3] "Показать все %(count)s пары"
+
+msgid "Select an entity to render the position timeline."
+msgstr "Выберите сущность, чтобы построить хронологию позиций."
+
+msgid "Other scoring or calibration versions are hidden from this timeline."
+msgstr "Другие версии скоринга или калибровки скрыты из этой хронологии."
+
+msgid "Position timeline for"
+msgstr "Хронология позиций для"
+
+msgid "Position timeline"
+msgstr "Хронология позиций"
+
+msgid "positions"
+msgstr "позиций"
+
+msgid "participants"
+msgstr "участников"
+
+msgid "other comparisons"
+msgstr "других сравнений"
+
+msgid "No position in this meeting"
+msgstr "На этой встрече нет позиции"
+
+msgid "Need positions from at least two meetings."
+msgstr "Нужны позиции как минимум из двух встреч."
+
+msgid "%(speaker)s in %(meeting)s"
+msgstr "%(speaker)s на встрече %(meeting)s"
+
+msgid "%(status)s · %(date)s %(arrow)s"
+msgstr "%(status)s · %(date)s %(arrow)s"
+
+msgid "%(status)s · %(speaker)s · %(date)s %(arrow)s"
+msgstr "%(status)s · %(speaker)s · %(date)s %(arrow)s"
+
+msgid "Group by"
+msgstr "Группировать по"
+
+msgid "Meetings per window"
+msgstr "Встреч в одном окне"
+
+msgid "Select a project to render the ranked overview."
+msgstr "Выберите проект, чтобы построить ранжированный обзор."
+
+msgid "Pairs without a project member are hidden from this list: %(count)s."
+msgstr "Пары без участника проекта скрыты из этого списка: %(count)s."
+
+msgid "own positions"
+msgstr "собственные позиции"
+
+msgid "%(member)s · own positions"
+msgstr "%(member)s · собственные позиции"
+
+msgid "Meetings: %(count)s"
+msgstr "Встреч: %(count)s"

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from src.config import AUDIO_INPUT_DIR, TRANSCRIPT_OUTPUT_DIR
+from src.transcriber.diarization_policy import validate_diarization_cli_args
 from src.transcriber.diarizer import EmbeddingWindow
 from src.transcriber.diarizer import Diarizer
 
@@ -49,8 +50,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--mode",
         choices=["train", "infer"],
-        default="infer",
-        help="Diarization mode.",
+        default="train",
+        help="Diarization mode. infer requires --run-id of this meeting's train run.",
     )
     parser.add_argument(
         "--audio-path",
@@ -71,12 +72,12 @@ def _parse_args() -> argparse.Namespace:
         "--selection-mode",
         choices=["latest", "best"],
         default=None,
-        help="Override MLflow run selection mode for infer.",
+        help="Disabled. Global MLflow best/latest selection is no longer supported.",
     )
     parser.add_argument(
         "--metric-name",
         default=None,
-        help="Override MLflow metric name for best-run selection.",
+        help="Disabled. Metric-based run selection is no longer supported.",
     )
     return parser.parse_args()
 
@@ -172,17 +173,25 @@ def main() -> None:
         explicit_audio_path=args.audio_path,
     )
 
-    diarizer = Diarizer()
-    if args.selection_mode:
-        diarizer.mlflow_cfg["selection_mode"] = args.selection_mode
-    if args.metric_name:
-        diarizer.mlflow_cfg["metric_name"] = args.metric_name
+    validate_diarization_cli_args(
+        mode=args.mode,
+        run_id=args.run_id,
+        selection_mode=args.selection_mode,
+        metric_name=args.metric_name,
+    )
 
+    labeled_speakers = {
+        segment.get("speaker") for segment in segments if segment.get("speaker")
+    }
+    previous_speaker_count = len(labeled_speakers) or None
+
+    diarizer = Diarizer()
     result = diarizer.annotate(
         audio_path=audio_path,
         segments=segments,
         mode=args.mode,
         run_id=args.run_id,
+        previous_speaker_count=previous_speaker_count,
     )
 
     enriched_payload = {**payload}

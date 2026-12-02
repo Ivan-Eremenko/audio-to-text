@@ -17,11 +17,11 @@ from apps.analysis.ner_ui import (
     pipeline_next_step_for_meeting,
 )
 from apps.diarization.models import SpeakerTurn
+from apps.meetings.asr_job_runner import process_queued_asr_jobs
 from apps.meetings.asr_jobs import create_queued_asr_job_for_meeting
 from apps.meetings.asr_ui import annotate_meeting_asr_actions
 from apps.meetings.models import AsrRunJob, Meeting
 from apps.projects.models import Project
-from tests.fixture_paths import SAMPLE_PATH
 from tests.test_permission_matrix import build_permission_matrix_fixture
 
 _TINY_WAV = (
@@ -30,6 +30,7 @@ _TINY_WAV = (
     b"D\xac\x00\x00\x88X\x01\x00"
     b"\x02\x00\x10\x00data\x00\x00\x00\x00"
 )
+SAMPLE_PATH = Path("datasets/samples/Purchase_meeting.json")
 
 
 def _login(client, user) -> None:
@@ -105,8 +106,8 @@ def _start_url(meeting_id) -> str:
     return reverse("meetings:start_meeting_asr", args=[meeting_id])
 
 
-def _process_url(meeting_id) -> str:
-    return reverse("meetings:process_meeting_asr", args=[meeting_id])
+def _status_url(meeting_id) -> str:
+    return reverse("meetings:meeting_asr_status", args=[meeting_id])
 
 
 @pytest.mark.django_db
@@ -149,8 +150,13 @@ def test_start_asr_queues_and_second_start_reuses(client, tmp_path) -> None:
 
     detail = client.get(_detail_url(meeting.id))
     content = detail.content.decode()
-    assert 'data-process-asr-job="1"' in content
-    assert "Process ASR job" in content
+    assert 'data-process-asr-job="1"' not in content
+    assert "Process ASR job" not in content
+    assert 'data-asr-job-status="queued"' in content
+    assert 'data-job-poll="1"' in content
+    assert "job-run" in content
+    assert "is-queued" in content
+    assert "Status updates automatically." in content
 
 
 @pytest.mark.django_db
@@ -165,7 +171,7 @@ def test_process_asr_with_mock_executor_shows_ner_panel(
     _login(client, fixture.users["pm"])
 
     class _FakeTranscriber:
-        def __init__(self, enable_diarization=True):
+        def __init__(self, enable_diarization=True, **_kwargs):
             self.enable_diarization = enable_diarization
 
         def transcribe_file(self, audio_path, output_dir=None, **_kwargs):
@@ -179,11 +185,9 @@ def test_process_asr_with_mock_executor_shows_ner_panel(
         lambda: _FakeTranscriber,
     )
 
-    response = client.post(
-        _process_url(meeting.id),
-        {"next": _detail_url(meeting.id)},
-    )
-    assert response.status_code == 302
+    result = process_queued_asr_jobs(limit=1, meeting=meeting)
+    assert result.claimed == 1
+    assert result.succeeded == 1
 
     meeting.refresh_from_db()
     assert SpeakerTurn.objects.filter(meeting=meeting).exists()
@@ -217,8 +221,14 @@ def test_viewer_cannot_start_or_process_asr(client, tmp_path) -> None:
     assert AsrRunJob.objects.filter(meeting=meeting).count() == 0
 
     create_queued_asr_job_for_meeting(meeting, requested_by=fixture.users["pm"])
-    process = client.post(_process_url(meeting.id), {"next": _detail_url(meeting.id)})
-    assert process.status_code == 403
+    status = client.get(_status_url(meeting.id))
+    assert status.status_code == 200
+    assert 'data-asr-job-status="queued"' in status.content.decode()
+
+    from django.urls import NoReverseMatch
+
+    with pytest.raises(NoReverseMatch):
+        reverse("meetings:process_meeting_asr", args=[meeting.id])
     assert AsrRunJob.objects.get(meeting=meeting).status == AsrRunJob.Status.QUEUED
 
 
@@ -258,7 +268,7 @@ def test_process_asr_http_failure_shows_retry(client, tmp_path, monkeypatch) -> 
         from apps.meetings.asr_executor import AsrExecutorError
 
         raise AsrExecutorError(
-            "Audio file not found at /Users/example/secret/audio.wav"
+            "Audio file not found at /home/user/secret/audio.wav"
         )
 
     monkeypatch.setattr(
@@ -266,11 +276,9 @@ def test_process_asr_http_failure_shows_retry(client, tmp_path, monkeypatch) -> 
         _boom,
     )
 
-    response = client.post(
-        _process_url(meeting.id),
-        {"next": _detail_url(meeting.id)},
-    )
-    assert response.status_code == 302
+    result = process_queued_asr_jobs(limit=1, meeting=meeting)
+    assert result.claimed == 1
+    assert result.failed == 1
 
     job = AsrRunJob.objects.get(meeting=meeting)
     assert job.status == AsrRunJob.Status.FAILED

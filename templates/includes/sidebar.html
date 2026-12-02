@@ -1,14 +1,14 @@
-{% load static %}
+{% load i18n static %}
 <aside class="sidebar">
   <div class="nav-section">
-    <div class="nav-lbl">Main</div>
+    <div class="nav-lbl">{% trans "Main" %}</div>
     <a href="{% url 'meetings:list' %}" class="nav-item {% if request.resolver_match.app_name == 'meetings' and request.resolver_match.url_name != 'speakers' %}active{% endif %}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      Meetings
+      {% trans "Meetings" %}
     </a>
     <a href="{% url 'analysis:review_queue' %}" class="nav-item {% if request.resolver_match.url_name == 'review_queue' %}active{% endif %}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-      Review Queue
+      {% trans "Review Queue" %}
       {% if global_review_count %}
         <span class="nav-badge">{{ global_review_count }}</span>
       {% endif %}
@@ -16,7 +16,7 @@
     {% if meeting.id %}
       <a href="{% url 'meetings:speakers' meeting.id %}" class="nav-item {% if request.resolver_match.url_name == 'speakers' %}active{% endif %}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Speakers
+        {% trans "Speakers" %}
       </a>
     {% endif %}
   </div>
@@ -24,30 +24,34 @@
   <div class="nav-div"></div>
 
   <div class="nav-section">
-    <div class="nav-lbl">Analysis</div>
+    <div class="nav-lbl">{% trans "Analysis" %}</div>
     <a href="{% url 'analysis:pipeline' %}" class="nav-item {% if request.resolver_match.url_name == 'pipeline' %}active{% endif %}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      NER Pipeline
+      {% trans "NER Pipeline" %}
     </a>
     <a href="{% url 'analysis:entity_dictionary' %}" class="nav-item {% if request.resolver_match.url_name == 'entity_dictionary' %}active{% endif %}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-      Entities
+      {% trans "Entities" %}
+    </a>
+    <a href="{% url 'projects:analytics_index' %}" class="nav-item {% if request.resolver_match.url_name == 'analytics' or request.resolver_match.url_name == 'analytics_index' %}active{% endif %}" data-testid="pa-nav-analytics">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      {% trans "Entity analytics" %}
     </a>
   </div>
 
   {% if request.user.is_staff %}
   <div class="nav-div"></div>
   <div class="nav-section">
-    <div class="nav-lbl">Admin</div>
+    <div class="nav-lbl">{% trans "Admin" %}</div>
     <a href="{% url 'admin:index' %}" class="nav-item">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Django Admin
+      {% trans "Django Admin" %}
     </a>
   </div>
   {% endif %}
 
   <div class="sidebar-credit">
-    <div class="sidebar-credit-lbl">Developed by Ivan Eremenko</div>
+    <div class="sidebar-credit-lbl">{% trans "Developed by Ivan Eremenko" %}</div>
     <a href="mailto:eremenkois84@gmail.com" class="sidebar-credit-email">eremenkois84@gmail.com</a>
   </div>
 </aside>

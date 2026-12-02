@@ -7,6 +7,8 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from django.utils.translation import gettext as _
+
 from apps.analysis.models import EntityCategory, EntityMention
 from apps.analysis.services import exclude_rejected_mentions
 from apps.diarization.models import SpeakerTurn
@@ -19,7 +21,7 @@ from src.contracts.entity_summary import (
     make_group_id,
 )
 
-DEFAULT_CHUNK_SIZE = 10
+DEFAULT_CHUNK_SIZE = 1
 
 ENTITY_SUMMARY_PRECEDING_TURNS = 2
 ENTITY_SUMMARY_FOLLOWING_TURNS = 3
@@ -85,12 +87,12 @@ class MeetingEntitySummaryExport:
 
 def _speaker_label(meeting_speaker) -> str:
     if meeting_speaker is None:
-        return "Unknown speaker"
+        return _("Unknown speaker")
     if meeting_speaker.speaker_id and meeting_speaker.speaker:
         label = meeting_speaker.speaker.display_name
     else:
         label = meeting_speaker.local_label
-    return (label or "").strip() or "Unknown speaker"
+    return (label or "").strip() or _("Unknown speaker")
 
 
 def _turn_excerpt(mention: EntityMention) -> str:

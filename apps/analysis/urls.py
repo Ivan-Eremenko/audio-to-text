@@ -6,6 +6,11 @@ app_name = "analysis"
 
 urlpatterns = [
     path("pipeline/", views.pipeline_status, name="pipeline"),
+    path(
+        "pipeline/meetings/<uuid:meeting_id>/status/",
+        views.pipeline_meeting_status,
+        name="pipeline_meeting_status",
+    ),
     path("review/", views.review_queue, name="review_queue"),
     path(
         "review/prune-ner-history/",
@@ -39,9 +44,9 @@ urlpatterns = [
         name="start_live_meeting_ner",
     ),
     path(
-        "meetings/<uuid:meeting_id>/ner/live/process/",
-        views.process_meeting_ner_job,
-        name="process_meeting_ner_job",
+        "meetings/<uuid:meeting_id>/ner/live/status/",
+        views.meeting_ner_status,
+        name="meeting_ner_status",
     ),
     path(
         "meetings/<uuid:meeting_id>/entity-summaries/start/",
@@ -49,9 +54,9 @@ urlpatterns = [
         name="start_entity_summary_job",
     ),
     path(
-        "meetings/<uuid:meeting_id>/entity-summaries/process/",
-        views.process_entity_summary_job,
-        name="process_entity_summary_job",
+        "meetings/<uuid:meeting_id>/entity-summaries/status/",
+        views.meeting_entity_summary_status,
+        name="meeting_entity_summary_status",
     ),
     path(
         "meetings/<uuid:meeting_id>/entity-summaries/delete/",
@@ -69,6 +74,31 @@ urlpatterns = [
         name="export_entity_summaries",
     ),
     path(
+        "meetings/<uuid:meeting_id>/meeting-context/start/",
+        views.start_meeting_context_job,
+        name="start_meeting_context_job",
+    ),
+    path(
+        "meetings/<uuid:meeting_id>/meeting-context/status/",
+        views.meeting_context_job_status,
+        name="meeting_context_job_status",
+    ),
+    path(
+        "meetings/<uuid:meeting_id>/meeting-context/delete/",
+        views.delete_meeting_context_view,
+        name="delete_meeting_context",
+    ),
+    path(
+        "meetings/<uuid:meeting_id>/meeting-context/export.json",
+        views.export_meeting_context_json,
+        name="export_meeting_context",
+    ),
+    path(
+        "meetings/<uuid:meeting_id>/meeting-context/",
+        views.meeting_context_panel,
+        name="meeting_context_panel",
+    ),
+    path(
         "mentions/<uuid:mention_id>/entities/create-and-link/",
         views.create_and_link_entity,
         name="create_and_link_entity",
@@ -81,4 +111,9 @@ urlpatterns = [
     path("mentions/bulk-review/", views.bulk_review, name="bulk_review"),
     path("meetings/<uuid:meeting_id>/mentions/edit/", views.inline_editor, name="inline_editor"),
     path("meetings/<uuid:meeting_id>/mentions/mark-all-reviewed/", views.mark_all_reviewed, name="mark_all_reviewed"),
+    path(
+        "meetings/<uuid:meeting_id>/entities/bulk-recategorize/",
+        views.bulk_recategorize_entity,
+        name="bulk_recategorize_entity",
+    ),
 ]

@@ -124,7 +124,7 @@ def test_bad_audio_extension_rejected(client, settings, tmp_path) -> None:
     )
     assert response.status_code == 200
     assert Meeting.objects.count() == before
-    assert "Unsupported audio" in response.content.decode()
+    assert "Unsupported file type" in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -153,3 +153,78 @@ def test_webm_with_video_webm_content_type_accepted(client, settings, tmp_path) 
     meeting = Meeting.objects.get(sample_id="webm_video_ct")
     assert Path(meeting.audio_file_path).name == "audio.webm"
     assert Path(meeting.audio_file_path).exists()
+
+
+@pytest.mark.django_db
+def test_mp4_upload_extracts_audio_track(
+    client, settings, tmp_path, monkeypatch
+) -> None:
+    settings.MEDIA_ROOT = tmp_path / "media"
+    fixture = build_permission_matrix_fixture()
+    client.force_login(fixture.users["pm"])
+
+    def fake_extract(source_path, dest_path) -> None:
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        dest_path.write_bytes(_TINY_WAV)
+
+    monkeypatch.setattr(
+        "apps.meetings.audio_upload._extract_audio_track", fake_extract
+    )
+
+    response = client.post(
+        _upload_url(),
+        {
+            "upload_audio": "1",
+            "project": str(fixture.project.id),
+            "title": "Zoom Recording",
+            "sample_id": "zoom_mp4",
+            "enable_diarization": "on",
+            "audio": SimpleUploadedFile(
+                "call.mp4",
+                b"fake-mp4-container",
+                content_type="video/mp4",
+            ),
+        },
+    )
+    assert response.status_code == 302
+    meeting = Meeting.objects.get(sample_id="zoom_mp4")
+    audio_path = Path(meeting.audio_file_path)
+    assert audio_path.name == "audio.wav"
+    assert audio_path.read_bytes() == _TINY_WAV
+    assert meeting.pipeline_metadata.get("extracted_audio") is True
+    assert meeting.pipeline_metadata.get("source_filename") == "call.mp4"
+    assert not list(audio_path.parent.glob("source*"))
+
+
+@pytest.mark.django_db
+def test_extract_failure_shows_on_audio_field(
+    client, settings, tmp_path, monkeypatch
+) -> None:
+    from apps.meetings.audio_upload import AudioUploadError
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    fixture = build_permission_matrix_fixture()
+    client.force_login(fixture.users["pm"])
+
+    def boom(_source_path, _dest_path) -> None:
+        raise AudioUploadError("Could not extract an audio track from this file.")
+
+    monkeypatch.setattr("apps.meetings.audio_upload._extract_audio_track", boom)
+
+    before = Meeting.objects.count()
+    response = client.post(
+        _upload_url(),
+        {
+            "upload_audio": "1",
+            "project": str(fixture.project.id),
+            "title": "Silent Video",
+            "audio": SimpleUploadedFile(
+                "clip.mov",
+                b"fake-mov",
+                content_type="video/quicktime",
+            ),
+        },
+    )
+    assert response.status_code == 200
+    assert Meeting.objects.count() == before
+    assert "Could not extract an audio track" in response.content.decode()

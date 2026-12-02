@@ -4,20 +4,20 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.formats import date_format
+from django.utils.translation import gettext as _
 
 from apps.meetings.models import Meeting
 from apps.meetings.utils import sync_speaker_membership_links
+from apps.projects.analytics import build_project_analytics, parse_uuid
 from apps.projects.models import Project, ProjectMembership
 from apps.projects.permissions import get_accessible_meetings
 
 
 def _require_project_team_access(user, project):
     accessible_meetings = get_accessible_meetings(user).filter(project=project)
-    if (
-        not accessible_meetings.exists()
-        and not user.is_staff
-        and not user.is_superuser
-    ):
+    if user.is_staff or user.is_superuser:
+        return accessible_meetings
+    if not ProjectMembership.objects.filter(project=project, user=user).exists():
         raise PermissionDenied
     return accessible_meetings
 
@@ -103,9 +103,9 @@ def member_meetings(request, project_id, membership_id):
     for meeting in meetings:
         roles = []
         if meeting.id in speaker_meeting_ids:
-            roles.append("Speaker")
+            roles.append(_("Speaker"))
         if meeting.organizer_membership_id == membership.id:
-            roles.append("Organizer")
+            roles.append(_("Organizer"))
         meeting_rows.append(
             {
                 "title": meeting.title,
@@ -123,6 +123,70 @@ def member_meetings(request, project_id, membership_id):
             "project": project,
             "member_name": member_name,
             "meetings": meeting_rows,
-            "empty_message": "No meetings found for this member.",
+            "empty_message": _("No meetings found for this member."),
+        },
+    )
+
+
+@login_required
+def project_analytics(request, project_id=None):
+    all_accessible = get_accessible_meetings(request.user)
+    url_project = None
+    if project_id:
+        url_project = get_object_or_404(Project, id=project_id)
+        _require_project_team_access(request.user, url_project)
+
+    project_options = list(
+        Project.objects.filter(id__in=all_accessible.values("project_id"))
+        .order_by("name")
+        .distinct()
+    )
+    option_by_id = {str(project.id): project for project in project_options}
+
+    from_meeting_id = parse_uuid(request.GET.get("from_meeting"))
+    from_meeting = None
+    if from_meeting_id:
+        from_meeting = (
+            all_accessible.filter(id=from_meeting_id).select_related("project").first()
+        )
+
+    if "project" in request.GET:
+        selected_id = parse_uuid(request.GET.get("project"))
+        selected = option_by_id.get(selected_id) if selected_id else None
+    elif url_project is not None:
+        selected = url_project
+    elif from_meeting is not None:
+        selected = from_meeting.project
+    else:
+        selected = None
+
+    if selected is not None and str(selected.id) not in option_by_id:
+        project_options = [selected, *project_options]
+        option_by_id[str(selected.id)] = selected
+
+    for project in ([selected] if selected is not None else project_options):
+        sync_speaker_membership_links(project)
+
+    scoped = all_accessible.filter(project=selected) if selected is not None else all_accessible
+    analytics = build_project_analytics(
+        project=selected,
+        accessible_meetings=scoped,
+        get=request.GET,
+        project_options=project_options,
+    )
+    htmx = getattr(request, "htmx", False)
+    is_partial_request = htmx and not htmx.history_restore_request
+    template = (
+        "projects/partials/analytics_results.html"
+        if is_partial_request
+        else "projects/analytics.html"
+    )
+    return render(
+        request,
+        template,
+        {
+            "project": selected,
+            "analytics": analytics,
+            "analytics_url": reverse("projects:analytics_index"),
         },
     )

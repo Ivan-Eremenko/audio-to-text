@@ -1,0 +1,26 @@
+{% load i18n %}
+<div
+  id="ner-job-status"
+  data-live-job-status="{{ meeting.live_ner_job_status }}"
+  {% if meeting.ner_job_pollable %}
+    data-job-poll="1"
+    hx-get="{% url 'analysis:meeting_ner_status' meeting.id %}"
+    hx-trigger="every 3s"
+    hx-swap="outerHTML"
+  {% endif %}
+>
+  <span
+    class="job-run{% if meeting.live_ner_job_status == 'queued' %} is-queued{% endif %}"
+    role="status"
+    aria-live="polite"
+    data-live-job-active="1"
+  >
+    <span class="d" aria-hidden="true"></span>
+    <span>{% if meeting.live_ner_job_status_label %}{{ meeting.live_ner_job_status_label }}{% else %}{% trans "Running" %}{% endif %}{% if meeting.active_ner_job and meeting.active_ner_job.chunks_total %} {{ meeting.active_ner_job.chunks_processed }}/{{ meeting.active_ner_job.chunks_total }}{% endif %}</span>
+  </span>
+  {% if meeting.ner_job_pollable %}
+    <span class="ner-ctrl-note">
+      {% trans "Status updates automatically." %}
+    </span>
+  {% endif %}
+</div>

@@ -1,8 +1,4 @@
-"""Optional MLflow tracking helpers (diarization train/infer + agent traces).
-
-Not required for the Django web MVP. Used when running the local ML pipeline
-with clustering artifacts under ``mlruns/`` and ``db/mlflow.db`` (gitignored).
-"""
+"""Centralized MLflow tracking setup for the AudioToText project."""
 
 from __future__ import annotations
 
@@ -84,7 +80,7 @@ def setup_mlflow_experiment(
         if not _is_under_root(current, artifact_root):
             logger.warning(
                 "MLflow experiment %r uses legacy artifact_location=%s "
-                "(expected under %s). Old runs stay in place.",
+                "(expected under %s). Old runs stay in place; see docs/runbooks/commands.md.",
                 experiment_name,
                 exp.artifact_location,
                 artifact_root,

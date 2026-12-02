@@ -1,8 +1,10 @@
-"""UI helpers for Web Run ASR / Retry / Process and Pipeline ASR next-steps."""
+"""UI helpers for Web Run ASR / Retry and Pipeline ASR next-steps."""
 
 from __future__ import annotations
 
 from django.db.models import Prefetch
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
 from apps.analysis.services import sanitize_ner_error_message
 from apps.diarization.models import SpeakerTurn
@@ -14,13 +16,12 @@ from apps.meetings.formatting import format_duration_label, format_rtf_label
 from apps.meetings.models import AsrRunJob
 from apps.projects.permissions import can_edit_meeting
 
-PROCESS_ASR_JOB_LABEL = "Process ASR job"
 ASR_CTRL_MESSAGE_TAG = "asr-ctrl"
 
-ASR_CONFIRM_RUN = (
+ASR_CONFIRM_RUN = _lazy(
     "Run ASR for this meeting? Click Cancel if this was accidental."
 )
-ASR_CONFIRM_RETRY = (
+ASR_CONFIRM_RETRY = _lazy(
     "Retry ASR for this meeting? Click Cancel if this was accidental."
 )
 
@@ -40,8 +41,8 @@ def meeting_has_audio(meeting) -> bool:
 def asr_action_label(*, latest_job: AsrRunJob | None) -> str | None:
     """Return Run/Retry label when a submit action should show."""
     if latest_job is not None and latest_job.status == AsrRunJob.Status.FAILED:
-        return "Retry ASR"
-    return "Run ASR"
+        return _("Retry ASR")
+    return _("Run ASR")
 
 
 def live_asr_confirm_message(*, latest_job: AsrRunJob | None) -> str:
@@ -119,13 +120,10 @@ def annotate_meeting_asr_actions(user, meeting) -> None:
     meeting.live_asr_confirm_message = (
         live_asr_confirm_message(latest_job=latest_job) if show_run else ""
     )
-    meeting.show_process_asr_job_button = bool(
-        can_run
-        and active_job is not None
-        and active_job.status == AsrRunJob.Status.QUEUED
-    )
-    meeting.process_asr_job_label = (
-        PROCESS_ASR_JOB_LABEL if meeting.show_process_asr_job_button else None
+    meeting.asr_job_pollable = bool(
+        active_job is not None
+        and active_job.status
+        in {AsrRunJob.Status.QUEUED, AsrRunJob.Status.RUNNING}
     )
 
     # Panel for editors while waiting on ASR; viewers get chips only.
@@ -151,10 +149,12 @@ def annotate_meeting_asr_actions(user, meeting) -> None:
     )
     meeting.asr_chip_label = ""
     if chip_job is not None:
-        meeting.asr_chip_label = f"ASR {chip_job.get_status_display()}"
+        meeting.asr_chip_label = _("ASR {status}").format(
+            status=chip_job.get_status_display()
+        )
         meeting.asr_chip_status = chip_job.status
     elif not has_transcript and has_audio:
-        meeting.asr_chip_label = "ASR pending"
+        meeting.asr_chip_label = _("ASR pending")
         meeting.asr_chip_status = "pending"
     else:
         meeting.asr_chip_status = ""
@@ -225,7 +225,5 @@ def suppress_ner_ctas_without_transcript(meeting) -> None:
     if meeting_has_transcript(meeting):
         return
     meeting.show_live_ner_button = False
-    meeting.show_process_ner_job_button = False
     meeting.live_ner_action_label = None
-    meeting.process_ner_job_label = None
     meeting.can_queue_live_ner = False

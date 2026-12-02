@@ -1,6 +1,6 @@
-{% load static %}
+{% load i18n static %}
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="{{ LANGUAGE_CODE }}" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,7 +23,7 @@
         </div>
         <nav class="topbar-bc">
           {% block breadcrumbs %}
-            <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Meetings</span>
+            <span>{% trans "Workspace" %}</span><span class="bc-sep">›</span><span class="bc-cur">{% trans "Meetings" %}</span>
           {% endblock %}
         </nav>
         {% include "includes/topbar_actions.html" %}
@@ -46,10 +46,10 @@
     >
       <div class="normalize-report-hdr">
         <div>
-          <h2 class="normalize-report-title" id="normalize-report-title">Fix names report</h2>
+          <h2 class="normalize-report-title" id="normalize-report-title">{% trans "Fix names report" %}</h2>
           <div class="normalize-report-summary" data-normalize-report-summary></div>
         </div>
-        <button type="button" class="normalize-report-close" data-normalize-report-close aria-label="Close">×</button>
+        <button type="button" class="normalize-report-close" data-normalize-report-close aria-label="{% trans 'Close' %}">×</button>
       </div>
       <div class="normalize-report-body" data-normalize-report-body></div>
     </div>
@@ -64,13 +64,13 @@
     >
       <div class="normalize-report-hdr">
         <div>
-          <h2 class="normalize-report-title" id="entity-summary-report-title">Entity summaries report</h2>
+          <h2 class="normalize-report-title" id="entity-summary-report-title">{% trans "Entity summaries report" %}</h2>
           <div class="normalize-report-summary-row">
             <div class="normalize-report-summary" data-entity-summary-report-summary></div>
             <span
               class="filter-field-lbl entity-summary-report-summary-help"
               tabindex="0"
-              aria-label="About summaries and triples"
+              aria-label="{% trans 'About summaries and triples' %}"
               aria-describedby="entity-summary-report-summary-help-tip"
               data-testid="entity-summary-report-summary-help"
             >
@@ -82,7 +82,7 @@
                 </svg>
               </span>
               <span id="entity-summary-report-summary-help-tip" class="filter-tip" role="tooltip">
-                Triple = one Meeting–Speaker–Entity group prepared for the LLM. Summaries created = EntitySummary rows written. Matching counts mean every group got a summary; the name after · is the model used.
+                {% trans "Triple = one Meeting–Speaker–Entity group prepared for the LLM. Summaries created = EntitySummary rows written. Matching counts mean every group got a summary; the name after · is the model used." %}
               </span>
             </span>
           </div>
@@ -95,18 +95,18 @@
             data-testid="entity-summary-report-delete"
             hidden
             disabled
-          >Delete</button>
-          <button type="button" class="normalize-report-close" data-entity-summary-report-close aria-label="Close">×</button>
+          >{% trans "Delete" %}</button>
+          <button type="button" class="normalize-report-close" data-entity-summary-report-close aria-label="{% trans 'Close' %}">×</button>
         </div>
       </div>
       <div class="entity-summary-report-filters-stack">
         <div class="entity-summary-report-filters" data-entity-summary-report-category-filters>
           <div class="entity-summary-report-filter-hdr">
-            <span class="entity-summary-report-filter-title">Entity category</span>
+            <span class="entity-summary-report-filter-title">{% trans "Entity category" %}</span>
             <span
               class="filter-field-lbl entity-summary-report-help"
               tabindex="0"
-              aria-label="About entity categories"
+              aria-label="{% trans 'About entity categories' %}"
               aria-describedby="entity-summary-report-category-help-tip"
               data-testid="entity-summary-report-category-help"
             >
@@ -118,14 +118,14 @@
                 </svg>
               </span>
               <span id="entity-summary-report-category-help-tip" class="filter-tip" role="tooltip">
-                Entity category from the NER taxonomy (same labels and colors as the entity panel legend). Chips show only categories present in this report; All shows every summary.
+                {% trans "Entity category from the NER taxonomy (same labels and colors as the entity panel legend). Chips show only categories present in this report; All shows every summary." %}
               </span>
             </span>
           </div>
           <div
             class="entity-summary-report-tabs"
             role="tablist"
-            aria-label="Filter by entity category"
+            aria-label="{% trans 'Filter by entity category' %}"
             data-entity-summary-report-category-tabs
           >
             <button
@@ -134,20 +134,20 @@
               role="tab"
               aria-selected="true"
               data-category-filter="all"
-              aria-label="All"
+              aria-label="{% trans 'All' %}"
             >
-              <span class="chip-tip" role="tooltip">All entity categories</span>
-              <span class="chip">All</span>
+              <span class="chip-tip" role="tooltip">{% trans "All entity categories" %}</span>
+              <span class="chip">{% trans "All" %}</span>
             </button>
           </div>
         </div>
         <div class="entity-summary-report-filters" data-entity-summary-report-filters>
           <div class="entity-summary-report-filter-hdr">
-            <span class="entity-summary-report-filter-title">Relation type</span>
+            <span class="entity-summary-report-filter-title">{% trans "Relation type" %}</span>
             <span
               class="filter-field-lbl entity-summary-report-help"
               tabindex="0"
-              aria-label="About relation types"
+              aria-label="{% trans 'About relation types' %}"
               aria-describedby="entity-summary-report-help-tip"
               data-testid="entity-summary-report-help"
             >
@@ -159,14 +159,14 @@
                 </svg>
               </span>
               <span id="entity-summary-report-help-tip" class="filter-tip" role="tooltip">
-                Relation type classifies how the speaker talks about the entity in this summary. Use the chips to show only one type; All shows every summary in the report.
+                {% trans "Relation type classifies how the speaker talks about the entity in this summary. Use the chips to show only one type; All shows every summary in the report." %}
               </span>
             </span>
           </div>
           <div
             class="entity-summary-report-tabs"
             role="tablist"
-            aria-label="Filter by relation type"
+            aria-label="{% trans 'Filter by relation type' %}"
             data-entity-summary-report-tabs
           >
             <button
@@ -175,10 +175,10 @@
               role="tab"
               aria-selected="true"
               data-relation-filter="all"
-              aria-label="All"
+              aria-label="{% trans 'All' %}"
             >
-              <span class="chip-tip" role="tooltip">All relation types</span>
-              <span class="chip">All</span>
+              <span class="chip-tip" role="tooltip">{% trans "All relation types" %}</span>
+              <span class="chip">{% trans "All" %}</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
             <button
@@ -187,9 +187,9 @@
               role="tab"
               aria-selected="false"
               data-relation-filter="current_state"
-              aria-label="Current state"
+              aria-label="{% trans 'Current state' %}"
             >
-              <span class="chip-tip" role="tooltip">Current state — describes the current state of affairs</span>
+              <span class="chip-tip" role="tooltip">{% trans "Current state — describes the current state of affairs" %}</span>
               <span class="chip">STATE</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
@@ -199,9 +199,9 @@
               role="tab"
               aria-selected="false"
               data-relation-filter="proposal"
-              aria-label="Proposal"
+              aria-label="{% trans 'Proposal' %}"
             >
-              <span class="chip-tip" role="tooltip">Proposal — suggests a change or option</span>
+              <span class="chip-tip" role="tooltip">{% trans "Proposal — suggests a change or option" %}</span>
               <span class="chip">PROP</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
@@ -211,9 +211,9 @@
               role="tab"
               aria-selected="false"
               data-relation-filter="requirement"
-              aria-label="Requirement"
+              aria-label="{% trans 'Requirement' %}"
             >
-              <span class="chip-tip" role="tooltip">Requirement — states a requirement</span>
+              <span class="chip-tip" role="tooltip">{% trans "Requirement — states a requirement" %}</span>
               <span class="chip">REQ</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
@@ -223,9 +223,9 @@
               role="tab"
               aria-selected="false"
               data-relation-filter="problem"
-              aria-label="Problem"
+              aria-label="{% trans 'Problem' %}"
             >
-              <span class="chip-tip" role="tooltip">Problem — points out a problem</span>
+              <span class="chip-tip" role="tooltip">{% trans "Problem — points out a problem" %}</span>
               <span class="chip">PROB</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
@@ -235,9 +235,9 @@
               role="tab"
               aria-selected="false"
               data-relation-filter="decision"
-              aria-label="Decision"
+              aria-label="{% trans 'Decision' %}"
             >
-              <span class="chip-tip" role="tooltip">Decision — records a decision made</span>
+              <span class="chip-tip" role="tooltip">{% trans "Decision — records a decision made" %}</span>
               <span class="chip">DEC</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
@@ -247,9 +247,9 @@
               role="tab"
               aria-selected="false"
               data-relation-filter="evidence"
-              aria-label="Evidence"
+              aria-label="{% trans 'Evidence' %}"
             >
-              <span class="chip-tip" role="tooltip">Evidence — provides a fact or evidence</span>
+              <span class="chip-tip" role="tooltip">{% trans "Evidence — provides a fact or evidence" %}</span>
               <span class="chip">EVID</span>
               <span class="chip-count" data-relation-count>0</span>
             </button>
@@ -259,6 +259,7 @@
       <div class="normalize-report-body" data-entity-summary-report-body></div>
     </div>
   </div>
+  {{ js_i18n_catalog|json_script:"att-i18n" }}
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -2,6 +2,7 @@ import re
 
 from django.db.models import Count, Min, Q
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.analysis.models import (
     ContradictionCandidate,
@@ -146,7 +147,7 @@ def sanitize_ner_error_message(message, *, max_length=SAFE_ERROR_MESSAGE_MAX_LEN
     """Return a short, user-safe error string for Pipeline/UI display."""
     text = " ".join(str(message or "").split()).strip()
     if not text:
-        return "NER import failed."
+        return _("NER import failed.")
     text = _ABS_PATH_RE.sub("[path]", text)
     if len(text) > max_length:
         text = text[: max_length - 1] + "…"
@@ -809,8 +810,9 @@ def generate_summaries_for_meeting(meeting, include_unreviewed=False):
     Legacy deterministic scaffolding for EntitySummary + MeetingSummary.
 
     Production EntitySummary quality path is the LM Studio pipeline /
-    ``EntitySummaryRunJob`` (see ADR-009). Kept for contradictions bootstrap
-    when no EntitySummary rows exist, and for unit tests.
+    ``EntitySummaryRunJob``. Kept for unit tests and as a deterministic
+    fallback when no EntitySummary rows exist. Does not delete or
+    overwrite an existing MeetingSummary (including LLM context rows).
     """
     mentions = (
         EntityMention.objects.filter(meeting=meeting)
@@ -822,7 +824,6 @@ def generate_summaries_for_meeting(meeting, include_unreviewed=False):
         mentions = mentions.filter(needs_human_review=False)
 
     EntitySummary.objects.filter(meeting=meeting).delete()
-    MeetingSummary.objects.filter(meeting=meeting).delete()
 
     grouped = {}
     for mention in mentions:
@@ -834,7 +835,7 @@ def generate_summaries_for_meeting(meeting, include_unreviewed=False):
     summaries = []
     for (entity_id, meeting_speaker_id), items in grouped.items():
         entity = items[0].entity
-        speaker_label = "Unknown speaker"
+        speaker_label = _("Unknown speaker")
         meeting_speaker = items[0].meeting_speaker
         if meeting_speaker:
             speaker_label = (
@@ -866,22 +867,29 @@ def generate_summaries_for_meeting(meeting, include_unreviewed=False):
         )
     EntitySummary.objects.bulk_create(summaries)
 
-    entity_names = sorted(
-        {
-            mention.entity.canonical_name
-            for mention in mentions
-            if mention.entity_id
-        }
-    )
-    meeting_summary = MeetingSummary.objects.create(
-        meeting=meeting,
-        summary_text=(
-            f"Meeting contains {len(summaries)} entity summaries across "
-            f"{len(entity_names)} entities."
-        ),
-        model_name="deterministic-w4-mvp",
-        prompt_metadata={"source": "confirmed_mentions", "include_unreviewed": include_unreviewed},
-    )
+    existing_meeting_summary = MeetingSummary.objects.filter(meeting=meeting).first()
+    if existing_meeting_summary is None:
+        entity_names = sorted(
+            {
+                mention.entity.canonical_name
+                for mention in mentions
+                if mention.entity_id
+            }
+        )
+        meeting_summary = MeetingSummary.objects.create(
+            meeting=meeting,
+            summary_text=(
+                f"Meeting contains {len(summaries)} entity summaries across "
+                f"{len(entity_names)} entities."
+            ),
+            model_name="deterministic-w4-mvp",
+            prompt_metadata={
+                "source": "confirmed_mentions",
+                "include_unreviewed": include_unreviewed,
+            },
+        )
+    else:
+        meeting_summary = existing_meeting_summary
 
     state = get_or_create_analysis_state(meeting)
     metadata = {**(state.metadata or {})}
@@ -893,50 +901,3 @@ def generate_summaries_for_meeting(meeting, include_unreviewed=False):
     state.metadata = metadata
     state.save(update_fields=["metadata", "updated_at"])
     return {"status": "summaries_generated", "summaries": len(summaries)}
-
-
-def find_contradictions_for_meeting(meeting):
-    summaries = list(
-        EntitySummary.objects.filter(meeting=meeting)
-        .select_related("entity")
-        .order_by("entity_id", "meeting_speaker_id")
-    )
-    if not summaries:
-        generate_summaries_for_meeting(meeting)
-        summaries = list(
-            EntitySummary.objects.filter(meeting=meeting)
-            .select_related("entity")
-            .order_by("entity_id", "meeting_speaker_id")
-        )
-
-    ContradictionCandidate.objects.filter(left_summary__meeting=meeting).delete()
-    created = []
-    by_entity = {}
-    for summary in summaries:
-        by_entity.setdefault(summary.entity_id, []).append(summary)
-    for entity_summaries in by_entity.values():
-        if len(entity_summaries) < 2:
-            continue
-        for index, left in enumerate(entity_summaries):
-            for right in entity_summaries[index + 1 :]:
-                created.append(
-                    ContradictionCandidate(
-                        entity=left.entity,
-                        left_summary=left,
-                        right_summary=right,
-                        cosine_distance=None,
-                        status="candidate",
-                        llm_verdict="pending_review",
-                    )
-                )
-    ContradictionCandidate.objects.bulk_create(created)
-
-    state = get_or_create_analysis_state(meeting)
-    metadata = {**(state.metadata or {})}
-    metadata["analytics_status"] = "contradictions_found"
-    metadata["analytics_stale"] = False
-    metadata["last_contradictions_triggered_at"] = timezone.now().isoformat()
-    metadata["contradiction_candidates_count"] = len(created)
-    state.metadata = metadata
-    state.save(update_fields=["metadata", "updated_at"])
-    return {"status": "contradictions_found", "candidates": len(created)}

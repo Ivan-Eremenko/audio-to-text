@@ -1,17 +1,18 @@
 import uuid
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class ProjectStatus(models.TextChoices):
     """
     Possible states of a Project.
     """
-    DRAFT = 'draft', 'Draft'
-    ACTIVE = 'active', 'Active'
-    PAUSED = 'paused', 'Paused'
-    STOPPED = 'stopped', 'Stopped'
-    FINISHED = 'finished', 'Finished'
-    ARCHIVED = 'archived', 'Archived'
+    DRAFT = 'draft', _('Draft')
+    ACTIVE = 'active', _('Active')
+    PAUSED = 'paused', _('Paused')
+    STOPPED = 'stopped', _('Stopped')
+    FINISHED = 'finished', _('Finished')
+    ARCHIVED = 'archived', _('Archived')
 
 
 class Project(models.Model):

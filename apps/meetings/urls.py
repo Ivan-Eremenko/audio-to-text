@@ -29,9 +29,9 @@ urlpatterns = [
     path("<uuid:meeting_id>/export/", views.meeting_export, name="export"),
     path("<uuid:meeting_id>/asr/start/", views.start_meeting_asr, name="start_meeting_asr"),
     path(
-        "<uuid:meeting_id>/asr/process/",
-        views.process_meeting_asr,
-        name="process_meeting_asr",
+        "<uuid:meeting_id>/asr/status/",
+        views.meeting_asr_status,
+        name="meeting_asr_status",
     ),
     path("<uuid:meeting_id>/delete/", views.meeting_delete, name="delete"),
     path("<uuid:meeting_id>/rename/", views.meeting_rename, name="rename"),

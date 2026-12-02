@@ -131,7 +131,7 @@ def test_mark_failed_sanitizes_paths_and_keeps_raw_in_metadata() -> None:
     job = AsrRunJob.objects.create(meeting=meeting)
     job.mark_running()
 
-    raw = "Failed reading /Users/example/Projects/data/audio.wav"
+    raw = "Failed reading /home/user/Projects/data/audio.wav"
     job.mark_failed("ASR_EXECUTOR_ERROR", message=raw, metadata={"stage": "executor"})
     job.refresh_from_db()
 

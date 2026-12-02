@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-from io import StringIO
-
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
 from django.urls import reverse
 
 from apps.analysis.models import MeetingAnalysisState
+from apps.diarization.models import SpeakerTurn
 from apps.meetings.models import Meeting
 from apps.projects.models import Project, ProjectMembership
-from tests.fixture_paths import SAMPLE_PATH
 from tests.test_permission_matrix import build_permission_matrix_fixture
 
 User = get_user_model()
@@ -20,6 +17,17 @@ User = get_user_model()
 
 def _login(client, user):
     client.force_login(user)
+
+
+def _attach_transcript(meeting: Meeting, source_turn_id: str = "t0") -> SpeakerTurn:
+    """NER next-step CTAs only appear once a meeting has speaker turns."""
+    return SpeakerTurn.objects.create(
+        meeting=meeting,
+        source_turn_id=source_turn_id,
+        start_s=0.0,
+        end_s=1.0,
+        text="hello",
+    )
 
 
 def _seed_status_board(user: User) -> dict[str, Meeting]:
@@ -32,18 +40,14 @@ def _seed_status_board(user: User) -> dict[str, Meeting]:
     )
     meetings = {}
     for status in MeetingAnalysisState.NerStatus:
-        # Import a real transcript so NER CTAs are not suppressed (no-transcript guard).
-        call_command(
-            "import_transcript_json",
-            str(SAMPLE_PATH),
-            project=project.name,
-            meeting_title=f"Status {status.label}",
+        meeting = Meeting.objects.create(
+            project=project,
+            title=f"Status {status.label}",
             sample_id=f"pipe_{status.value}",
-            stdout=StringIO(),
-            stderr=StringIO(),
         )
-        meeting = Meeting.objects.get(sample_id=f"pipe_{status.value}")
+        _attach_transcript(meeting, source_turn_id=f"t_{status.value}")
         kwargs = {
+            "meeting": meeting,
             "ner_status": status.value,
             "pipeline_version": f"pipe-{status.value}",
             "model_id": f"model-{status.value}",
@@ -51,7 +55,7 @@ def _seed_status_board(user: User) -> dict[str, Meeting]:
         if status == MeetingAnalysisState.NerStatus.ERROR:
             kwargs["error_code"] = "NER_FAILED"
             kwargs["error_message"] = "Synthetic pipeline failure"
-        MeetingAnalysisState.objects.update_or_create(meeting=meeting, defaults=kwargs)
+        MeetingAnalysisState.objects.create(**kwargs)
         meetings[status.value] = meeting
     return meetings
 
@@ -110,6 +114,7 @@ def test_sidebar_and_list_wire_real_entrypoints(client) -> None:
     assert "Dashboard" not in list_html
     assert reverse("meetings:list") in list_html
     assert reverse("analysis:pipeline") in list_html
+    assert reverse("projects:analytics_index") in list_html
     assert "Not implemented yet" not in list_html
     assert "aria-disabled=\"true\"" not in list_html
     assert reverse("core:upload_meeting") in list_html
@@ -166,7 +171,7 @@ def test_pipeline_board_shows_all_statuses_and_errors(client) -> None:
     assert response.status_code == 200
     content = response.content.decode()
     for status in MeetingAnalysisState.NerStatus:
-        assert status.label in content
+        assert str(status.label) in content
         assert meetings[status.value].title in content
     assert "NER_FAILED" in content
     assert "Synthetic pipeline failure" in content
@@ -197,33 +202,25 @@ def test_pipeline_readiness_gates_review_and_export_ctas(client) -> None:
         is_project_manager=True,
         display_name=user.email,
     )
-    call_command(
-        "import_transcript_json",
-        str(SAMPLE_PATH),
-        project=project.name,
-        meeting_title="Pending CTA Meeting",
+    pending = Meeting.objects.create(
+        project=project,
+        title="Pending CTA Meeting",
         sample_id="cta_pending",
-        stdout=StringIO(),
-        stderr=StringIO(),
     )
-    pending = Meeting.objects.get(sample_id="cta_pending")
-    MeetingAnalysisState.objects.update_or_create(
+    _attach_transcript(pending, source_turn_id="t_pending")
+    MeetingAnalysisState.objects.create(
         meeting=pending,
-        defaults={"ner_status": MeetingAnalysisState.NerStatus.PENDING},
+        ner_status=MeetingAnalysisState.NerStatus.PENDING,
     )
-    call_command(
-        "import_transcript_json",
-        str(SAMPLE_PATH),
-        project=project.name,
-        meeting_title="Review CTA Meeting",
+    review = Meeting.objects.create(
+        project=project,
+        title="Review CTA Meeting",
         sample_id="cta_review",
-        stdout=StringIO(),
-        stderr=StringIO(),
     )
-    review = Meeting.objects.get(sample_id="cta_review")
-    MeetingAnalysisState.objects.update_or_create(
+    _attach_transcript(review, source_turn_id="t_review")
+    MeetingAnalysisState.objects.create(
         meeting=review,
-        defaults={"ner_status": MeetingAnalysisState.NerStatus.REVIEW},
+        ner_status=MeetingAnalysisState.NerStatus.REVIEW,
     )
     EntityMention.objects.create(
         meeting=review,
@@ -236,6 +233,7 @@ def test_pipeline_readiness_gates_review_and_export_ctas(client) -> None:
     response = client.get(reverse("analysis:pipeline"))
     assert response.status_code == 200
     content = response.content.decode()
+    assert 'data-next-step="review"' in content
     assert "Review mentions" in content
     assert "Export ready" in content
     assert f"/analysis/review/?meeting={review.id}" in content

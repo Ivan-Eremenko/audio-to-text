@@ -28,7 +28,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--sample",
         required=True,
-        help="Sample id from datasets/samples/manifest.json (e.g. demo_meeting)",
+        help="Sample id from datasets/samples/manifest.json (e.g. purchase_meeting)",
     )
     parser.add_argument(
         "--samples-dir",

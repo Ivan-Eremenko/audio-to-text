@@ -18,9 +18,8 @@ from src.ner.fake_ner_run import run_fake_ner
 from src.ner.fake_writer import build_fake_chunk_result
 from src.ner.sample_segments import select_non_empty_segments
 from src.ner.validation import validate_chunk_extraction
-from tests.fixture_paths import SAMPLE_PATH, SAMPLES_DIR
 
-SAMPLES_DIR_PATH = SAMPLES_DIR
+SAMPLES_DIR_PATH = Path("datasets/samples")
 
 
 def _minimal_transcript() -> MeetingTranscript:
@@ -78,12 +77,12 @@ def test_validate_chunk_extraction_passes_for_fake_result() -> None:
 
 
 def test_fake_run_writes_trace_and_artifacts(tmp_path: Path) -> None:
-    sample_path = SAMPLE_PATH
+    sample_path = SAMPLES_DIR_PATH / "Purchase_meeting.json"
     if not sample_path.exists():
         pytest.skip(f"Sample not found: {sample_path}")
 
     run_id = run_fake_ner(
-        sample_id="demo_meeting",
+        sample_id="purchase_meeting",
         samples_dir=SAMPLES_DIR_PATH,
         trace_mode="debug_redacted",
         limit=3,
@@ -125,12 +124,12 @@ def test_fake_run_writes_trace_and_artifacts(tmp_path: Path) -> None:
 
 
 def test_metrics_only_redacts_sensitive_artifact_fields(tmp_path: Path) -> None:
-    sample_path = SAMPLE_PATH
+    sample_path = SAMPLES_DIR_PATH / "Purchase_meeting.json"
     if not sample_path.exists():
         pytest.skip(f"Sample not found: {sample_path}")
 
     run_id = run_fake_ner(
-        sample_id="demo_meeting",
+        sample_id="purchase_meeting",
         samples_dir=SAMPLES_DIR_PATH,
         trace_mode="metrics_only",
         limit=1,
@@ -156,12 +155,12 @@ def mlflow_test_env(tmp_path: Path) -> tuple[str, Path]:
 
 
 def test_fake_run_jsonl_sink_default(tmp_path: Path) -> None:
-    sample_path = SAMPLE_PATH
+    sample_path = SAMPLES_DIR_PATH / "Purchase_meeting.json"
     if not sample_path.exists():
         pytest.skip(f"Sample not found: {sample_path}")
 
     run_id = run_fake_ner(
-        sample_id="demo_meeting",
+        sample_id="purchase_meeting",
         samples_dir=SAMPLES_DIR_PATH,
         trace_mode="debug_redacted",
         limit=3,
@@ -173,13 +172,13 @@ def test_fake_run_jsonl_sink_default(tmp_path: Path) -> None:
 
 
 def test_fake_run_mlflow_sink(tmp_path: Path, mlflow_test_env: tuple[str, Path]) -> None:
-    sample_path = SAMPLE_PATH
+    sample_path = SAMPLES_DIR_PATH / "Purchase_meeting.json"
     if not sample_path.exists():
         pytest.skip(f"Sample not found: {sample_path}")
 
     tracking_uri, artifact_root = mlflow_test_env
     run_id = run_fake_ner(
-        sample_id="demo_meeting",
+        sample_id="purchase_meeting",
         samples_dir=SAMPLES_DIR_PATH,
         trace_mode="debug_redacted",
         limit=3,
@@ -197,7 +196,7 @@ def test_fake_run_mlflow_sink(tmp_path: Path, mlflow_test_env: tuple[str, Path])
     runs = client.search_runs(experiment_ids=[experiment.experiment_id], max_results=1)
     assert runs
     mlflow_run = runs[0]
-    assert mlflow_run.data.params["sample_id"] == "demo_meeting"
+    assert mlflow_run.data.params["sample_id"] == "purchase_meeting"
     assert mlflow_run.data.params["trace_sink"] == "mlflow"
     assert mlflow_run.data.tags["trace_run_id"] == run_id
     assert "selected_segment_count" in mlflow_run.data.metrics
@@ -206,7 +205,7 @@ def test_fake_run_mlflow_sink(tmp_path: Path, mlflow_test_env: tuple[str, Path])
 
     summary_path = client.download_artifacts(mlflow_run.info.run_id, "run_summary.json")
     summary = json.loads(Path(summary_path).read_text(encoding="utf-8"))
-    assert summary["sample_id"] == "demo_meeting"
+    assert summary["sample_id"] == "purchase_meeting"
 
     events_path = client.download_artifacts(mlflow_run.info.run_id, "trace_events.jsonl")
     events = [
@@ -218,13 +217,13 @@ def test_fake_run_mlflow_sink(tmp_path: Path, mlflow_test_env: tuple[str, Path])
 
 
 def test_fake_run_both_sinks(tmp_path: Path, mlflow_test_env: tuple[str, Path]) -> None:
-    sample_path = SAMPLE_PATH
+    sample_path = SAMPLES_DIR_PATH / "Purchase_meeting.json"
     if not sample_path.exists():
         pytest.skip(f"Sample not found: {sample_path}")
 
     tracking_uri, artifact_root = mlflow_test_env
     run_id = run_fake_ner(
-        sample_id="demo_meeting",
+        sample_id="purchase_meeting",
         samples_dir=SAMPLES_DIR_PATH,
         trace_mode="debug_redacted",
         limit=2,
@@ -243,7 +242,7 @@ def test_fake_run_both_sinks(tmp_path: Path, mlflow_test_env: tuple[str, Path]) 
     assert experiment is not None
     runs = client.search_runs(
         experiment_ids=[experiment.experiment_id],
-        filter_string="params.sample_id = 'demo_meeting'",
+        filter_string="params.sample_id = 'purchase_meeting'",
         order_by=["start_time DESC"],
         max_results=1,
     )

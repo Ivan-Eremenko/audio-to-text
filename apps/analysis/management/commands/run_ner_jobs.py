@@ -12,8 +12,10 @@ from apps.analysis.ner_job_runner import (
 
 class Command(BaseCommand):
     help = (
-        "Claim queued NerRunJob rows and execute live DB-to-writer NER. "
-        "MVP requires --once (no daemon loop)."
+        "One-shot operator fallback: claim queued NerRunJob rows and execute "
+        "live DB-to-writer NER. Requires --once. Prefer `run_db_job_worker` as "
+        "the supervised daemon; stop it before using this command so two "
+        "consumers do not compete."
     )
 
     def add_arguments(self, parser):

@@ -1,20 +1,20 @@
-{% load meeting_formats %}
+{% load i18n meeting_formats %}
 <div class="entity-quotes-overlay" data-quotes-panel data-quote-count="{{ quotes|length }}">
   <div class="eqp-top">
     <div class="eqp-heading">
-      <div class="eqp-label">Quotes</div>
+      <div class="eqp-label">{% trans "Quotes" %}</div>
       <div class="eqp-title">{{ entity_name }}</div>
       {% if category_label %}
-        <div class="eqp-sub">{{ category_label }} · {{ quotes|length }} occurrence{{ quotes|length|pluralize }}</div>
+        <div class="eqp-sub">{{ category_label }} · {% blocktrans count counter=quotes|length %}{{ counter }} occurrence{% plural %}{{ counter }} occurrences{% endblocktrans %}</div>
       {% endif %}
     </div>
     <div class="eqp-actions">
       <div class="eqp-nav" data-quotes-nav hidden>
-        <button class="eqp-nav-btn" type="button" data-quote-prev aria-label="Previous quote" disabled>
+        <button class="eqp-nav-btn" type="button" data-quote-prev aria-label="{% trans 'Previous quote' %}" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <span class="eqp-nav-pos" data-quote-pos>1 / {{ quotes|length }}</span>
-        <button class="eqp-nav-btn" type="button" data-quote-next aria-label="Next quote" disabled>
+        <button class="eqp-nav-btn" type="button" data-quote-next aria-label="{% trans 'Next quote' %}" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>
@@ -22,17 +22,17 @@
         class="eqp-icon-btn"
         type="button"
         data-toggle-quotes-collapse
-        aria-label="Collapse quotes"
-        title="Collapse"
+        aria-label="{% trans 'Collapse quotes' %}"
+        title="{% trans 'Collapse' %}"
       >
         <svg class="eqp-icon-collapse" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
         <svg class="eqp-icon-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <button class="eqp-close" type="button" data-close-quotes aria-label="Close quotes">×</button>
+      <button class="eqp-close" type="button" data-close-quotes aria-label="{% trans 'Close quotes' %}">×</button>
     </div>
   </div>
 
-  <div class="eqp-current" data-quotes-current hidden title="Go to quote in transcript" role="button" tabindex="0">
+  <div class="eqp-current" data-quotes-current hidden title="{% trans 'Go to quote in transcript' %}" role="button" tabindex="0">
     <div class="eqp-current-entity" data-quotes-current-entity></div>
     <div class="eqp-current-meta" data-quotes-current-meta></div>
   </div>
@@ -64,7 +64,7 @@
         </div>
       </button>
     {% empty %}
-      <div class="eqp-empty">{{ empty_message|default:"No transcript quotes found for this entity." }}</div>
+      <div class="eqp-empty">{% if empty_message %}{{ empty_message }}{% else %}{% trans "No transcript quotes found for this entity." %}{% endif %}</div>
     {% endfor %}
   </div>
 </div>

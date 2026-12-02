@@ -4,6 +4,17 @@ Pet-project / research proof-of-concept for Russian meeting transcription (MLX W
 
 **Not production-ready.** Expect incomplete hardening, local-first ML tooling, and breaking changes.
 
+## 0.2.0
+
+- one PostgreSQL job worker for ASR, NER, entity summaries, embeddings, and meeting context;
+- pgvector embeddings for entity summaries;
+- project entity analytics;
+- meeting context on the meeting page: generate, classify, export, delete, and job status;
+- meeting UI: bulk rename and delete, upload and export, job status, Russian UI strings, clearer local LLM errors.
+
+The project is still an MVP: a local research prototype, not a production system.
+
+
 ## What it does
 
 1. Transcribe Russian meeting audio/video (ASR) and split speakers with timestamps.

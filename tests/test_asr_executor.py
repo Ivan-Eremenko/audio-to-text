@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from apps.analysis.models import EntityCategory, EntityMention, MeetingAnalysisState
-from apps.diarization.models import SpeakerTurn, TranscriptSegment
+from apps.diarization.models import DiarizationRun, SpeakerTurn, TranscriptSegment
 from apps.meetings.asr_executor import (
     AsrExecutorError,
     run_asr_for_meeting,
@@ -61,7 +61,7 @@ def _make_stub_meeting(tmp_path: Path, *, title: str = "ASR Stub") -> Meeting:
     meeting = Meeting.objects.create(
         project=project,
         title=title,
-        sample_id="asr_stub",
+        sample_id=f"asr_stub_{title}",
         pipeline_metadata={"enable_diarization": True},
     )
     meeting_dir = tmp_path / "meetings" / str(meeting.id)
@@ -300,7 +300,7 @@ def test_process_queued_asr_jobs_queued_to_failed(
 
     def _boom(*_args, **_kwargs):
         raise AsrExecutorError(
-            "Failed reading /Users/example/secret/audio.wav"
+            "Failed reading /home/user/secret/audio.wav"
         )
 
     monkeypatch.setattr(
@@ -320,3 +320,145 @@ def test_process_queued_asr_jobs_queued_to_failed(
     assert "[path]" in job.error_message
     assert "audio.wav" in job.metadata.get("raw_error_message", "")
     assert not MeetingAnalysisState.objects.filter(meeting=meeting).exists()
+
+
+def _capture_transcribe(payload: dict):
+    captured: dict = {}
+
+    def _transcribe(audio_path, output_dir=None, **kwargs):
+        captured.update(kwargs)
+        return _mock_transcribe(payload)(audio_path, output_dir, **kwargs)
+
+    return captured, _transcribe
+
+
+@pytest.mark.django_db
+def test_new_meeting_asr_uses_train_mode(tmp_path: Path) -> None:
+    meeting = _make_stub_meeting(tmp_path, title="New Train ASR")
+    captured, transcribe = _capture_transcribe(_pipeline_payload())
+    result = run_asr_for_meeting(meeting, transcribe_file=transcribe)
+    assert captured["enable_diarization"] is True
+    assert captured["diarization_mode"] == "train"
+    assert captured.get("diarization_run_id") in (None, "")
+    assert result.metadata.diarization_mode == "train"
+
+
+@pytest.mark.django_db
+def test_infer_rerun_uses_same_meeting_run(tmp_path: Path) -> None:
+    meeting = _make_stub_meeting(tmp_path, title="Rerun Infer ASR")
+    run_asr_for_meeting(
+        meeting,
+        transcribe_file=_mock_transcribe(_pipeline_payload()),
+    )
+    captured, transcribe = _capture_transcribe(_pipeline_payload())
+    result = run_asr_for_meeting(
+        meeting,
+        diarization_mode="infer",
+        transcribe_file=transcribe,
+    )
+    assert captured["diarization_mode"] == "infer"
+    assert captured["diarization_run_id"] == "mock-diar-1"
+    assert result.metadata.diarization_run_id == "mock-diar-1"
+
+
+@pytest.mark.django_db
+def test_infer_without_saved_run_is_rejected(tmp_path: Path) -> None:
+    meeting = _make_stub_meeting(tmp_path, title="Infer Without Run")
+    with pytest.raises(AsrExecutorError, match="explicit MLflow run_id"):
+        run_asr_for_meeting(
+            meeting,
+            diarization_mode="infer",
+            transcribe_file=_mock_transcribe(_pipeline_payload()),
+        )
+
+
+@pytest.mark.django_db
+def test_foreign_meeting_run_is_rejected(tmp_path: Path) -> None:
+    meeting = _make_stub_meeting(tmp_path, title="Purchase ASR")
+    run_asr_for_meeting(
+        meeting,
+        transcribe_file=_mock_transcribe(_pipeline_payload()),
+    )
+    other = _make_stub_meeting(tmp_path, title="GenBI ASR")
+    DiarizationRun.objects.create(
+        meeting=other,
+        mlflow_run_id="genbi-perfect-confidence",
+        mode="train",
+        speaker_count=2,
+        metrics={"gmm_confidence_mean": 1.0},
+        params={"status": "ok"},
+    )
+    with pytest.raises(AsrExecutorError, match="does not belong"):
+        run_asr_for_meeting(
+            meeting,
+            diarization_mode="infer",
+            diarization_run_id="genbi-perfect-confidence",
+            transcribe_file=_mock_transcribe(_pipeline_payload()),
+        )
+
+
+@pytest.mark.django_db
+def test_foreign_perfect_confidence_does_not_change_new_meeting_train(
+    tmp_path: Path,
+) -> None:
+    other = _make_stub_meeting(tmp_path, title="GenBI Perfect")
+    DiarizationRun.objects.create(
+        meeting=other,
+        mlflow_run_id="genbi-perfect-confidence",
+        mode="train",
+        speaker_count=2,
+        metrics={"gmm_confidence_mean": 1.0},
+        params={"status": "ok"},
+    )
+    target = _make_stub_meeting(tmp_path, title="Purchase Fresh")
+    captured, transcribe = _capture_transcribe(_pipeline_payload())
+    run_asr_for_meeting(target, transcribe_file=transcribe)
+    assert captured["diarization_mode"] == "train"
+    assert captured.get("diarization_run_id") in (None, "")
+
+
+@pytest.mark.django_db
+def test_retrain_passes_previous_speaker_count(tmp_path: Path) -> None:
+    meeting = _make_stub_meeting(tmp_path, title="Retrain Count")
+    run_asr_for_meeting(
+        meeting,
+        transcribe_file=_mock_transcribe(
+            _pipeline_payload(
+                diarization={
+                    "run_id": "purchase-run",
+                    "status": "ok",
+                    "speaker_count": 7,
+                }
+            )
+        ),
+    )
+    captured, transcribe = _capture_transcribe(_pipeline_payload())
+    run_asr_for_meeting(meeting, transcribe_file=transcribe)
+    assert captured["diarization_mode"] == "train"
+    assert captured["previous_speaker_count"] == 7
+
+
+@pytest.mark.django_db
+def test_failed_run_is_not_used_for_infer(tmp_path: Path) -> None:
+    meeting = _make_stub_meeting(tmp_path, title="Failed Run Infer")
+    DiarizationRun.objects.create(
+        meeting=meeting,
+        mlflow_run_id="failed-run",
+        mode="train",
+        speaker_count=2,
+        params={"status": "failed"},
+        training_metadata={"status": "failed"},
+    )
+    with pytest.raises(AsrExecutorError, match="explicit MLflow run_id"):
+        run_asr_for_meeting(
+            meeting,
+            diarization_mode="infer",
+            transcribe_file=_mock_transcribe(_pipeline_payload()),
+        )
+    with pytest.raises(AsrExecutorError, match="does not belong"):
+        run_asr_for_meeting(
+            meeting,
+            diarization_mode="infer",
+            diarization_run_id="failed-run",
+            transcribe_file=_mock_transcribe(_pipeline_payload()),
+        )

@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from apps.analysis.services import delete_orphan_dictionary_entities
 from apps.meetings.models import Meeting
@@ -19,7 +20,7 @@ def rename_meeting(meeting: Meeting, title: str) -> Meeting:
     """Update meeting display title only; does not change sample_id."""
     resolved = (title or "").strip()
     if not resolved:
-        raise MeetingRenameError("Meeting title is required.")
+        raise MeetingRenameError(_("Meeting title is required."))
     meeting.title = resolved
     meeting.save(update_fields=["title"])
     return meeting

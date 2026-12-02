@@ -10,6 +10,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from apps.analysis.models import EntityMention
 from apps.analysis.services import mark_ner_pending_for_transcript_import
@@ -37,8 +38,10 @@ class TranscriptReimportBlockedError(TranscriptImportError):
     def __init__(self, meeting_title: str):
         self.meeting_title = meeting_title
         super().__init__(
-            "Transcript re-import would detach existing mention review data. "
-            "Reject/supersede mentions first or rerun with --force."
+            _(
+                "Transcript re-import would detach existing mention review data. "
+                "Reject/supersede mentions first or rerun with --force."
+            )
         )
 
 
@@ -284,6 +287,15 @@ def import_transcript(
                 if diarization_info
                 else {}
             ),
+            training_metadata=(
+                {
+                    key: diarization_info.metadata[key]
+                    for key in ("training_metadata", "provenance", "status")
+                    if key in diarization_info.metadata
+                }
+                if diarization_info
+                else {}
+            ),
         )
 
         speaker_map: dict[str, MeetingSpeaker] = {}
@@ -357,6 +369,23 @@ def import_transcript(
                     )
 
         replace_audio_samples(meeting)
+
+        if turns_created > 0:
+            meeting_id = meeting.pk
+
+            def _enqueue_meeting_context() -> None:
+                from apps.analysis.meeting_context_jobs import (
+                    maybe_auto_enqueue_meeting_context,
+                )
+                from apps.meetings.models import Meeting as MeetingModel
+
+                bound = MeetingModel.objects.filter(pk=meeting_id).first()
+                if bound is not None:
+                    maybe_auto_enqueue_meeting_context(
+                        bound, reason="transcript_import"
+                    )
+
+            transaction.on_commit(_enqueue_meeting_context)
 
         return TranscriptImportResult(
             meeting=meeting,

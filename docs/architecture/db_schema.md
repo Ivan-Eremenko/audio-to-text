@@ -1012,11 +1012,11 @@ USING hnsw (embedding vector_cosine_ops);
 8. Видит NER lifecycle встречи из `meeting_analysis_states`: pending/running/review/done/error.
 9. Смотрит список сущностей, найденных в встрече, из `entity_mentions`.
 10. Исправляет low-confidence mention inline; каждое действие сохраняется в `entity_mention_events`.
-11. После review запускает или подтверждает построение аналитики: `entity_summaries` и затем `contradiction_candidates`.
+11. После review запускает или подтверждает построение аналитики: `entity_summaries`, эмбеддинги и meeting context.
 12. Если пользователь запускает аналитику до завершения review, web-app показывает предупреждение, что расчеты будут построены по неподтвержденным mentions.
-13. Открывает позицию спикера по сущности из `entity_summaries`.
-14. Проверяет потенциальные противоречия из `contradiction_candidates`.
-15. Если после этого mentions были изменены, связанные summaries/contradictions помечаются как устаревшие и должны быть пересчитаны перед доверием к результату.
+13. Открывает позицию спикера по сущности из `entity_summaries` и страницу аналитики сущностей проекта.
+14. Таблица `contradiction_candidates` остаётся заглушкой схемы 0.1.0. Страница проверки противоречий в это дерево не входит.
+15. Если после этого mentions были изменены, связанные summaries помечаются как устаревшие и должны быть пересчитаны перед доверием к результату.
 
 ## Что можно отложить
 
@@ -1042,3 +1042,15 @@ USING hnsw (embedding vector_cosine_ops);
 - `entity_mention_events`
 
 Summaries, embeddings, contradictions, external integrations and materialized counters can be added later, once transcript import, speaker identification and NER review workflows are stable. When summaries/contradictions are introduced, their generation should remain an explicit post-review step or an explicit early-run action with a warning in UI.
+
+## Добавления 0.2.0
+
+Поверх схемы 0.1.0 в этом дереве есть:
+
+- общий воркер очереди PostgreSQL для `AsrRunJob`, `NerRunJob`, `EntitySummaryRunJob`, `EntityEmbeddingRunJob` и `MeetingSummaryRunJob`;
+- колонки pgvector и provenance когорты на `entity_summaries` (1024 измерения, индекс HNSW включается отдельно);
+- поля meeting context на `meeting_summaries`: `purpose`, `workstreams`, `decisions_or_outcomes`, термины, хеши транскрипта и контекста, эмбеддинг темы;
+- `contradiction_candidates` без новых полей retrieval/verifier. Миграции развития этой таблицы и страница `/projects/contradictions/` не публикуются.
+
+Операционные заметки: `docs/runbooks/background_job_worker.md`, `docs/runbooks/postgres_cutover_and_rollback.md`, `docs/runbooks/entity_summary_embeddings.md`, `docs/runbooks/entity_summary_generation.md`, `docs/runbooks/meeting_context_generation.md`.
+

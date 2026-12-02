@@ -301,6 +301,8 @@ def test_anonymous_users_are_redirected_from_protected_permission_surfaces(clien
         reverse("meetings:export", args=[matrix.meetings["a"].id]),
         reverse("meetings:bulk_export"),
         reverse("projects:team", args=[matrix.project.id]),
+        reverse("projects:analytics", args=[matrix.project.id]),
+        reverse("projects:analytics_index"),
     ]
 
     for url in urls:
@@ -320,6 +322,22 @@ def test_outsider_sees_no_project_meetings_and_cannot_address_project_data(clien
     assert client.get(reverse("meetings:detail", args=[matrix.meetings["a"].id])).status_code == 404
     assert client.get(reverse("meetings:export", args=[matrix.meetings["a"].id])).status_code == 404
     assert client.get(reverse("meetings:speakers", args=[matrix.meetings["a"].id])).status_code == 404
+    assert client.get(
+        reverse("analysis:meeting_context_job_status", args=[matrix.meetings["a"].id])
+    ).status_code == 404
+    assert client.get(
+        reverse("analysis:meeting_context_panel", args=[matrix.meetings["a"].id])
+    ).status_code == 404
+    assert client.get(
+        reverse("analysis:export_meeting_context", args=[matrix.meetings["a"].id])
+    ).status_code == 404
+    assert client.post(
+        reverse("analysis:start_meeting_context_job", args=[matrix.meetings["a"].id]),
+        {"model_id": "ready-model"},
+    ).status_code == 404
+    assert client.post(
+        reverse("analysis:delete_meeting_context", args=[matrix.meetings["a"].id]),
+    ).status_code == 404
     assert client.post(
         reverse("analysis:mention_action", args=[matrix.mentions["a_review"].id, "approve"]),
     ).status_code == 403
@@ -349,6 +367,22 @@ def test_viewer_scope_export_and_mutation_denials(client, matrix):
     assert client.post(reverse("analysis:mark_all_reviewed", args=[matrix.meetings["a"].id])).status_code == 403
     assert client.post(
         reverse("analysis:mention_action", args=[matrix.mentions["a_review"].id, "approve"]),
+    ).status_code == 403
+    assert client.get(
+        reverse("analysis:meeting_context_job_status", args=[matrix.meetings["a"].id])
+    ).status_code == 200
+    assert client.get(
+        reverse("analysis:meeting_context_panel", args=[matrix.meetings["a"].id])
+    ).status_code == 200
+    assert client.get(
+        reverse("analysis:export_meeting_context", args=[matrix.meetings["a"].id])
+    ).status_code == 404
+    assert client.post(
+        reverse("analysis:start_meeting_context_job", args=[matrix.meetings["a"].id]),
+        {"model_id": "ready-model"},
+    ).status_code == 403
+    assert client.post(
+        reverse("analysis:delete_meeting_context", args=[matrix.meetings["a"].id]),
     ).status_code == 403
 
 
@@ -478,8 +512,18 @@ def test_project_team_access_tracks_accessible_meetings(client, matrix):
     assert member_response.status_code == 200
     assert "Matrix Project" in member_response.content.decode()
 
+    analytics = client.get(reverse("projects:analytics", args=[matrix.project.id]))
+    assert analytics.status_code == 200
+    html = analytics.content.decode()
+    assert "Matrix Project Entity" in html
+    assert "Matrix Global Entity" in html
+    assert "Matrix Other Entity" not in html
+    assert "Matrix Meeting B" not in html
+    assert "Other Matrix Meeting" not in html
+
     login(client, matrix, "outsider")
     assert client.get(reverse("projects:team", args=[matrix.project.id])).status_code == 403
+    assert client.get(reverse("projects:analytics", args=[matrix.project.id])).status_code == 403
 
 
 @pytest.mark.django_db

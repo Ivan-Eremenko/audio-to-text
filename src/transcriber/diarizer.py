@@ -23,6 +23,16 @@ from sklearn.mixture import GaussianMixture
 
 from src.config import CLUSTERING_CONFIG, DIARIZATION_CONFIG, MLFLOW_CONFIG
 from src.mlflow_tracking import setup_mlflow_experiment
+from src.transcriber.diarization_policy import (
+    DiarizationPolicyError,
+    build_artifact_provenance,
+    check_artifact_provenance,
+    check_run_name_matches_audio,
+    compute_audio_fingerprint,
+    raise_if_quality_gates_fail,
+    require_explicit_infer_run_id,
+    speaker_label_shares,
+)
 
 
 @dataclass
@@ -357,6 +367,9 @@ class SpeakerClusteringTrainer:
             "n_components": model_bundle["n_components"],
             "embedding_dim": int(model_bundle["embedding_dim"]),
             "speechbrain_model_id": model_bundle.get("speechbrain_model_id"),
+            "meeting_id": model_bundle.get("meeting_id"),
+            "audio_stem": model_bundle.get("audio_stem"),
+            "audio_fingerprint": model_bundle.get("audio_fingerprint"),
         }
         file_paths["metadata"].write_text(
             json.dumps(metadata, ensure_ascii=False, indent=2),
@@ -395,11 +408,13 @@ class SpeakerClusteringInferencer:
         low_conf_threshold: float,
         expected_embedding_dim: int | None = None,
         expected_model_id: str | None = None,
+        expected_provenance: dict[str, Any] | None = None,
     ):
         cls._validate_artifact_dir(
             artifact_dir=artifact_dir,
             expected_embedding_dim=expected_embedding_dim,
             expected_model_id=expected_model_id,
+            expected_provenance=expected_provenance,
         )
         with (artifact_dir / "umap_model.pkl").open("rb") as f:
             umap_model = pickle.load(f)
@@ -419,6 +434,7 @@ class SpeakerClusteringInferencer:
         artifact_dir: Path,
         expected_embedding_dim: int | None,
         expected_model_id: str | None,
+        expected_provenance: dict[str, Any] | None = None,
     ) -> None:
         missing = [
             file_name
@@ -449,6 +465,12 @@ class SpeakerClusteringInferencer:
                 f"expected {expected_model_id}, got {artifact_model_id}."
             )
 
+        if expected_provenance is not None:
+            check_artifact_provenance(
+                artifact_metadata=metadata,
+                expected=expected_provenance,
+            )
+
     def predict(self, embeddings: np.ndarray) -> dict[str, np.ndarray]:
         reduced = self.umap_model.transform(embeddings)
         hdb_labels, _ = hdbscan.approximate_predict(self.hdbscan_model, reduced)
@@ -471,39 +493,9 @@ class MLflowRunResolver:
         )
 
     def resolve_run_id(self, explicit_run_id: str | None = None) -> str:
-        if explicit_run_id:
-            return explicit_run_id
-
-        exp = mlflow.get_experiment_by_name(self.cfg["experiment_name"])
-        if exp is None:
-            raise RuntimeError(
-                f"MLflow experiment '{self.cfg['experiment_name']}' not found for inference."
-            )
-
-        runs = mlflow.search_runs(
-            experiment_ids=[exp.experiment_id],
-            filter_string="attributes.status = 'FINISHED'",
-            order_by=["attributes.start_time DESC"],
-            max_results=200,
+        return require_explicit_infer_run_id(
+            explicit_run_id or self.cfg.get("explicit_run_id")
         )
-        if runs.empty:
-            raise RuntimeError("No successful MLflow runs found for diarization inference.")
-
-        if self.cfg["selection_mode"] == "best":
-            metric_name = self.cfg["metric_name"]
-            metric_col = (
-                metric_name
-                if metric_name in runs.columns
-                else f"metrics.{metric_name}"
-            )
-            if metric_col in runs.columns:
-                runs = runs.dropna(subset=[metric_col])
-                if not runs.empty:
-                    ascending = not bool(self.cfg.get("metric_higher_is_better", True))
-                    runs = runs.sort_values(metric_col, ascending=ascending)
-                    return str(runs.iloc[0]["run_id"])
-
-        return str(runs.iloc[0]["run_id"])
 
 
 class Diarizer:
@@ -794,24 +786,53 @@ class Diarizer:
 
         return enriched_segments
 
-    def _validate_cluster_quality(self, model_bundle: dict[str, Any]) -> None:
-        max_speakers = int(self.diar_cfg.get("max_speakers", 0) or 0)
-        cluster_count = int(model_bundle["metrics"].get("cluster_count_gmm", 0))
-        if max_speakers and cluster_count > max_speakers:
-            raise ValueError(
-                "Unstable diarization: "
-                f"found {cluster_count} clusters, max_speakers={max_speakers}."
-            )
+    def _quality_gate_kwargs(
+        self, previous_speaker_count: int | None = None
+    ) -> dict[str, Any]:
+        return {
+            "previous_speaker_count": previous_speaker_count,
+            "min_speakers": int(self.diar_cfg.get("min_speakers", 2)),
+            "max_speakers": int(self.diar_cfg.get("max_speakers", 0) or 0),
+            "collapse_ratio": float(
+                self.diar_cfg.get("speaker_count_collapse_ratio", 0.5)
+            ),
+            "max_dominant_share": float(
+                self.diar_cfg.get("max_dominant_speaker_share", 0.90)
+            ),
+        }
 
-    def _validate_annotation_quality(self, segments: list[dict]) -> int:
-        speakers = {seg.get("speaker") for seg in segments if seg.get("speaker")}
-        speaker_count = len(speakers)
-        max_speakers = int(self.diar_cfg.get("max_speakers", 0) or 0)
-        if max_speakers and speaker_count > max_speakers:
-            raise ValueError(
-                "Unstable diarization: "
-                f"assigned {speaker_count} speakers, max_speakers={max_speakers}."
-            )
+    def _validate_cluster_quality(
+        self,
+        model_bundle: dict[str, Any],
+        previous_speaker_count: int | None = None,
+        run_id: str | None = None,
+    ) -> None:
+        cluster_count = int(model_bundle["metrics"].get("cluster_count_gmm", 0))
+        gmm_labels = model_bundle.get("gmm_labels")
+        shares = (
+            speaker_label_shares(list(gmm_labels)) if gmm_labels is not None else None
+        )
+        raise_if_quality_gates_fail(
+            speaker_count=cluster_count,
+            speaker_shares=shares,
+            run_id=run_id,
+            **self._quality_gate_kwargs(previous_speaker_count),
+        )
+
+    def _validate_annotation_quality(
+        self,
+        segments: list[dict],
+        previous_speaker_count: int | None = None,
+        run_id: str | None = None,
+    ) -> int:
+        speakers = [seg.get("speaker") for seg in segments if seg.get("speaker")]
+        speaker_count = len(set(speakers))
+        raise_if_quality_gates_fail(
+            speaker_count=speaker_count,
+            speaker_shares=speaker_label_shares(speakers),
+            run_id=run_id,
+            **self._quality_gate_kwargs(previous_speaker_count),
+        )
         return speaker_count
 
     def _download_run_artifacts(self, run_id: str) -> Path:
@@ -928,6 +949,8 @@ class Diarizer:
         segments: list[dict],
         mode: str | None = None,
         run_id: str | None = None,
+        meeting_id: str | None = None,
+        previous_speaker_count: int | None = None,
     ) -> dict[str, Any]:
         mode = mode or self.diar_cfg["mode"]
         if mode not in {"train", "infer"}:
@@ -938,6 +961,15 @@ class Diarizer:
         if len(diarizable_segments) < self.diar_cfg["min_required_segments"]:
             raise ValueError("Not enough segments for diarization.")
 
+        audio_path = Path(audio_path)
+        fingerprint = compute_audio_fingerprint(audio_path)
+        provenance = build_artifact_provenance(
+            audio_fingerprint=fingerprint,
+            speechbrain_model_id=self.diar_cfg["speechbrain_model_id"],
+            embedding_dim=int(self.diar_cfg["embedding_dim"]),
+            meeting_id=meeting_id,
+        )
+
         samples = self._load_audio(audio_path)
         segment_windows = self._build_asr_segment_windows(diarizable_segments)
         if len(segment_windows) < self.diar_cfg["min_required_embedding_units"]:
@@ -947,6 +979,7 @@ class Diarizer:
 
         if mode == "train":
             train_samples, training_metadata = self._build_vad_training_audio(samples)
+            training_metadata = {**training_metadata, "provenance": provenance}
             train_windows = self._build_vad_training_windows(len(train_samples))
             if len(train_windows) < self.diar_cfg["min_required_embedding_units"]:
                 raise ValueError("Not enough VAD-grid windows for diarization training.")
@@ -960,11 +993,16 @@ class Diarizer:
             )
             model_bundle = trainer.fit(train_embeddings, gt_labels=None)
             model_bundle["speechbrain_model_id"] = self.diar_cfg["speechbrain_model_id"]
-            self._validate_cluster_quality(model_bundle)
-            run_name = Path(audio_path).stem
+            model_bundle["meeting_id"] = meeting_id
+            model_bundle["audio_stem"] = audio_path.stem
+            model_bundle["audio_fingerprint"] = fingerprint
+            self._validate_cluster_quality(
+                model_bundle,
+                previous_speaker_count=previous_speaker_count,
+            )
             resolved_run_id = self._log_training(
                 model_bundle=model_bundle,
-                run_name=run_name,
+                run_name=audio_path.stem,
                 windows=train_windows,
                 training_metadata=training_metadata,
             )
@@ -988,12 +1026,23 @@ class Diarizer:
             resolved_run_id = self.resolver.resolve_run_id(
                 explicit_run_id=run_id or self.mlflow_cfg.get("explicit_run_id")
             )
+            try:
+                mlflow_run = mlflow.get_run(resolved_run_id)
+                check_run_name_matches_audio(
+                    getattr(mlflow_run.info, "run_name", None),
+                    audio_path.stem,
+                )
+            except DiarizationPolicyError:
+                raise
+            except Exception:
+                pass
             artifacts_dir = self._download_run_artifacts(resolved_run_id)
             inferencer = SpeakerClusteringInferencer.from_artifacts(
                 artifacts_dir,
                 low_conf_threshold=self.diar_cfg["second_speaker_threshold"],
                 expected_embedding_dim=self.diar_cfg["embedding_dim"],
                 expected_model_id=self.diar_cfg["speechbrain_model_id"],
+                expected_provenance=provenance,
             )
             pred = inferencer.predict(segment_embeddings)
             prediction = {
@@ -1003,7 +1052,7 @@ class Diarizer:
             }
             metrics = {}
             train_windows_count = None
-            train_metadata = {}
+            train_metadata = {"provenance": provenance}
 
         diarized_segments = self._aggregate_predictions_to_segments(
             segments=diarizable_segments,
@@ -1013,11 +1062,16 @@ class Diarizer:
             speaker_mapping=prediction["speaker_mapping"],
         )
         enriched_segments = self._restore_skipped_segments(segments, diarized_segments)
-        speaker_count = self._validate_annotation_quality(enriched_segments)
+        speaker_count = self._validate_annotation_quality(
+            enriched_segments,
+            previous_speaker_count=previous_speaker_count,
+            run_id=resolved_run_id,
+        )
         self._validate_output_segments(enriched_segments)
 
         diagnostics = {
             "mode": mode,
+            "status": "ok",
             "run_id": resolved_run_id,
             "windows_count": len(segment_windows),
             "train_windows_count": train_windows_count,
@@ -1026,6 +1080,7 @@ class Diarizer:
             "skipped_segments_count": len(skipped_segment_ids),
             "skipped_segment_ids": skipped_segment_ids[:50],
             "training_metadata": train_metadata,
+            "provenance": provenance,
             "metrics": metrics,
         }
         return {"segments": enriched_segments, "diagnostics": diagnostics}

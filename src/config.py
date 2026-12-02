@@ -31,32 +31,41 @@ WHISPER_MODEL_ID = "valtu4a/whisper-large-v3-russian-mlx"
 WHISPER_MODEL_PATH = MODELS_DIR / "models--valtu4a--whisper-large-v3-russian-mlx" / "snapshots" / "6b29ad8764aaa12c7b76cc5ac085e474068f35e4"
 WHISPER_LANGUAGE = "ru"
 
+# Специфические термины для улучшения распознавания (Prompting)
+# ЭТО НЕ РАБОТАЕТ. ПРОВЕРЕНО!
+# TECHNICAL_PROMPT = (
+#     "LangGraph, LangSmith, smolagents, RBAC, Role-Based Access Control, "
+#     "MongoDB, Markdown, Beautify JSON, PostgreSQL, OpenTelemetry, "
+#     "DAX-запрос, эндпоинт, чанк, транскрибация, пайплайн, репозиторий."
+# )
+
 # Параметры транскрибации Whisper
 WHISPER_TRANSCRIBE_PARAMS = {
     "language": WHISPER_LANGUAGE,
     "word_timestamps": False,
     "condition_on_previous_text": False,
     "temperature": 0,
+   # "initial_prompt": TECHNICAL_PROMPT,
     "compression_ratio_threshold": 2.4,
     "logprob_threshold": -1.0,
     "no_speech_threshold": 0.6,
+    # "hallucination_silence_threshold": 2,  # Отключено, так как требует word_timestamps=True
 }
 
 # Параметры обработки длинных записей (чанкование перед подачей в Whisper)
 CHUNK_CONFIG = {
-    "chunk_length_s": 300,
-    "overlap_s": 5,  # Перекрытие между чанками для склейки
+    "chunk_length_s": 300,    
+    "overlap_s": 5,          # Перекрытие между чанками для склейки
 }
 
 # ------------------------------------------------------------
 # Diarization (Stage 3): SpeechBrain + UMAP + HDBSCAN + GMM
-# Optional MLflow tracking for clustering train/infer artifacts.
 # ------------------------------------------------------------
 DIARIZATION_CONFIG = {
     "enabled_by_default": True,
-    # train -> фит модели и логирование артефактов
-    # infer -> загрузка артефактов и аннотация новых сегментов
-    "mode": "infer",
+    # train -> фит модели и логирование артефактов на текущем аудио
+    # infer -> только повторная аннотация той же встречи с явным run_id
+    "mode": "train",
     "sample_rate": 16_000,
     "speechbrain_model_id": "speechbrain/spkrec-ecapa-voxceleb",
     "embedding_dim": 192,
@@ -68,6 +77,11 @@ DIARIZATION_CONFIG = {
     "train_window_s": 3.0,
     "train_step_s": 6.0,
     "max_speakers": 15,
+    "min_speakers": 2,
+    # Fail if speaker count drops below this fraction of the last successful run.
+    "speaker_count_collapse_ratio": 0.5,
+    # Fail if a single cluster takes more than this share of assignments.
+    "max_dominant_speaker_share": 0.90,
     # Защитные параметры для стабильности
     "min_required_segments": 2,
     "min_required_embedding_units": 3,
@@ -102,11 +116,10 @@ MLFLOW_CONFIG = {
     "artifact_root": MLFLOW_ARTIFACT_ROOT,
     "experiment_name": "speaker_diarization_stage3",
     "run_name_prefix": "speaker_diarization",
-    # Выбор run для infer:
-    # 1) explicit_run_id (если задан),
-    # 2) best по metric_name (если selection_mode=best),
-    # 3) latest успешный.
-    "selection_mode": "best",  # latest | best
+    # Infer requires an explicit run_id of the same meeting.
+    # gmm_confidence_mean is logged for diagnostics only and must not select
+    # models across meetings (a 2-speaker GMM can score 1.0 and beat Purchase).
+    "selection_mode": "explicit",
     "metric_name": "gmm_confidence_mean",
     "metric_higher_is_better": True,
     "explicit_run_id": None,

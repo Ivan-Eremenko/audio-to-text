@@ -1,4 +1,4 @@
-"""Structured-output wrapper for EntitySummary generation via LM Studio."""
+"""Structured-output wrapper for EntitySummary generation via the local LLM."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def _qwen_request_body(*, disable_thinking: bool) -> dict[str, Any] | None:
     return {"chat_template_kwargs": {"enable_thinking": False}}
 
 
-def build_entity_summary_response_format() -> dict:
+def build_entity_summary_response_format(*, expected_items: int | None = None) -> dict:
     """
     LM Studio response_format for entity summaries.
 
@@ -66,7 +66,7 @@ def build_entity_summary_response_format() -> dict:
     """
     return {
         "type": "json_schema",
-        "json_schema": entity_summary_batch_json_schema(),
+        "json_schema": entity_summary_batch_json_schema(expected_items=expected_items),
     }
 
 
@@ -101,7 +101,7 @@ def resolve_entity_summary_model(
     ready = llm.list_models(ready_only=True)
     if not ready:
         raise RuntimeError(
-            "No READY LM Studio model found. Load a model or set ENTITY_SUMMARY_MODEL."
+            "No READY local LLM model found. Load a model or set ENTITY_SUMMARY_MODEL."
         )
     return ready[0]
 
@@ -117,7 +117,7 @@ def summarize_entity_batch(
     disable_thinking: bool = True,
 ) -> tuple[EntitySummaryBatch, list[CompletionResult]]:
     """
-    Call LM Studio (or injected provider) and parse EntitySummaryBatch.
+    Call the local LLM (or injected provider) and parse EntitySummaryBatch.
 
     Fail-closed: parse/validate failures from call_llm_with_so propagate.
 
@@ -151,7 +151,7 @@ def summarize_entity_batch(
         schema_model=EntitySummaryBatch,
         temperature=temperature,
         max_tokens=max_tokens,
-        response_format=build_entity_summary_response_format(),
+        response_format=build_entity_summary_response_format(expected_items=len(items)),
         extra_body=_qwen_request_body(disable_thinking=disable_thinking),
         allow_repair=allow_repair,
     )

@@ -15,6 +15,25 @@ T = TypeVar("T", bound=BaseModel)
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*([\s\S]*?)```", re.IGNORECASE)
 _THINKING_RE = re.compile(r"</think>\s*([\s\S]*)", re.IGNORECASE)
+_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
+_REPAIR_INVALID_LIMIT = 6000
+_SALVAGE_OBJECT_KEYS = (
+    "entities",
+    "skipped_fragments",
+    "uncertainty_notes",
+    "chunk_id",
+    "transcript_segment_ids",
+    "items",
+    "summary",
+)
+_REPAIR_USER_TEMPLATE = (
+    "The previous reply was not valid JSON for the required schema.\n"
+    "Parser error: {error}\n"
+    "Invalid output:\n{invalid}\n"
+    "Return ONLY valid JSON matching the schema. "
+    "Escape every double quote inside strings as \\\". "
+    "Do not wrap the JSON in markdown."
+)
 
 
 def completion_parse_text(result: CompletionResult) -> str:
@@ -125,11 +144,141 @@ def extract_json_text(raw: str) -> str:
     return text[start : end + 1].strip()
 
 
+def _value_start_after_key(text: str, key: str) -> int | None:
+    needle = f'"{key}"'
+    index = 0
+    while True:
+        found = text.find(needle, index)
+        if found < 0:
+            return None
+        position = found + len(needle)
+        while position < len(text) and text[position].isspace():
+            position += 1
+        if position < len(text) and text[position] == ":":
+            position += 1
+            while position < len(text) and text[position].isspace():
+                position += 1
+            return position
+        index = found + 1
+
+
+def _slice_bracketed(text: str, start: int) -> str | None:
+    opener = text[start]
+    closer = "}" if opener == "{" else "]"
+    depth = 0
+    in_string = False
+    escape = False
+    for position in range(start, len(text)):
+        char = text[position]
+        if in_string:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "{[":
+            depth += 1
+        elif char in "}]":
+            depth -= 1
+            if depth == 0:
+                if char != closer:
+                    return None
+                return text[start : position + 1]
+    return None
+
+
+def _slice_json_value(text: str, start: int) -> str | None:
+    if start >= len(text):
+        return None
+    char = text[start]
+    if char in "{[":
+        return _slice_bracketed(text, start)
+    if char == '"':
+        escape = False
+        for position in range(start + 1, len(text)):
+            current = text[position]
+            if escape:
+                escape = False
+                continue
+            if current == "\\":
+                escape = True
+                continue
+            if current == '"':
+                return text[start : position + 1]
+        return None
+    for literal in ("true", "false", "null"):
+        if text.startswith(literal, start):
+            return literal
+    match = _NUMBER_RE.match(text, start)
+    if match:
+        return match.group(0)
+    return None
+
+
+def salvage_json_object(text: str) -> dict[str, Any] | None:
+    """
+    Recover a JSON object when the full payload is invalid.
+
+    Walks known top-level keys and independently parses each value. This keeps
+    valid ``entities`` / ``items`` when optional string fields contain raw quotes
+    (a common writer failure in ``uncertainty_notes``).
+    """
+    payload: dict[str, Any] = {}
+    for key in _SALVAGE_OBJECT_KEYS:
+        value_start = _value_start_after_key(text, key)
+        if value_start is None:
+            continue
+        raw_value = _slice_json_value(text, value_start)
+        if raw_value is None:
+            continue
+        try:
+            payload[key] = json.loads(raw_value)
+        except json.JSONDecodeError:
+            continue
+    return payload or None
+
+
+def _load_json_payload(json_text: str) -> Any:
+    try:
+        return json.loads(json_text)
+    except json.JSONDecodeError:
+        salvaged = salvage_json_object(json_text)
+        if salvaged is None:
+            raise
+        return salvaged
+
+
 def _parse_structured_payload(json_text: str, schema_model: type[T]) -> T:
-    payload = json.loads(json_text)
+    payload = _load_json_payload(json_text)
     if isinstance(payload, list) and issubclass(schema_model, BaseModel) and "entities" in schema_model.model_fields:
         payload = {"entities": payload}
     return schema_model.model_validate(payload)
+
+
+def _repair_messages(
+    messages: list[ChatMessage],
+    *,
+    previous_text: str,
+    error: Exception,
+) -> list[ChatMessage]:
+    base = list(messages)
+    if base and base[-1].role == "assistant":
+        base = base[:-1]
+    invalid = (previous_text or "").strip() or "<empty>"
+    if len(invalid) > _REPAIR_INVALID_LIMIT:
+        invalid = invalid[:_REPAIR_INVALID_LIMIT] + "\n…[truncated]"
+    return [
+        *base,
+        ChatMessage(role="assistant", content=previous_text or ""),
+        ChatMessage(
+            role="user",
+            content=_REPAIR_USER_TEMPLATE.format(error=error, invalid=invalid),
+        ),
+    ]
 
 
 def _finish_reason(completion: CompletionResult) -> str | None:
@@ -169,7 +318,11 @@ def call_llm_with_so(
     allow_repair: bool = True,
 ) -> tuple[T, list[CompletionResult]]:
     """
-    Call LLM, parse JSON into ``schema_model``, optionally one repair on ValidationError.
+    Call LLM, parse JSON into ``schema_model``, optionally one repair pass.
+
+    Parse order: strict JSON → salvage of independently valid keys → one LLM
+    repair that includes the parser error. Repair is used for JSONDecodeError
+    and ValidationError.
 
     Returns parsed model and list of completion results (initial + optional repair).
     """
@@ -200,7 +353,9 @@ def call_llm_with_so(
 
         retry_result = provider.complete_chat(
             model=model,
-            messages=messages,
+            messages=_repair_messages(
+                messages, previous_text=json_text, error=exc
+            ),
             temperature=0.0,
             max_tokens=max_tokens,
             response_format=response_format,

@@ -2,6 +2,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from apps.core.forms import AudioUploadForm, CreateProjectForm, TranscriptImportForm
 from apps.meetings.audio_upload import AudioUploadError, create_meeting_stub_from_audio
@@ -34,11 +36,11 @@ def upload_meeting(request):
             else:
                 messages.success(
                     request,
-                    (
-                        f"Project created: {project.name}. "
+                    _(
+                        "Project created: {name}. "
                         "You are the project manager and can upload audio "
                         "or import transcripts."
-                    ),
+                    ).format(name=project.name),
                 )
                 return redirect(
                     f"{reverse('core:upload_meeting')}?project={project.id}"
@@ -60,14 +62,14 @@ def upload_meeting(request):
                     ),
                 )
             except AudioUploadError as exc:
-                audio_form.add_error(None, str(exc))
+                audio_form.add_error("audio", str(exc))
             else:
                 messages.success(
                     request,
-                    (
-                        f"Meeting created: {meeting.title}. Audio stored. "
+                    _(
+                        "Meeting created: {title}. Audio stored. "
                         "Next: Run ASR on the meeting page."
-                    ),
+                    ).format(title=meeting.title),
                 )
                 return redirect(reverse("meetings:detail", args=[meeting.id]))
     elif request.method == "POST" and "import_transcript" in request.POST:
@@ -92,22 +94,28 @@ def upload_meeting(request):
                     None,
                     (
                         f"{exc} "
-                        "Check Force reimport to replace the existing transcript "
-                        "and reject active review mentions."
+                        + _(
+                            "Check Force reimport to replace the existing transcript "
+                            "and reject active review mentions."
+                        )
                     ),
                 )
             except TranscriptImportError as exc:
                 form.add_error(None, str(exc))
             else:
-                action = "created" if result.created else "updated"
+                action = _("created") if result.created else _("updated")
                 messages.success(
                     request,
-                    (
-                        f"Transcript {action}: {result.meeting.title} "
-                        f"({result.segments_created} segments, "
-                        f"{result.turns_created} turns, "
-                        f"{result.speakers_created} speakers). "
+                    _(
+                        "Transcript {action}: {title} "
+                        "({segments} segments, {turns} turns, {speakers} speakers). "
                         "NER status is pending — next step: Pipeline / Run NER."
+                    ).format(
+                        action=action,
+                        title=result.meeting.title,
+                        segments=result.segments_created,
+                        turns=result.turns_created,
+                        speakers=result.speakers_created,
                     ),
                 )
                 return redirect(

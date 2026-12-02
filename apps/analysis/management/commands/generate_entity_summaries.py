@@ -47,8 +47,8 @@ class Command(BaseCommand):
         parser.add_argument(
             "--chunk-size",
             type=int,
-            default=10,
-            help="Triples per LLM request (default: 10).",
+            default=1,
+            help="Speaker-entity groups per LLM request (default: 1).",
         )
         parser.add_argument(
             "--categories",

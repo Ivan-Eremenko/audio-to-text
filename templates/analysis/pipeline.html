@@ -1,53 +1,53 @@
 {% extends "base.html" %}
-{% load static %}
+{% load i18n static %}
 
-{% block title %}NER Pipeline — AudioToText{% endblock %}
+{% block title %}{% trans "NER Pipeline" %} — AudioToText{% endblock %}
 
 {% block breadcrumbs %}
-  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">NER Pipeline</span>
+  <span>{% trans "Workspace" %}</span><span class="bc-sep">›</span><span class="bc-cur">{% trans "NER Pipeline" %}</span>
 {% endblock %}
 
 {% block content %}
 <div class="page-hdr">
   <div>
-    <h1 class="page-title">NER Pipeline</h1>
+    <h1 class="page-title">{% trans "NER Pipeline" %}</h1>
     <p class="page-sub">
-      {{ meetings|length }} meetings
-      · {{ status_counts.review }} in review
-      · {{ status_counts.pending }} pending
-      · {{ status_counts.running }} running
+      {{ meetings|length }} {% trans "meetings" %}
+      · {{ status_counts.review }} {% trans "in review" %}
+      · {{ status_counts.pending }} {% trans "pending" %}
+      · {{ status_counts.running }} {% trans "running" %}
     </p>
   </div>
   <div class="hdr-acts">
-    <a href="{% url 'analysis:review_queue' %}" class="btn btn-ghost">Review Queue</a>
+    <a href="{% url 'analysis:review_queue' %}" class="btn btn-ghost">{% trans "Review Queue" %}</a>
   </div>
 </div>
 
 <div class="meet-stat-bar meet-stat-bar-5">
   <div class="stat-box">
-    <div class="stat-lbl">Pending</div>
+    <div class="stat-lbl">{% trans "Pending" %}</div>
     <div class="stat-val">{{ status_counts.pending }}</div>
-    <div class="stat-sub">Awaiting live NER</div>
+    <div class="stat-sub">{% trans "Awaiting live NER" %}</div>
   </div>
   <div class="stat-box">
-    <div class="stat-lbl">Running</div>
+    <div class="stat-lbl">{% trans "Running" %}</div>
     <div class="stat-val" style="color:var(--blue)">{{ status_counts.running }}</div>
-    <div class="stat-sub">Job in progress</div>
+    <div class="stat-sub">{% trans "Job in progress" %}</div>
   </div>
   <div class="stat-box">
-    <div class="stat-lbl">Review</div>
+    <div class="stat-lbl">{% trans "Review" %}</div>
     <div class="stat-val" style="color:var(--warn)">{{ status_counts.review }}</div>
-    <div class="stat-sub">ML-ready · review &amp; export</div>
+    <div class="stat-sub">{% trans "ML-ready · review &amp; export" %}</div>
   </div>
   <div class="stat-box">
-    <div class="stat-lbl">Done</div>
+    <div class="stat-lbl">{% trans "Done" %}</div>
     <div class="stat-val" style="color:var(--success)">{{ status_counts.done }}</div>
-    <div class="stat-sub">ML-ready · export</div>
+    <div class="stat-sub">{% trans "ML-ready · export" %}</div>
   </div>
   <div class="stat-box">
-    <div class="stat-lbl">Error</div>
+    <div class="stat-lbl">{% trans "Error" %}</div>
     <div class="stat-val" style="color:var(--err)">{{ status_counts.error }}</div>
-    <div class="stat-sub">Needs retry</div>
+    <div class="stat-sub">{% trans "Needs retry" %}</div>
   </div>
 </div>
 
@@ -55,17 +55,17 @@
   <form method="get" class="search-wrap" style="display:flex;align-items:center;gap:var(--s2);max-width:none;flex:1;flex-wrap:wrap">
     <div style="position:relative;flex:1;max-width:280px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input name="q" class="search-in" placeholder="Search meetings…" value="{{ query }}">
+      <input name="q" class="search-in" placeholder="{% trans 'Search meetings…' %}" value="{{ query }}">
     </div>
     <div class="fsep"></div>
-    <a href="?{% if query %}q={{ query }}&{% endif %}{% if project_id %}project={{ project_id }}{% endif %}" class="chip {% if not status_filter %}on{% endif %}">All</a>
+    <a href="?{% if query %}q={{ query }}&{% endif %}{% if project_id %}project={{ project_id }}{% endif %}" class="chip {% if not status_filter %}on{% endif %}">{% trans "All" %}</a>
     {% for value, label in statuses %}
       <a href="?status={{ value }}{% if query %}&q={{ query }}{% endif %}{% if project_id %}&project={{ project_id }}{% endif %}" class="chip {% if status_filter == value %}on{% endif %}">{{ label }}</a>
     {% endfor %}
     <div class="fsep"></div>
     <div class="search-wrap filter-select" style="width:180px">
       <select name="project" class="search-in{% if project_id %} has-clear{% endif %}" onchange="this.form.submit()" data-filter-select>
-        <option value="">All projects</option>
+        <option value="">{% trans "All projects" %}</option>
         {% for project in projects %}
           <option value="{{ project.id }}" {% if project_id == project.id|stringformat:"s" %}selected{% endif %}>{{ project.name }}</option>
         {% endfor %}
@@ -74,172 +74,39 @@
         type="button"
         class="search-clear"
         data-filter-select-clear
-        aria-label="Clear project filter"
-        title="Clear"
+        aria-label="{% trans 'Clear project filter' %}"
+        title="{% trans 'Clear' %}"
         {% if not project_id %}hidden{% endif %}
       >×</button>
     </div>
     {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
     <button type="submit" style="display:none"></button>
   </form>
-  <span class="res">{{ meetings|length }} meetings</span>
+  <span class="res">{{ meetings|length }} {% trans "meetings" %}</span>
 </div>
 
 <div class="mtable-wrap">
   <table class="mtable">
     <thead>
       <tr>
-        <th>Meeting</th>
-        <th>Status</th>
-        <th>Pipeline</th>
-        <th>Timing</th>
-        <th>Review</th>
-        <th>Next step</th>
-        <th>NER action</th>
+        <th>{% trans "Meeting" %}</th>
+        <th>{% trans "Status" %}</th>
+        <th>{% trans "Pipeline" %}</th>
+        <th>{% trans "Timing" %}</th>
+        <th>{% trans "Review" %}</th>
+        <th>{% trans "Next step" %}</th>
+        <th>{% trans "NER action" %}</th>
       </tr>
     </thead>
     <tbody>
       {% for meeting in meetings %}
-        <tr onclick="window.location='{% url 'meetings:detail' meeting.id %}'">
-          <td style="min-width:240px">
-            <div class="mt-title">{{ meeting.title }}</div>
-            <div class="mt-meta">{{ meeting.project.name }} · {{ meeting.sample_id|default:"no sample_id" }}</div>
-            {% if meeting.asr_job_status_label and not meeting.has_transcript %}
-              <div style="margin-top:var(--s1);font-size:var(--tx-xs);color:var(--muted)" data-asr-job-status="{{ meeting.asr_job_status }}">
-                ASR job: {{ meeting.asr_job_status_label }}
-              </div>
-            {% endif %}
-            {% if meeting.live_ner_job_status_label %}
-              <div style="margin-top:var(--s1);font-size:var(--tx-xs);color:var(--muted)" data-live-job-status="{{ meeting.live_ner_job_status }}">
-                Live job: {{ meeting.live_ner_job_status_label }}
-              </div>
-            {% endif %}
-            {% if meeting.asr_job_error and not meeting.has_transcript %}
-              <div class="flag" style="margin-top:var(--s1);padding:var(--s2)" data-asr-job-error="1">
-                Last ASR error — {{ meeting.asr_job_error }}
-              </div>
-            {% elif meeting.ner_status_value == 'error' and meeting.pipeline_error_message %}
-              <div class="flag" style="margin-top:var(--s1);padding:var(--s2)" data-pipeline-error="1">
-                Last NER error{% if meeting.pipeline_error_code %}: {{ meeting.pipeline_error_code }}{% endif %}
-                — {{ meeting.pipeline_error_message }}
-              </div>
-            {% elif meeting.live_ner_job_error %}
-              <div class="flag" style="margin-top:var(--s1);padding:var(--s2)" data-live-job-error="1">
-                Last live job error — {{ meeting.live_ner_job_error }}
-              </div>
-            {% endif %}
-          </td>
-          <td>
-            {% with status=meeting.ner_status_value|default:meeting.analysis_state.ner_status %}
-              <span class="ner {% if status == 'done' %}ner-done{% elif status == 'review' %}ner-rev{% elif status == 'running' %}ner-run{% elif status == 'error' %}ner-err{% else %}ner-pend{% endif %}">
-                <span class="d"></span>
-                {{ meeting.analysis_state.get_ner_status_display|default:"Pending" }}
-              </span>
-            {% endwith %}
-          </td>
-          <td style="font-size:var(--tx-xs);color:var(--muted)">
-            <div>{{ meeting.analysis_state.pipeline_version|default:"—" }}</div>
-            <div>{{ meeting.analysis_state.model_id|default:"" }}</div>
-          </td>
-          <td class="date-c">
-            {% if meeting.analysis_state.started_at %}
-              <div>start {{ meeting.analysis_state.started_at|date:"M j, H:i" }}</div>
-            {% endif %}
-            {% if meeting.analysis_state.completed_at %}
-              <div>done {{ meeting.analysis_state.completed_at|date:"M j, H:i" }}</div>
-            {% elif meeting.analysis_state.last_processed_at %}
-              <div>last {{ meeting.analysis_state.last_processed_at|date:"M j, H:i" }}</div>
-            {% else %}
-              <div class="dur">—</div>
-            {% endif %}
-          </td>
-          <td>
-            {% if meeting.review_count %}
-              <span class="flag">{{ meeting.review_count }}</span>
-            {% else %}
-              <span style="color:var(--faint)">0</span>
-            {% endif %}
-          </td>
-          <td style="min-width:180px;font-size:var(--tx-xs)" data-next-step="{{ meeting.pipeline_next_step_kind }}" onclick="event.stopPropagation()">
-            {% if meeting.pipeline_next_step_url and meeting.pipeline_next_step_kind != 'run' and meeting.pipeline_next_step_kind != 'retry' and meeting.pipeline_next_step_kind != 'rerun' and meeting.pipeline_next_step_kind != 'asr_run' and meeting.pipeline_next_step_kind != 'asr_retry' and meeting.pipeline_next_step_kind != 'asr_queued' %}
-              <a href="{{ meeting.pipeline_next_step_url }}" class="btn btn-primary" style="font-size:10px;margin-bottom:var(--s2)">
-                {{ meeting.pipeline_next_step_label }}
-              </a>
-            {% else %}
-              <div style="font-weight:600;margin-bottom:2px">{{ meeting.pipeline_next_step_label }}</div>
-            {% endif %}
-            {% if meeting.pipeline_next_step_note %}
-              <div style="color:var(--muted)">{{ meeting.pipeline_next_step_note }}</div>
-            {% endif %}
-            {% if meeting.ml_review_ready and meeting.pipeline_next_step_kind != 'review' %}
-              <div style="color:var(--muted);margin-top:var(--s1)">Review ready</div>
-            {% endif %}
-            {% if meeting.ml_export_ready and meeting.pipeline_next_step_kind != 'export' %}
-              <div style="color:var(--muted);margin-top:var(--s1)">Export ready</div>
-            {% endif %}
-          </td>
-          <td style="min-width:180px" onclick="event.stopPropagation()">
-            {% if not meeting.has_transcript %}
-              {% if meeting.show_process_asr_job_button %}
-                <a
-                  href="{% url 'meetings:detail' meeting.id %}#asr-ctrl"
-                  class="btn btn-primary"
-                  style="font-size:10px"
-                  data-pipeline-asr-goto="process"
-                >
-                  Go to Process ASR job
-                </a>
-              {% elif meeting.has_active_asr_job %}
-                <button type="button" class="btn btn-ghost" style="font-size:10px" disabled data-asr-job-active="1">
-                  {{ meeting.asr_job_status_label|default:"Running" }}
-                </button>
-              {% elif meeting.show_run_asr_button %}
-                <a
-                  href="{% url 'meetings:detail' meeting.id %}#asr-ctrl"
-                  class="btn {% if meeting.pipeline_next_step_kind == 'asr_run' or meeting.pipeline_next_step_kind == 'asr_retry' %}btn-primary{% else %}btn-ghost{% endif %}"
-                  style="font-size:10px"
-                  data-pipeline-asr-goto="1"
-                >
-                  Go to {{ meeting.asr_action_label }}
-                </a>
-              {% endif %}
-            {% elif meeting.can_run_ner %}
-              {% if meeting.has_active_ner_job %}
-                {% if meeting.show_process_ner_job_button %}
-                  <a
-                    href="{% url 'meetings:detail' meeting.id %}#ner-ctrl"
-                    class="btn btn-primary"
-                    style="font-size:10px"
-                    data-pipeline-ner-goto="process"
-                  >
-                    Go to Process NER job
-                  </a>
-                {% else %}
-                  <button type="button" class="btn btn-ghost" style="font-size:10px" disabled data-live-job-active="1">
-                    {{ meeting.live_ner_job_status_label|default:"Running" }}
-                  </button>
-                {% endif %}
-              {% elif meeting.ner_status_value == 'running' %}
-                <button type="button" class="btn btn-ghost" style="font-size:10px" disabled>Running</button>
-              {% elif meeting.show_live_ner_button %}
-                <a
-                  href="{% url 'meetings:detail' meeting.id %}#ner-ctrl"
-                  class="btn {% if meeting.pipeline_next_step_kind == 'run' or meeting.pipeline_next_step_kind == 'retry' %}btn-primary{% else %}btn-ghost{% endif %}"
-                  style="font-size:10px"
-                  data-pipeline-ner-goto="1"
-                >
-                  Go to {{ meeting.live_ner_action_label }}
-                </a>
-              {% endif %}
-            {% endif %}
-          </td>
-        </tr>
+        {% include "analysis/partials/pipeline_meeting_job_status.html" %}
       {% empty %}
         <tr>
           <td colspan="7" style="text-align:center;padding:var(--s8);color:var(--muted)">
-            No meetings match these filters.
+            {% trans "No meetings match these filters." %}
             <div style="margin-top:var(--s3)">
-              <a href="{% url 'core:upload_meeting' %}" class="btn btn-ghost" style="font-size:10px">Upload Meeting</a>
+              <a href="{% url 'core:upload_meeting' %}" class="btn btn-ghost" style="font-size:10px">{% trans "Upload Meeting" %}</a>
             </div>
           </td>
         </tr>

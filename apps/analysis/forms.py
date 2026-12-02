@@ -6,13 +6,15 @@ import json
 from typing import Any
 
 from django import forms
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
 
 class NerPredictionRunForm(forms.Form):
     """Multipart form for importing NER prediction JSONL for a meeting."""
 
     prediction_file = forms.FileField(
-        label="NER prediction JSONL",
+        label=_lazy("NER prediction JSONL"),
         widget=forms.ClearableFileInput(
             attrs={
                 "class": "mep-input",
@@ -21,13 +23,13 @@ class NerPredictionRunForm(forms.Form):
         ),
     )
     pipeline_version = forms.CharField(
-        label="Pipeline version",
+        label=_lazy("Pipeline version"),
         max_length=100,
         initial="web-v1",
         widget=forms.TextInput(attrs={"class": "mep-input"}),
     )
     review_threshold = forms.FloatField(
-        label="Review threshold",
+        label=_lazy("Review threshold"),
         initial=0.7,
         min_value=0.0,
         max_value=1.0,
@@ -42,7 +44,7 @@ class NerPredictionRunForm(forms.Form):
     )
     allow_unknown_categories = forms.BooleanField(
         required=False,
-        label="Allow unknown categories",
+        label=_lazy("Allow unknown categories"),
         initial=False,
         widget=forms.CheckboxInput(attrs={"class": "mep-check"}),
     )
@@ -58,7 +60,7 @@ class NerPredictionRunForm(forms.Form):
     def clean_pipeline_version(self) -> str:
         version = (self.cleaned_data.get("pipeline_version") or "").strip()
         if not version:
-            raise forms.ValidationError("Pipeline version is required.")
+            raise forms.ValidationError(_("Pipeline version is required."))
         return version
 
     def clean_prediction_file(self):
@@ -71,7 +73,7 @@ class NerPredictionRunForm(forms.Form):
                 text = str(raw)
         except UnicodeDecodeError as exc:
             raise forms.ValidationError(
-                "Prediction file must be UTF-8 encoded JSONL."
+                _("Prediction file must be UTF-8 encoded JSONL.")
             ) from exc
         finally:
             try:
@@ -80,7 +82,7 @@ class NerPredictionRunForm(forms.Form):
                 pass
 
         if not text.strip():
-            raise forms.ValidationError("Prediction file is empty.")
+            raise forms.ValidationError(_("Prediction file is empty."))
 
         predictions: list[dict[str, Any]] = []
         for line_no, line in enumerate(text.splitlines(), start=1):
@@ -91,16 +93,20 @@ class NerPredictionRunForm(forms.Form):
                 row = json.loads(stripped)
             except json.JSONDecodeError as exc:
                 raise forms.ValidationError(
-                    f"Failed to parse JSONL on line {line_no}: {exc}"
+                    _("Failed to parse JSONL on line {line_no}: {error}").format(
+                        line_no=line_no, error=exc
+                    )
                 ) from exc
             if not isinstance(row, dict):
                 raise forms.ValidationError(
-                    f"JSONL row on line {line_no} must be an object."
+                    _("JSONL row on line {line_no} must be an object.").format(
+                        line_no=line_no
+                    )
                 )
             predictions.append(row)
 
         if not predictions:
-            raise forms.ValidationError("No prediction rows found in JSONL.")
+            raise forms.ValidationError(_("No prediction rows found in JSONL."))
 
         self._predictions = predictions
         return uploaded

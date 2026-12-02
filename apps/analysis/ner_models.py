@@ -1,4 +1,4 @@
-"""Helpers for listing LM Studio models available to live NER."""
+"""Helpers for listing local LLM models available to live NER."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from src.llm.providers.openai_compatible_provider import OpenAICompatibleProvide
 
 @dataclass(frozen=True)
 class NerModelCatalog:
-    """Loaded model ids for the Process NER dropdown."""
+    """Loaded model ids for the live NER start-form dropdown."""
 
     models: tuple[str, ...]
     default_model_id: str
@@ -32,7 +32,7 @@ def load_ner_model_catalog(
     provider: OpenAICompatibleProvider | None = None,
 ) -> NerModelCatalog:
     """
-    Fetch READY (loaded) model ids from LM Studio / OpenAI-compatible server.
+    Fetch READY (loaded) model ids from the local OpenAI-compatible server.
 
     On transport/API failure returns an empty catalog with ``error`` set so the
     Process form can still run with the experiment default.
@@ -41,7 +41,7 @@ def load_ner_model_catalog(
     llm = provider or OpenAICompatibleProvider()
     try:
         models = tuple(llm.list_models())
-    except Exception as exc:  # noqa: BLE001 - surface unreachable LM Studio in UI
+    except Exception as exc:  # noqa: BLE001 - surface unreachable local LLM in UI
         return NerModelCatalog(
             models=(),
             default_model_id=default_model_id,
@@ -54,7 +54,7 @@ def load_ner_model_catalog(
     return NerModelCatalog(
         models=models,
         default_model_id=selected,
-        error="" if models else "No READY (loaded) models reported by LM Studio.",
+        error="" if models else "No READY (loaded) models reported by the local LLM server.",
     )
 
 

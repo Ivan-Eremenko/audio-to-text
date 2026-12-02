@@ -20,20 +20,20 @@ def test_parse_telemost_fixture_speakers_times_and_date() -> None:
 
     assert transcript.transcript_id == "telemost_standup_bi"
     assert transcript.language == "ru"
-    assert transcript.metadata["meeting_date"] == "2099-03-15"
-    assert transcript.metadata["meeting_time"] == "10:00"
+    assert transcript.metadata["meeting_date"] == "2026-07-29"
+    assert transcript.metadata["meeting_time"] == "09:19"
     assert transcript.diarization is not None
     assert transcript.diarization.metadata.get("mode") == "telemost_import"
     assert transcript.diarization.speaker_count == 4
 
     labels = [seg.speaker_label for seg in transcript.segments]
     assert labels == [
-        "Анна Спикер",
-        "Анна Спикер",
-        "Борис Участник",
-        "Борис Участник",
-        "Виктор И. (голос 1)",
-        "Дина Модератор",
+        "Евгения Бедило",
+        "Евгения Бедило",
+        "Артем Морозов",
+        "Артем Морозов",
+        "Владимир И. (голос 1)",
+        "Ирина Федорова",
     ]
 
     assert transcript.segments[0].start_time == 5.0
@@ -80,5 +80,5 @@ def test_parse_telemost_rejects_empty_and_broken() -> None:
 def test_parse_telemost_meeting_date_iso_roundtrip() -> None:
     transcript = parse_telemost_txt(FIXTURE_PATH.read_text(encoding="utf-8"))
     assert date.fromisoformat(transcript.metadata["meeting_date"]) == date(
-        2099, 3, 15
+        2026, 7, 29
     )

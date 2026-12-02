@@ -88,7 +88,7 @@ def test_supersede_writes_history_hard_deletes_and_cleans_orphans() -> None:
 
 
 @pytest.mark.django_db
-def test_inline_editor_entity_select_excludes_orphans(client) -> None:
+def test_inline_editor_entity_select_includes_unused_entities(client) -> None:
     user = get_user_model().objects.create_user(
         email="editor-orphans@example.com",
         password="password",
@@ -113,7 +113,7 @@ def test_inline_editor_entity_select_excludes_orphans(client) -> None:
         canonical_name="Active CRM",
         category=EntityCategory.SYSTEM,
     )
-    orphan_entity = EntityDictionary.objects.create(
+    unused_entity = EntityDictionary.objects.create(
         project=project,
         canonical_name="Orphan CRM",
         category=EntityCategory.SYSTEM,
@@ -134,7 +134,7 @@ def test_inline_editor_entity_select_excludes_orphans(client) -> None:
     assert response.status_code == 200
     entity_ids = {str(entity.id) for entity in response.context["entities"]}
     assert str(active_entity.id) in entity_ids
-    assert str(orphan_entity.id) not in entity_ids
+    assert str(unused_entity.id) in entity_ids
 
 
 @pytest.mark.django_db

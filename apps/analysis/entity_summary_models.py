@@ -1,4 +1,4 @@
-"""Helpers for listing LM Studio models available to EntitySummary generation."""
+"""Helpers for listing local LLM models available to EntitySummary generation."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from src.llm.providers.openai_compatible_provider import OpenAICompatibleProvide
 
 @dataclass(frozen=True)
 class EntitySummaryModelCatalog:
-    """Loaded model ids for the Process summaries dropdown."""
+    """Loaded model ids for the entity-summary start-form dropdown."""
 
     models: tuple[str, ...]
     default_model_id: str
@@ -27,7 +27,7 @@ def load_entity_summary_model_catalog(
     provider: OpenAICompatibleProvider | None = None,
 ) -> EntitySummaryModelCatalog:
     """
-    Fetch READY (loaded) model ids from LM Studio / OpenAI-compatible server.
+    Fetch READY (loaded) model ids from the local OpenAI-compatible server.
 
     On transport/API failure returns an empty catalog with ``error`` set so the
     Process form can still run with the env default.
@@ -36,7 +36,7 @@ def load_entity_summary_model_catalog(
     llm = provider or OpenAICompatibleProvider()
     try:
         models = tuple(llm.list_models(ready_only=True))
-    except Exception as exc:  # noqa: BLE001 - surface unreachable LM Studio in UI
+    except Exception as exc:  # noqa: BLE001 - surface unreachable local LLM in UI
         return EntitySummaryModelCatalog(
             models=(),
             default_model_id=default_model_id,
@@ -49,7 +49,7 @@ def load_entity_summary_model_catalog(
     return EntitySummaryModelCatalog(
         models=models,
         default_model_id=selected,
-        error="" if models else "No READY (loaded) models reported by LM Studio.",
+        error="" if models else "No READY (loaded) models reported by the local LLM server.",
     )
 
 

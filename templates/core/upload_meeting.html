@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% load static %}
+{% load i18n static %}
 
-{% block title %}Upload Meeting — AudioToText{% endblock %}
+{% block title %}{% trans "Upload Meeting" %} — AudioToText{% endblock %}
 
 {% block breadcrumbs %}
-  <span>Workspace</span><span class="bc-sep">›</span><span class="bc-cur">Upload Meeting</span>
+  <span>{% trans "Workspace" %}</span><span class="bc-sep">›</span><span class="bc-cur">{% trans "Upload Meeting" %}</span>
 {% endblock %}
 
 {% block content %}
 <div class="page-hdr">
   <div>
-    <h1 class="page-title">Upload Meeting</h1>
-    <p class="page-sub">Upload audio into a project, or import a ready Telemost transcript with diarization.</p>
+    <h1 class="page-title">{% trans "Upload Meeting" %}</h1>
+    <p class="page-sub">{% trans "Upload audio into a project, or import a ready Telemost transcript with diarization." %}</p>
   </div>
   <div class="hdr-acts">
-    <a href="{% url 'meetings:list' %}" class="btn btn-ghost">Meetings</a>
-    <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">NER Pipeline</a>
+    <a href="{% url 'meetings:list' %}" class="btn btn-ghost">{% trans "Meetings" %}</a>
+    <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">{% trans "NER Pipeline" %}</a>
   </div>
 </div>
 
 <div class="mtable-wrap" style="padding:var(--s5);margin-bottom:var(--s4)">
   {% if can_import %}
-  <h2 style="font-size:var(--tx-md);margin:0 0 var(--s3)">Upload audio</h2>
+  <h2 style="font-size:var(--tx-md);margin:0 0 var(--s3)">{% trans "Upload audio" %}</h2>
   <form method="post" enctype="multipart/form-data" style="max-width:560px;margin-bottom:var(--s5)">
     {% csrf_token %}
 
@@ -32,7 +32,7 @@
     {% endif %}
 
     <div class="mep-field">
-      <label class="mep-lbl" for="{{ audio_form.project.id_for_label }}">Project</label>
+      <label class="mep-lbl" for="{{ audio_form.project.id_for_label }}">{% trans "Project" %}</label>
       {{ audio_form.project }}
       {% if audio_form.project.errors %}
         <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.project.errors }}</div>
@@ -46,7 +46,9 @@
         <div style="color:var(--err);font-size:10px;margin-top:4px">{{ audio_form.audio.errors }}</div>
       {% endif %}
       <div style="color:var(--muted);font-size:10px;margin-top:4px">
-        Stored under <code>MEDIA_ROOT/meetings/&lt;id&gt;/</code>. ASR Process requires the ML Python env.
+        {% trans "Stored under" %} <code>MEDIA_ROOT/meetings/&lt;id&gt;/</code>.
+        {% trans "Video uploads have the audio track extracted first." %}
+        {% trans "ASR Process requires the ML Python env." %}
       </div>
     </div>
 
@@ -73,8 +75,7 @@
           </svg>
         </span>
         <span id="upload-sample-id-tip" class="filter-tip mep-field-tip" role="tooltip">
-          Stable slug for this meeting used in turn IDs, datasets, and NER artifacts.
-          Optional — if empty, derived from the meeting title (normalized to lowercase snake_case).
+          {% trans "Stable slug for this meeting used in turn IDs, datasets, and NER artifacts. Optional — if empty, derived from the meeting title (normalized to lowercase snake_case)." %}
         </span>
       </div>
       {{ audio_form.sample_id }}
@@ -92,7 +93,7 @@
         <span
           class="mep-lbl-with-tip"
           tabindex="0"
-          aria-label="About speaker diarization"
+          aria-label="{% trans 'About speaker diarization' %}"
           aria-describedby="upload-diarization-tip"
         >
           <span class="filter-info-icon" aria-hidden="true">
@@ -103,8 +104,7 @@
             </svg>
           </span>
           <span id="upload-diarization-tip" class="filter-tip mep-field-tip" role="tooltip">
-            When on, ASR splits the audio by speaker so each turn is attributed to a different person.
-            Leave on for multi-speaker meetings; turn off for monologues to skip that step.
+            {% trans "When on, ASR splits the audio by speaker so each turn is attributed to a different person. Leave on for multi-speaker meetings; turn off for monologues to skip that step." %}
           </span>
         </span>
       </div>
@@ -114,22 +114,20 @@
     </div>
 
     <div style="display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;margin-top:var(--s4)">
-      <button type="submit" class="btn btn-primary" name="upload_audio" value="1">Upload audio</button>
+      <button type="submit" class="btn btn-primary" name="upload_audio" value="1">{% trans "Upload audio" %}</button>
       <span style="color:var(--muted);font-size:10px;line-height:1.3">
         <code>.wav</code> · <code>.mp3</code> · <code>.m4a</code> · <code>.webm</code>
+        · video (<code>.mp4</code> · <code>.mov</code> · <code>.mkv</code> · …)
       </span>
     </div>
   </form>
 
   <details style="max-width:560px;margin-bottom:var(--s5)">
     <summary style="cursor:pointer;font-size:var(--tx-md);margin-bottom:var(--s3)">
-      Import Telemost transcript
+      {% trans "Import Telemost transcript" %}
     </summary>
     <p style="color:var(--muted);font-size:var(--tx-xs);margin:0 0 var(--s3);line-height:1.5">
-      Import a ready Yandex Telemost <code>.txt</code> with speaker labels
-      (<code>Name:</code> + <code>[HH:MM:SS] text</code>).
-      Speakers become local meeting speakers. Meetings enter <code>pending</code>;
-      next step is Pipeline / Run NER.
+      {% blocktrans %}Import a ready Yandex Telemost <code>.txt</code> with speaker labels (<code>Name:</code> + <code>[HH:MM:SS] text</code>). Speakers become local meeting speakers. Meetings enter <code>pending</code>; next step is Pipeline / Run NER.{% endblocktrans %}
     </p>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
@@ -141,7 +139,7 @@
       {% endif %}
 
       <div class="mep-field">
-        <label class="mep-lbl" for="{{ form.project.id_for_label }}">Project</label>
+        <label class="mep-lbl" for="{{ form.project.id_for_label }}">{% trans "Project" %}</label>
         {{ form.project }}
         {% if form.project.errors %}
           <div style="color:var(--err);font-size:10px;margin-top:4px">{{ form.project.errors }}</div>
@@ -183,21 +181,21 @@
       {% endif %}
 
       <div style="display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;margin-top:var(--s4)">
-        <button type="submit" class="btn btn-primary" name="import_transcript" value="1">Import Telemost transcript</button>
+        <button type="submit" class="btn btn-primary" name="import_transcript" value="1">{% trans "Import Telemost transcript" %}</button>
         <span style="color:var(--muted);font-size:10px;line-height:1.3"><code>.txt</code></span>
-        <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">Check NER status</a>
+        <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">{% trans "Check NER status" %}</a>
       </div>
     </form>
   </details>
   {% else %}
   <div class="flag" style="margin-bottom:var(--s4);padding:var(--s3);border-radius:var(--r-md);width:100%;max-width:560px;line-height:1.45">
-    You have no importable projects yet.
-    Create one to become its <code>project_manager</code> and upload audio or import transcripts.
+    {% trans "You have no importable projects yet." %}
+    {% blocktrans %}Create one to become its <code>project_manager</code> and upload audio or import transcripts.{% endblocktrans %}
   </div>
   <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
-    <button type="button" class="btn btn-primary" data-create-project-open>Create project</button>
-    <a href="{% url 'meetings:list' %}" class="btn btn-ghost">Go to Meetings</a>
-    <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">Check NER status</a>
+    <button type="button" class="btn btn-primary" data-create-project-open>{% trans "Create project" %}</button>
+    <a href="{% url 'meetings:list' %}" class="btn btn-ghost">{% trans "Go to Meetings" %}</a>
+    <a href="{% url 'analysis:pipeline' %}" class="btn btn-ghost">{% trans "Check NER status" %}</a>
   </div>
   {% endif %}
 </div>
@@ -216,12 +214,12 @@
   >
     <div class="normalize-report-hdr">
       <div>
-        <h2 class="normalize-report-title" id="create-project-title">Create project</h2>
+        <h2 class="normalize-report-title" id="create-project-title">{% trans "Create project" %}</h2>
         <div class="normalize-report-summary">
-          You become its <code>project_manager</code> and can upload audio or import transcripts.
+          {% blocktrans %}You become its <code>project_manager</code> and can upload audio or import transcripts.{% endblocktrans %}
         </div>
       </div>
-      <button type="button" class="normalize-report-close" data-create-project-close aria-label="Close">×</button>
+      <button type="button" class="normalize-report-close" data-create-project-close aria-label="{% trans 'Close' %}">×</button>
     </div>
     <form method="post" class="create-project-form">
       {% csrf_token %}
@@ -243,8 +241,8 @@
         {% endif %}
       </div>
       <div class="create-project-actions">
-        <button type="button" class="btn btn-ghost" data-create-project-close>Cancel</button>
-        <button type="submit" class="btn btn-primary" name="create_project" value="1">Create project</button>
+        <button type="button" class="btn btn-ghost" data-create-project-close>{% trans "Cancel" %}</button>
+        <button type="submit" class="btn btn-primary" name="create_project" value="1">{% trans "Create project" %}</button>
       </div>
     </form>
   </div>

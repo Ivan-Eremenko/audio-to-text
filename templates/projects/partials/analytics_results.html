@@ -1,0 +1,172 @@
+{% load i18n %}
+
+<input type="hidden" name="tab" value="{{ analytics.filters.tab }}" form="pa-filters">
+
+<div class="pa-tabs">
+  <div class="pa-tabs-list" role="tablist" aria-label="{% trans 'Entity categories' %}">
+    {% for tab in analytics.tabs %}
+      <button
+        type="submit"
+        form="pa-filters"
+        name="tab"
+        value="{{ tab.key }}"
+        class="chip-with-count{% if tab.is_active %} on{% endif %}"
+        data-testid="{{ tab.test_id }}"
+        {% if tab.tooltip %}title="{{ tab.tooltip }}" aria-label="{{ tab.tooltip }}"{% endif %}
+        {% if tab.is_active %}aria-current="page"{% endif %}
+      >
+        {% if tab.tooltip %}<span class="chip-tip" role="tooltip">{{ tab.tooltip }}</span>{% endif %}
+        <span class="chip">{{ tab.label }}</span>
+        <span class="chip-count">{{ tab.count }}</span>
+      </button>
+    {% endfor %}
+  </div>
+  {% if analytics.entities %}
+    <button
+      type="button"
+      class="btn btn-ghost pa-groups-toggle"
+      data-pa-groups-toggle
+      data-label-collapse="{% trans 'Collapse all' %}"
+      data-label-expand="{% trans 'Expand all' %}"
+      aria-pressed="true"
+      data-testid="pa-groups-toggle"
+    >
+      {% trans "Collapse all" %}
+    </button>
+  {% endif %}
+</div>
+
+<div id="pa-results" class="pa-results" data-testid="pa-results">
+  {% for card in analytics.entities %}
+    <article class="pa-card" data-testid="pa-card" data-entity-id="{{ card.entity_id }}">
+      <header class="pa-card-hdr">
+        <span class="ep" style="background:var(--{{ card.chip.color }}-hl);color:var(--{{ card.chip.color }})">{{ card.chip.label }}</span>
+        <h2 class="pa-card-title">{{ card.name }}</h2>
+        {% if card.needs_review %}<span class="ner ner-rev">{% trans "Needs review" %}</span>{% endif %}
+        {% if card.is_stale %}
+          <span
+            class="ner ner-pend pa-stale-help"
+            tabindex="0"
+            aria-label="{% trans 'Stale' %}"
+            aria-describedby="pa-stale-tip-{{ card.entity_id }}"
+            data-testid="pa-stale-help"
+          >
+            {% trans "Stale" %}
+            <span class="filter-info-icon" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <line x1="12" y1="11" x2="12" y2="16"/>
+                <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <span id="pa-stale-tip-{{ card.entity_id }}" class="filter-tip" role="tooltip">
+              {% trans "Mentions or entity links changed after these summaries were generated. Rebuild summaries to refresh this status." %}
+            </span>
+          </span>
+        {% endif %}
+        <div class="pa-card-counts">
+          <span>{{ card.mention_count }} {% trans "mentions" %}</span>
+          <span>{{ card.summary_count }} {% trans "summaries" %}</span>
+          <span>{{ card.meeting_count }} {% trans "meetings" %}</span>
+        </div>
+      </header>
+      {% if card.aliases %}
+        <p class="pa-card-aliases">{{ card.aliases|join:", " }}</p>
+      {% endif %}
+      {% if card.description %}
+        <p class="pa-card-desc">{{ card.description }}</p>
+      {% endif %}
+      {% for group in card.groups %}
+        <details class="pa-group"{% if forloop.first %} open{% endif %}>
+          <summary class="pa-group-sum">
+            <span class="pa-group-title">{{ group.title }}</span>
+            <span class="pa-group-date">{{ group.date_label }}</span>
+            {% if group.mention_count %}
+              <span class="pa-group-mentions" data-testid="pa-group-mentions">{{ group.mention_count }}×</span>
+            {% endif %}
+            {% if group.is_stale %}<span class="ner ner-pend">{% trans "Stale" %}</span>{% endif %}
+          </summary>
+          <ul class="pa-rows">
+            {% for row in group.rows %}
+              <li class="pa-row{% if row.needs_review %} is-review{% endif %}{% if row.is_stale %} is-stale{% endif %}">
+                <div class="pa-row-meta">
+                  <span class="pa-row-speaker">{{ row.speaker_label }}</span>
+                  {% if row.relation.code %}
+                    <span
+                      class="ep"
+                      title="{{ row.relation.tooltip }}"
+                    >{{ row.relation.code }}</span>
+                    <span class="pa-row-rel">{{ row.relation.label }}</span>
+                  {% endif %}
+                  <span class="pa-row-date">{{ row.meeting_date_label }}</span>
+                  <span class="pa-row-mentions">{{ row.mention_count }}×</span>
+                  {% if row.needs_review %}<span class="ner ner-rev">{% trans "Needs review" %}</span>{% endif %}
+                </div>
+                {% if row.has_summary %}
+                  <p class="pa-row-summary">{{ row.summary_text }}</p>
+                {% else %}
+                  <p class="pa-row-summary is-empty">{% trans "Summary not available" %}</p>
+                {% endif %}
+                <a class="pa-source" href="{{ row.source_url }}" data-testid="pa-open-source">{% trans "Open source" %}</a>
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% endfor %}
+    </article>
+  {% empty %}
+    <div class="pa-empty" data-testid="pa-empty">
+      {% trans "No entities match the current filters." %}
+    </div>
+  {% endfor %}
+</div>
+
+{% if analytics.page_obj.has_other_pages %}
+  <div class="pager" data-testid="pa-pager">
+    <span class="pinfo">
+      {% blocktrans with start=analytics.page_obj.start_index end=analytics.page_obj.end_index total=analytics.page_obj.paginator.count %}Showing {{ start }}–{{ end }} of {{ total }} entities{% endblocktrans %}
+    </span>
+    <div class="pbtns">
+      {% if analytics.page_urls.previous %}
+        <a
+          href="{{ analytics_url }}?{{ analytics.page_urls.previous }}"
+          class="pbtn"
+          aria-label="{% trans 'Previous' %}"
+          hx-get="{{ analytics_url }}?{{ analytics.page_urls.previous }}"
+          hx-target="#pa-dynamic"
+          hx-swap="innerHTML"
+          hx-push-url="true"
+        >‹</a>
+      {% else %}
+        <button class="pbtn" style="opacity:.35" disabled aria-label="{% trans 'Previous' %}">‹</button>
+      {% endif %}
+      {% for number, qs in analytics.page_urls.numbers %}
+        {% if number == analytics.page_obj.number %}
+          <button class="pbtn active" type="button">{{ number }}</button>
+        {% else %}
+          <a
+            href="{{ analytics_url }}?{{ qs }}"
+            class="pbtn"
+            hx-get="{{ analytics_url }}?{{ qs }}"
+            hx-target="#pa-dynamic"
+            hx-swap="innerHTML"
+            hx-push-url="true"
+          >{{ number }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if analytics.page_urls.next %}
+        <a
+          href="{{ analytics_url }}?{{ analytics.page_urls.next }}"
+          class="pbtn"
+          aria-label="{% trans 'Next' %}"
+          hx-get="{{ analytics_url }}?{{ analytics.page_urls.next }}"
+          hx-target="#pa-dynamic"
+          hx-swap="innerHTML"
+          hx-push-url="true"
+        >›</a>
+      {% else %}
+        <button class="pbtn" style="opacity:.35" disabled aria-label="{% trans 'Next' %}">›</button>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

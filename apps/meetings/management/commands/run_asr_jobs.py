@@ -13,8 +13,10 @@ from apps.meetings.models import Meeting
 
 class Command(BaseCommand):
     help = (
-        "Claim queued AsrRunJob rows and execute ASR via asr_executor. "
-        "Requires full ML env (requirements.txt). MVP requires --once."
+        "One-shot operator fallback: claim queued AsrRunJob rows and execute ASR "
+        "via asr_executor. Requires full ML env (requirements.txt). Requires "
+        "--once. Prefer `run_db_job_worker` as the supervised daemon; stop it "
+        "before using this command so two consumers do not compete."
     )
 
     def add_arguments(self, parser):

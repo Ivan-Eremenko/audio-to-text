@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from django.core.management import call_command
@@ -26,7 +27,7 @@ from apps.meetings.importers import (
 from apps.meetings.models import Meeting, MeetingSpeaker, Speaker
 from apps.projects.models import Project
 
-from tests.fixture_paths import SAMPLE_PATH, TRANSCRIPT_ID
+SAMPLE_PATH = Path("tests/fixtures/samples/Demo_meeting.json")
 
 
 def _graph_counts(meeting: Meeting) -> dict[str, int]:
@@ -64,7 +65,7 @@ def test_service_import_creates_meeting_graph() -> None:
 
     meeting = result.meeting
     assert result.created is True
-    assert meeting.title == TRANSCRIPT_ID
+    assert meeting.title == "Demo_meeting"
     assert meeting.sample_id == "demo_meeting"
     assert result.segments_created > 0
     assert result.turns_created > 0
@@ -227,7 +228,7 @@ def test_cli_delegates_to_service_and_preserves_success() -> None:
         sample_id="demo_meeting",
     )
     assert "Successfully imported transcript" in stdout.getvalue()
-    assert meeting.title == TRANSCRIPT_ID
+    assert meeting.title == "Demo_meeting"
     assert _graph_counts(meeting)["turns"] > 0
 
 

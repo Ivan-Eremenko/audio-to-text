@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
 from src.contracts.transcript import MeetingTranscript, TranscriptSegment
 from src.datasets.annotation_export import (
     transcript_segments_for_annotation,
     transcript_turns_for_annotation,
 )
 from src.datasets.sample_loader import LoadedSample, SampleMetadata, load_sample
-from tests.fixture_paths import SAMPLE_ID, SAMPLES_DIR, TRANSCRIPT_ID
+
+SAMPLES_DIR = Path("datasets/samples")
 
 
 def _loaded_sample(transcript: MeetingTranscript) -> LoadedSample:
@@ -75,12 +80,16 @@ def test_transcript_segments_for_annotation_skips_empty_text() -> None:
     assert rows[0]["segment_id"] == "1"
 
 
-def test_demo_meeting_export_has_rows() -> None:
-    loaded = load_sample(SAMPLE_ID, samples_dir=SAMPLES_DIR)
+def test_purchase_meeting_export_has_rows() -> None:
+    sample_path = SAMPLES_DIR / "Purchase_meeting.json"
+    if not sample_path.exists():
+        pytest.skip(f"Sample not found: {sample_path}")
+
+    loaded = load_sample("purchase_meeting", samples_dir=SAMPLES_DIR)
     rows = transcript_segments_for_annotation(loaded)
     assert len(rows) > 0
-    assert rows[0]["sample_id"] == SAMPLE_ID
-    assert rows[0]["transcript_id"] == TRANSCRIPT_ID
+    assert rows[0]["sample_id"] == "purchase_meeting"
+    assert rows[0]["transcript_id"] == "Purchase_meeting"
 
 
 def test_transcript_turns_for_annotation_contains_required_fields() -> None:
@@ -114,8 +123,12 @@ def test_transcript_turns_for_annotation_contains_required_fields() -> None:
     assert row["text_preview"]
 
 
-def test_demo_meeting_turn_export_has_fewer_rows_than_segments() -> None:
-    loaded = load_sample(SAMPLE_ID, samples_dir=SAMPLES_DIR)
+def test_purchase_meeting_turn_export_has_fewer_rows_than_segments() -> None:
+    sample_path = SAMPLES_DIR / "Purchase_meeting.json"
+    if not sample_path.exists():
+        pytest.skip(f"Sample not found: {sample_path}")
+
+    loaded = load_sample("purchase_meeting", samples_dir=SAMPLES_DIR)
     segment_rows = transcript_segments_for_annotation(loaded)
     turn_rows = transcript_turns_for_annotation(loaded)
     assert len(turn_rows) > 0

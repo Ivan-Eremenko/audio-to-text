@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 from django.db.models import Prefetch
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 
 from apps.analysis.models import MeetingAnalysisState, NerRunJob
 from apps.analysis.ner_jobs import (
@@ -29,13 +31,13 @@ def ner_action_label_for_status(status: str | None) -> str | None:
     if status == MeetingAnalysisState.NerStatus.RUNNING:
         return None
     if status == MeetingAnalysisState.NerStatus.ERROR:
-        return "Retry NER"
+        return _("Retry NER")
     if status in {
         MeetingAnalysisState.NerStatus.REVIEW,
         MeetingAnalysisState.NerStatus.DONE,
     }:
-        return "Rerun NER"
-    return "Run NER"
+        return _("Rerun NER")
+    return _("Run NER")
 
 
 def live_ner_action_label_for_status(status: str | None) -> str | None:
@@ -44,13 +46,13 @@ def live_ner_action_label_for_status(status: str | None) -> str | None:
     if status == MeetingAnalysisState.NerStatus.RUNNING:
         return None
     if status == MeetingAnalysisState.NerStatus.ERROR:
-        return "Retry live NER"
+        return _("Retry live NER")
     if status in {
         MeetingAnalysisState.NerStatus.REVIEW,
         MeetingAnalysisState.NerStatus.DONE,
     }:
-        return "Rerun live NER"
-    return "Run live NER"
+        return _("Rerun live NER")
+    return _("Run live NER")
 
 
 def live_ner_confirm_message_for_status(status: str | None) -> str:
@@ -66,25 +68,20 @@ def live_ner_confirm_message_for_status(status: str | None) -> str:
     return LIVE_NER_CONFIRM_RUN
 
 
-LIVE_NER_RERUN_WARNING = (
+LIVE_NER_RERUN_WARNING = _lazy(
     "Rerun supersedes active non-gold mentions; gold is preserved."
 )
-LIVE_NER_CONFIRM_RUN = (
+LIVE_NER_CONFIRM_RUN = _lazy(
     "Run live NER for this meeting? Click Cancel if this was accidental."
 )
-LIVE_NER_CONFIRM_RETRY = (
+LIVE_NER_CONFIRM_RETRY = _lazy(
     "Retry live NER for this meeting? Click Cancel if this was accidental."
 )
-LIVE_NER_CONFIRM_RERUN = (
+LIVE_NER_CONFIRM_RERUN = _lazy(
     "Rerun live NER for this meeting? This supersedes active non-gold "
     "mentions; gold is preserved. Click Cancel to abort."
 )
 # Flash messages with this tag render inside meeting-detail `.ner-ctrl` (right side).
-# Label for the web button that runs a queued NerRunJob in-request.
-# Temporary two-step UX (queue → Process) until Celery/RQ; remove with worker
-# integration. Accidental cancel uses the live-NER confirm dialog, not this step.
-PROCESS_NER_JOB_LABEL = "Process NER job"
-
 NER_CTRL_MESSAGE_TAG = "ner-ctrl"
 
 
@@ -155,13 +152,10 @@ def annotate_meeting_ner_actions(user, meeting) -> None:
     )
     meeting.can_queue_live_ner = bool(meeting.live_ner_action_label)
     meeting.show_live_ner_button = bool(meeting.live_ner_action_label)
-    meeting.show_process_ner_job_button = bool(
-        can_run
-        and active_job is not None
-        and active_job.status == NerRunJob.Status.QUEUED
-    )
-    meeting.process_ner_job_label = (
-        PROCESS_NER_JOB_LABEL if meeting.show_process_ner_job_button else None
+    meeting.ner_job_pollable = bool(
+        active_job is not None
+        and active_job.status
+        in {NerRunJob.Status.QUEUED, NerRunJob.Status.RUNNING}
     )
     meeting.live_ner_rerun_warning = (
         LIVE_NER_RERUN_WARNING
@@ -235,14 +229,14 @@ def pipeline_next_step_for_meeting(user, meeting) -> PipelineNextStep:
         if active_asr_job.status == AsrRunJob.Status.QUEUED:
             return PipelineNextStep(
                 kind="asr_queued",
-                label="ASR queued",
-                note="Open the meeting ASR panel to Process ASR job.",
+                label=_("ASR queued"),
+                note=_("The background worker will run this ASR job. Status updates automatically."),
                 url=asr_detail,
             )
         return PipelineNextStep(
             kind="asr_running",
-            label="ASR is running",
-            note="Wait for the current ASR job to finish, then refresh.",
+            label=_("ASR is running"),
+            note=_("The background worker is running ASR. Status updates automatically."),
             url=asr_detail,
         )
 
@@ -253,32 +247,32 @@ def pipeline_next_step_for_meeting(user, meeting) -> PipelineNextStep:
             and can_run_asr
         ):
             note = (getattr(meeting, "asr_job_error", None) or "").strip() or (
-                latest_asr_job.error_message or "Last ASR attempt failed."
+                latest_asr_job.error_message or _("Last ASR attempt failed.")
             )
             return PipelineNextStep(
                 kind="asr_retry",
-                label="Retry ASR",
+                label=_("Retry ASR"),
                 note=note,
                 url=asr_detail,
             )
         if can_run_asr and has_audio:
             return PipelineNextStep(
                 kind="asr_run",
-                label="Run ASR",
-                note="Open the meeting ASR panel to queue and process ASR.",
+                label=_("Run ASR"),
+                note=_("Open the meeting ASR panel to queue ASR."),
                 url=asr_detail,
             )
         if can_run_asr and not has_audio:
             return PipelineNextStep(
                 kind="asr_blocked",
-                label="Upload audio first",
-                note="This meeting has no audio file for ASR.",
+                label=_("Upload audio first"),
+                note=_("This meeting has no audio file for ASR."),
                 url=upload_url,
             )
         return PipelineNextStep(
             kind="asr_blocked",
-            label="Waiting for ASR",
-            note="An editor must run ASR before transcript and NER are available.",
+            label=_("Waiting for ASR"),
+            note=_("An editor must run ASR before transcript and NER are available."),
         )
 
     status = getattr(meeting, "ner_status_value", None) or meeting_ner_status(meeting)
@@ -295,24 +289,26 @@ def pipeline_next_step_for_meeting(user, meeting) -> PipelineNextStep:
         if active_job.status == NerRunJob.Status.QUEUED:
             return PipelineNextStep(
                 kind="queued",
-                label="Live NER queued",
-                note="Open the meeting NER panel to Process NER job.",
+                label=_("Live NER queued"),
+                note=_("The background worker will run this live NER job. Status updates automatically."),
+                url=f"{detail_url}#ner-ctrl",
             )
         return PipelineNextStep(
             kind="running",
-            label="Live NER is running",
-            note="Wait for the current job to finish, then refresh.",
+            label=_("Live NER is running"),
+            note=_("The background worker is running live NER. Status updates automatically."),
+            url=f"{detail_url}#ner-ctrl",
         )
 
     if status == MeetingAnalysisState.NerStatus.RUNNING:
         return PipelineNextStep(
             kind="running",
-            label="NER is running",
-            note="Wait for the current NER run to finish.",
+            label=_("NER is running"),
+            note=_("Wait for the current NER run to finish."),
         )
 
     if status == MeetingAnalysisState.NerStatus.ERROR:
-        note = error_message or "Last NER attempt failed."
+        note = error_message or _("Last NER attempt failed.")
         if error_code and error_message:
             note = f"{error_code}: {error_message}"
         elif error_code and not error_message:
@@ -320,12 +316,12 @@ def pipeline_next_step_for_meeting(user, meeting) -> PipelineNextStep:
         if can_run:
             return PipelineNextStep(
                 kind="retry",
-                label="Retry live NER",
+                label=_("Retry live NER"),
                 note=note,
             )
         return PipelineNextStep(
             kind="blocked",
-            label="NER failed",
+            label=_("NER failed"),
             note=note,
         )
 
@@ -333,35 +329,35 @@ def pipeline_next_step_for_meeting(user, meeting) -> PipelineNextStep:
         if can_run:
             return PipelineNextStep(
                 kind="run",
-                label="Run live NER",
-                note="Open the meeting NER panel to queue and process live NER.",
+                label=_("Run live NER"),
+                note=_("Open the meeting NER panel to queue live NER."),
             )
         return PipelineNextStep(
             kind="blocked",
-            label="Waiting for NER",
-            note="An editor must run NER before review or export.",
+            label=_("Waiting for NER"),
+            note=_("An editor must run NER before review or export."),
         )
 
     if status == MeetingAnalysisState.NerStatus.REVIEW or ml_review_ready:
         if can_review and ml_review_ready:
             return PipelineNextStep(
                 kind="review",
-                label="Review mentions",
-                note="Mentions need human review before this meeting is done.",
+                label=_("Review mentions"),
+                note=_("Mentions need human review before this meeting is done."),
                 url=f"{reverse('analysis:review_queue')}?meeting={meeting.id}",
             )
         return PipelineNextStep(
             kind="blocked",
-            label="Waiting for review",
-            note="A reviewer must adjudicate pending mentions.",
+            label=_("Waiting for review"),
+            note=_("A reviewer must adjudicate pending mentions."),
         )
 
     if ml_export_ready or status == MeetingAnalysisState.NerStatus.DONE:
         if ml_export_ready:
             return PipelineNextStep(
                 kind="export",
-                label="Export entities",
-                note="ML results are ready; export non-rejected mentions.",
+                label=_("Export entities"),
+                note=_("ML results are ready; export non-rejected mentions."),
                 url=(
                     f"{reverse('meetings:export', args=[meeting.id])}"
                     "?format=jsonl&scope=non_rejected"
@@ -369,15 +365,15 @@ def pipeline_next_step_for_meeting(user, meeting) -> PipelineNextStep:
             )
         return PipelineNextStep(
             kind="view",
-            label="Open meeting",
-            note="Inspect meeting results on the detail page.",
+            label=_("Open meeting"),
+            note=_("Inspect meeting results on the detail page."),
             url=detail_url,
         )
 
     return PipelineNextStep(
         kind="view",
-        label="Open meeting",
-        note="Inspect meeting status and results.",
+        label=_("Open meeting"),
+        note=_("Inspect meeting status and results."),
         url=detail_url,
     )
 
